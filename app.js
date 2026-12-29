@@ -1817,41 +1817,128 @@ function handleUdiseDragLeave(event) {
   if (dropzone) dropzone.classList.remove('drag-over');
 }
 
-function processUdiseFile(file) {
-  if (typeof XLSX === 'undefined') {
-    showToast('Excel लायब्ररी लोड झालेली नाही!', 'error');
-    return;
-  }
+// Ensure SheetJS (XLSX) library is loaded (tries local paths + CDN fallbacks)
+function ensureXlsxLoaded() {
+  if (typeof XLSX !== 'undefined') return Promise.resolve(true);
 
+  const sources = [
+    'xlsx.full.min.js',
+    'lib/xlsx.full.min.js',
+    'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
+    'https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js'
+  ];
+
+  return new Promise((resolve) => {
+    let idx = 0;
+    function tryNext() {
+      if (typeof XLSX !== 'undefined') return resolve(true);
+      if (idx >= sources.length) return resolve(false);
+      const src = sources[idx++];
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = () => resolve(typeof XLSX !== 'undefined');
+      s.onerror = () => tryNext();
+      (document.head || document.body).appendChild(s);
+    }
+    tryNext();
+  });
+}
+
+// Built-in RFC-4180 CSV parser fallback (works even if XLSX library cannot load)
+function parseCsvTextToRows(text) {
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+  const cleanText = String(text || '').replace(/^\uFEFF/, '');
+
+  for (let i = 0; i < cleanText.length; i++) {
+    const ch = cleanText[i];
+    const next = cleanText[i + 1];
+    if (inQuotes) {
+      if (ch === '"' && next === '"') {
+        field += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        field += ch;
+      }
+    } else {
+      if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ',') {
+        row.push(field);
+        field = '';
+      } else if (ch === '\r' && next === '\n') {
+        row.push(field);
+        rows.push(row);
+        row = [];
+        field = '';
+        i++;
+      } else if (ch === '\n' || ch === '\r') {
+        row.push(field);
+        rows.push(row);
+        row = [];
+        field = '';
+      } else {
+        field += ch;
+      }
+    }
+  }
+  if (field.length > 0 || row.length > 0) {
+    row.push(field);
+    rows.push(row);
+  }
+  return rows;
+}
+
+async function processUdiseFile(file) {
   const ext = (file.name.split('.').pop() || '').toLowerCase();
   if (!['xlsx', 'xls', 'csv'].includes(ext)) {
     showToast('कृपया फक्त .xlsx, .xls किंवा .csv फाईल निवडा!', 'warning');
     return;
   }
 
+  // For Excel files, ensure SheetJS is loaded (with automatic CDN fallback)
+  if (ext !== 'csv' && typeof XLSX === 'undefined') {
+    showToast('Excel लायब्ररी लोड होत आहे, कृपया थांबा...', 'info');
+    const loaded = await ensureXlsxLoaded();
+    if (!loaded) {
+      showToast('Excel लायब्ररी लोड झालेली नाही! कृपया GitHub वर lib/xlsx.full.min.js अपलोड करा किंवा फाईल .csv स्वरूपात अपलोड करा.', 'error');
+      return;
+    }
+  }
+
   const reader = new FileReader();
   reader.onload = (e) => {
     try {
-      let wb;
-      if (ext === 'csv') {
+      let wb = null;
+      let parsed = null;
+
+      if (ext === 'csv' && typeof XLSX === 'undefined') {
+        const csvRows = parseCsvTextToRows(e.target.result);
+        parsed = parseUdiseRowsArray(csvRows);
+        wb = { SheetNames: ['CSV'], Sheets: {} };
+      } else if (ext === 'csv') {
         const text = e.target.result;
         wb = XLSX.read(text, { type: 'string', raw: true });
+        parsed = parseUdiseSheet(wb, wb.SheetNames[0]);
       } else {
         const data = new Uint8Array(e.target.result);
         wb = XLSX.read(data, { type: 'array' });
+        if (!wb || !wb.SheetNames || wb.SheetNames.length === 0) {
+          throw new Error('फाईलमध्ये कोणतीही शीट आढळली नाही.');
+        }
+        parsed = parseUdiseSheet(wb, wb.SheetNames[0]);
       }
-
-      if (!wb || !wb.SheetNames || wb.SheetNames.length === 0) {
-        throw new Error('फाईलमध्ये कोणतीही शीट आढळली नाही.');
-      }
-
-      const firstSheet = wb.SheetNames[0];
-      const parsed = parseUdiseSheet(wb, firstSheet);
 
       if (parsed.students.length === 0) {
         throw new Error('या फाईलमध्ये इयत्ता १ ते ८ मधील एकही वैध विद्यार्थी सापडला नाही.');
       }
 
+      const firstSheet = wb.SheetNames[0];
       const foundClasses = [...new Set(parsed.students.map(s => s.classNum))].sort((a, b) => a - b);
 
       udiseImportState.workbook = wb;
@@ -4193,10 +4280,13 @@ function resequenceRollNumbers(classNum) {
   showToast(`अनुक्रमांक १ ते ${cls.students.length} यशस्वीरीत्या पुनर्गठित केले!`, 'success');
 }
 
-function exportStudentsRosterExcel(classNum) {
+async function exportStudentsRosterExcel(classNum) {
   if (typeof XLSX === 'undefined') {
-    showToast('Excel लायब्ररी लोड झालेली नाही!', 'error');
-    return;
+    const loaded = await ensureXlsxLoaded();
+    if (!loaded) {
+      showToast('Excel लायब्ररी लोड झालेली नाही!', 'error');
+      return;
+    }
   }
 
   classNum = Number(classNum);
@@ -4256,10 +4346,13 @@ function exportStudentsRosterExcel(classNum) {
    EXCEL EXPORT & BACKUP ENGINE
    ========================================================================== */
 
-function exportFullExcel() {
+async function exportFullExcel() {
   if (typeof XLSX === 'undefined') {
-    showToast('Excel लायब्ररी लोड झालेली नाही!', 'error');
-    return;
+    const loaded = await ensureXlsxLoaded();
+    if (!loaded) {
+      showToast('Excel लायब्ररी लोड झालेली नाही!', 'error');
+      return;
+    }
   }
 
   try {

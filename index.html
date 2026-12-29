@@ -406,8 +406,18 @@
     </div>
   </footer>
 
-  <!-- SheetJS Library for offline Excel handling -->
-  <script src="lib/xlsx.full.min.js"></script>
+  <!-- SheetJS Library: root local first, automatic lib/ and CDN fallback -->
+  <script src="xlsx.full.min.js"></script>
+  <script>
+    if (typeof XLSX === 'undefined') {
+      document.write('<script src="lib/xlsx.full.min.js"><\/script>');
+    }
+  </script>
+  <script>
+    if (typeof XLSX === 'undefined') {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"><\/script>');
+    }
+  </script>
   <!-- Firebase Auth & Real-Time Sync Engine -->
   <script src="firebase-sync.js"></script>
   <!-- Application Logic -->
