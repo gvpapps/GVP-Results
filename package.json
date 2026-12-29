@@ -1,0 +1,22 @@
+{
+  "name": "result-software-maharashtra",
+  "version": "1.0.0",
+  "description": "शाळा निकाल सॉफ्टवेअर (इयत्ता १ ली ते ८ वी) - निर्माता श्री. गणेश विलास पष्टे",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node verify_calculations.js"
+  },
+  "keywords": [
+    "result",
+    "school",
+    "maharashtra",
+    "cce",
+    "nikal"
+  ],
+  "author": "Ganesh Pashte",
+  "license": "MIT",
+  "dependencies": {
+    "xlsx": "^0.18.5"
+  }
+}

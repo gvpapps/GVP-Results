@@ -1,0 +1,4512 @@
+/**
+ * शाळा निकाल सॉफ्टवेअर (School Result Software) - इयत्ता १ ली ते ८ वी
+ * निर्माता: श्री. गणेश विलास पष्टे (Creator: Ganesh Pashte)
+ * शाळा: रायगड जिल्हा परिषद शाळा - मोहपाडा ,ता-कर्जत ,जि - रायगड
+ */
+
+// Load initial data
+const STORAGE_KEY = 'MAHARASHTRA_RESULT_SOFTWARE_DATA_V1';
+const PRE_UDISE_BACKUP_KEY = 'MAHARASHTRA_RESULT_SOFTWARE_PRE_UDISE_BACKUP';
+
+// Default initial state
+const DEFAULT_APP_DATA = {
+  schoolInfo: {
+    schoolName: "रायगड जिल्हा परिषद शाळा - मोहपाडा ,ता-कर्जत ,जि - रायगड",
+    officeName: "पंचायत समिती कर्जत",
+    taluka: "कर्जत",
+    district: "रायगड",
+    udise: "27240219201",
+    session: "2024-25",
+    creatorName: "श्री. गणेश विलास पष्टे",
+    creatorRole: "सॉफ्टवेअर निर्माता / शिक्षक",
+    creatorContact: "Ganesh Pashte",
+    headmasterName: "मुख्याध्यापक",
+    officerName: "प्रकल्प अधिकारी / गटशिक्षणाधिकारी",
+    teachers: {
+      1: "श्री गणेश विलास पष्टे",
+      2: "श्री गणेश विलास पष्टे",
+      3: "",
+      4: "श्री .योगेश बाबासाहेब धुमाळ",
+      5: "श्री .योगेश बाबासाहेब धुमाळ",
+      6: "",
+      7: "",
+      8: ""
+    },
+    workingDays: {
+      1: 220, 2: 220, 3: 220, 4: 220, 5: 220, 6: 220, 7: 220, 8: 220
+    },
+    activeClasses: [1, 2, 3, 4, 5, 6, 7, 8]
+  },
+  classSubjectConfigs: {
+    1: { maxMarks: 600, subjects: ['मराठी', 'इंग्रजी', 'गणित', 'कला', 'कार्या', 'शाशि'] },
+    2: { maxMarks: 600, subjects: ['मराठी', 'इंग्रजी', 'गणित', 'कला', 'कार्या', 'शाशि'] },
+    3: { maxMarks: 700, subjects: ['मराठी', 'इंग्रजी', 'गणित', 'प.अ-1व2', 'कला', 'कार्या', 'शाशि'] },
+    4: { maxMarks: 700, subjects: ['मराठी', 'इंग्रजी', 'गणित', 'प.अ-1व2', 'कला', 'कार्या', 'शाशि'] },
+    5: { maxMarks: 800, subjects: ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'पअ-1,2', 'कला', 'कार्या', 'शाशि'] },
+    6: { maxMarks: 900, subjects: ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'विज्ञान', 'सा.शास्त्र', 'कला', 'कार्या', 'शाशि'] },
+    7: { maxMarks: 900, subjects: ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'विज्ञान', 'सा.शास्त्र', 'कला', 'कार्या', 'शाशि'] },
+    8: { maxMarks: 900, subjects: ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'विज्ञान', 'सा.शास्त्र', 'कला', 'कार्या', 'शाशि'] }
+  },
+  classesData: {
+    1: {
+      classNum: 1,
+      className: "इयत्ता १ ली",
+      teacher: "श्री गणेश विलास पष्टे",
+      workingDays: 220,
+      maxMarks: 600,
+      subjects: ['मराठी', 'इंग्रजी', 'गणित', 'कला', 'कार्या', 'शाशि'],
+      students: [
+        {
+          roll: 1,
+          name: "दक्ष गुरुनाथ चिमटे",
+          gender: "मुलगा",
+          presentDays: 212,
+          sem1Marks: { "मराठी": 72, "इंग्रजी": 68, "गणित": 75, "कला": 80, "कार्या": 78, "शाशि": 82 },
+          sem2Marks: { "मराठी": 76, "इंग्रजी": 70, "गणित": 78, "कला": 82, "कार्या": 80, "शाशि": 85 }
+        }
+      ]
+    },
+    2: {
+      classNum: 2,
+      className: "इयत्ता २ री",
+      teacher: "श्री गणेश विलास पष्टे",
+      workingDays: 220,
+      maxMarks: 600,
+      subjects: ['मराठी', 'इंग्रजी', 'गणित', 'कला', 'कार्या', 'शाशि'],
+      students: [
+        { roll: 1, name: "प्रतीक्षा तुकाराम कारोटे", gender: "मुलगी", presentDays: 215, sem1Marks: { "मराठी": 75, "इंग्रजी": 70, "गणित": 78, "कला": 80, "कार्या": 82, "शाशि": 85 }, sem2Marks: { "मराठी": 78, "इंग्रजी": 72, "गणित": 80, "कला": 85, "कार्या": 84, "शाशि": 88 } },
+        { roll: 2, name: "विधी दीपक शिद", gender: "मुलगी", presentDays: 210, sem1Marks: { "मराठी": 68, "इंग्रजी": 65, "गणित": 70, "कला": 75, "कार्या": 78, "शाशि": 80 }, sem2Marks: { "मराठी": 72, "इंग्रजी": 68, "गणित": 74, "कला": 78, "कार्या": 80, "शाशि": 82 } },
+        { roll: 3, name: "आराध्या यशवंत भवारी", gender: "मुलगी", presentDays: 218, sem1Marks: { "मराठी": 82, "इंग्रजी": 78, "गणित": 85, "कला": 88, "कार्या": 86, "शाशि": 90 }, sem2Marks: { "मराठी": 85, "इंग्रजी": 80, "गणित": 88, "कला": 90, "कार्या": 88, "शाशि": 92 } },
+        { roll: 4, name: "परी काशिनाथ गिघे", gender: "मुलगी", presentDays: 205, sem1Marks: { "मराठी": 65, "इंग्रजी": 60, "गणित": 68, "कला": 72, "कार्या": 75, "शाशि": 78 }, sem2Marks: { "मराठी": 68, "इंग्रजी": 64, "गणित": 70, "कला": 76, "कार्या": 78, "शाशि": 80 } },
+        { roll: 5, name: "रुद्र प्रकाश घिगे", gender: "मुलगा", presentDays: 212, sem1Marks: { "मराठी": 70, "इंग्रजी": 66, "गणित": 72, "कला": 76, "कार्या": 80, "शाशि": 82 }, sem2Marks: { "मराठी": 74, "इंग्रजी": 70, "गणित": 76, "कला": 80, "कार्या": 82, "शाशि": 85 } },
+        { roll: 6, name: "अथर्व दिनेश कारोटे", gender: "मुलगा", presentDays: 214, sem1Marks: { "मराठी": 78, "इंग्रजी": 74, "गणित": 80, "कला": 82, "कार्या": 84, "शाशि": 86 }, sem2Marks: { "मराठी": 80, "इंग्रजी": 76, "गणित": 82, "कला": 85, "कार्या": 86, "शाशि": 88 } },
+        { roll: 7, name: "ऋषी दीपक चिमटे", gender: "मुलगा", presentDays: 208, sem1Marks: { "मराठी": 62, "इंग्रजी": 58, "गणित": 65, "कला": 70, "कार्या": 72, "शाशि": 75 }, sem2Marks: { "मराठी": 65, "इंग्रजी": 62, "गणित": 68, "कला": 74, "कार्या": 75, "शाशि": 78 } },
+        { roll: 8, name: "गणेश महेंद्र घिगे", gender: "मुलगा", presentDays: 216, sem1Marks: { "मराठी": 80, "इंग्रजी": 75, "गणित": 82, "कला": 85, "कार्या": 86, "शाशि": 88 }, sem2Marks: { "मराठी": 84, "इंग्रजी": 78, "गणित": 85, "कला": 88, "कार्या": 88, "शाशि": 90 } }
+      ]
+    },
+    3: {
+      classNum: 3,
+      className: "इयत्ता ३ री",
+      teacher: "श्री गणेश विलास पष्टे",
+      workingDays: 220,
+      maxMarks: 700,
+      subjects: ['मराठी', 'इंग्रजी', 'गणित', 'प.अ-1व2', 'कला', 'कार्या', 'शाशि'],
+      students: []
+    },
+    4: {
+      classNum: 4,
+      className: "इयत्ता ४ थी",
+      teacher: "श्री .योगेश बाबासाहेब धुमाळ",
+      workingDays: 220,
+      maxMarks: 700,
+      subjects: ['मराठी', 'इंग्रजी', 'गणित', 'प.अ-1व2', 'कला', 'कार्या', 'शाशि'],
+      students: [
+        {
+          roll: 1,
+          name: "मोनिका गजानन चिमटे",
+          gender: "मुलगी",
+          presentDays: 175,
+          sem1Marks: { "मराठी": 60, "इंग्रजी": 49, "गणित": 55, "प.अ-1व2": 52, "कला": 42, "कार्या": 50, "शाशि": 50 },
+          sem2Marks: { "मराठी": 52, "इंग्रजी": 63, "गणित": 60, "प.अ-1व2": 58, "कला": 55, "कार्या": 57, "शाशि": 62 }
+        },
+        {
+          roll: 2,
+          name: "आर्यन सुदाम जोशी",
+          gender: "मुलगी",
+          presentDays: 210,
+          sem1Marks: { "मराठी": 53, "इंग्रजी": 77, "गणित": 63, "प.अ-1व2": 76, "कला": 70, "कार्या": 55, "शाशि": 55 },
+          sem2Marks: { "मराठी": 81, "इंग्रजी": 80, "गणित": 77, "प.अ-1व2": 79, "कला": 90, "कार्या": 90, "शाशि": 95 }
+        },
+        {
+          roll: 3,
+          name: "प्रज्ञा काशिनाथ घिगे",
+          gender: "मुलगा",
+          presentDays: 214,
+          sem1Marks: { "मराठी": 63, "इंग्रजी": 73, "गणित": 63, "प.अ-1व2": 72, "कला": 82, "कार्या": 90, "शाशि": 65 },
+          sem2Marks: { "मराठी": 80, "इंग्रजी": 73, "गणित": 77, "प.अ-1व2": 84, "कला": 85, "कार्या": 90, "शाशि": 85 }
+        }
+      ]
+    },
+    5: {
+      classNum: 5,
+      className: "इयत्ता ५ वी",
+      teacher: "श्री .योगेश बाबासाहेब धुमाळ",
+      workingDays: 220,
+      maxMarks: 800,
+      subjects: ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'पअ-1,2', 'कला', 'कार्या', 'शाशि'],
+      students: [
+        {
+          roll: 1,
+          name: "तेजस्विनी तुकाराम कारोटे",
+          gender: "मुलगी",
+          presentDays: 211,
+          sem1Marks: { "मराठी": 61, "हिंदी": 65, "इंग्रजी": 68, "गणित": 68, "पअ-1,2": 66, "कला": 70, "कार्या": 70, "शाशि": 70 },
+          sem2Marks: { "मराठी": 75, "हिंदी": 71, "इंग्रजी": 67, "गणित": 74, "पअ-1,2": 68, "कला": 75, "कार्या": 75, "शाशि": 75 }
+        },
+        {
+          roll: 2,
+          name: "ओमकार शंकर कारोटे",
+          gender: "मुलगा",
+          presentDays: 210,
+          sem1Marks: { "मराठी": 61, "हिंदी": 63, "इंग्रजी": 57, "गणित": 60, "पअ-1,2": 69, "कला": 70, "कार्या": 75, "शाशि": 70 },
+          sem2Marks: { "मराठी": 73, "हिंदी": 69, "इंग्रजी": 69, "गणित": 68, "पअ-1,2": 69, "कला": 80, "कार्या": 70, "शाशि": 75 }
+        },
+        {
+          roll: 3,
+          name: "सुमित वसंत चिमटे",
+          gender: "मुलगा",
+          presentDays: 190,
+          sem1Marks: { "मराठी": 64, "हिंदी": 61, "इंग्रजी": 56, "गणित": 64, "पअ-1,2": 57, "कला": 50, "कार्या": 70, "शाशि": 60 },
+          sem2Marks: { "मराठी": 65, "हिंदी": 74, "इंग्रजी": 74, "गणित": 66, "पअ-1,2": 69, "कला": 70, "कार्या": 75, "शाशि": 70 }
+        }
+      ]
+    },
+    6: {
+      classNum: 6,
+      className: "इयत्ता ६ वी",
+      teacher: "",
+      workingDays: 220,
+      maxMarks: 900,
+      subjects: ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'विज्ञान', 'सा.शास्त्र', 'कला', 'कार्या', 'शाशि'],
+      students: []
+    },
+    7: {
+      classNum: 7,
+      className: "इयत्ता ७ वी",
+      teacher: "",
+      workingDays: 220,
+      maxMarks: 900,
+      subjects: ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'विज्ञान', 'सा.शास्त्र', 'कला', 'कार्या', 'शाशि'],
+      students: []
+    },
+    8: {
+      classNum: 8,
+      className: "इयत्ता ८ वी",
+      teacher: "",
+      workingDays: 220,
+      maxMarks: 900,
+      subjects: ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'विज्ञान', 'सा.शास्त्र', 'कला', 'कार्या', 'शाशि'],
+      students: []
+    }
+  }
+};
+
+// Current Application State
+let appData = null;
+let currentTab = 'dashboard';
+let currentSelectedClass = 4; // default view class 4 which has rich data
+let currentSelectedStudentRoll = null;
+
+// UDISE Import State
+let udiseImportState = {
+  workbook: null,
+  fileName: '',
+  sheetNames: [],
+  selectedSheet: '',
+  meta: { udise: '', session: '' },
+  rows: [], // parsed preview student rows with _uid, _selected, _warnings
+  filterClass: 'all',
+  filterSearch: '',
+  options: {
+    mode: 'merge',            // 'merge' (default) | 'replace'
+    nameFormat: 'title',      // 'title' | 'original'
+    sortOrder: 'alpha',       // 'alpha' | 'file'
+    updateSchoolInfo: true,
+    syncActiveClasses: false,
+    selectedClasses: [1, 2, 3, 4, 5, 6, 7, 8]
+  },
+  lastResult: null            // summary shown right after import
+};
+
+// Get active school-specific localStorage key
+function getSchoolStorageKey() {
+  if (typeof FirebaseSync !== 'undefined') {
+    const sess = FirebaseSync.getSession();
+    if (sess && sess.udise) {
+      return `${STORAGE_KEY}_${sess.udise}`;
+    }
+  }
+  return STORAGE_KEY;
+}
+
+// Create clean blank school template (prevents leaking demo/Mohpada data to new schools)
+function createBlankSchoolData(udise, schoolName = '', taluka = '', district = '') {
+  const blank = JSON.parse(JSON.stringify(DEFAULT_APP_DATA));
+  blank.schoolInfo.udise = String(udise || '').trim();
+  blank.schoolInfo.schoolName = String(schoolName || '').trim() || `शाळा (${blank.schoolInfo.udise})`;
+  blank.schoolInfo.officeName = taluka ? `पंचायत समिती ${taluka}` : 'पंचायत समिती';
+  blank.schoolInfo.taluka = String(taluka || '').trim();
+  blank.schoolInfo.district = String(district || '').trim();
+  blank.schoolInfo.session = '2026-27';
+  blank.schoolInfo.teachers = { 1: '', 2: '', 3: '', 4: '', 5: '', 6: '', 7: '', 8: '' };
+  blank.schoolInfo.workingDays = { 1: 220, 2: 220, 3: 220, 4: 220, 5: 220, 6: 220, 7: 220, 8: 220 };
+  blank.schoolInfo.activeClasses = [1, 2, 3, 4, 5, 6, 7, 8];
+  for (let c = 1; c <= 8; c++) {
+    if (blank.classesData[c]) {
+      blank.classesData[c].teacher = '';
+      blank.classesData[c].workingDays = 220;
+      blank.classesData[c].students = [];
+    }
+  }
+  return blank;
+}
+
+// Initialize App (with multi-school Firebase Auth gate when loaded)
+function initApp() {
+  bindNavigationEvents();
+
+  if (typeof window !== 'undefined') {
+    window.__getCurrentAppData = () => appData;
+  }
+
+  if (typeof FirebaseSync !== 'undefined') {
+    FirebaseSync.initCallbacks({
+      onRemoteUpdate: handleIncomingFirebaseUpdate,
+      onStatusChange: updateSyncStatusUi
+    });
+
+    const existingSession = FirebaseSync.loadSession();
+    if (!existingSession || !existingSession.udise) {
+      showAuthOverlay('login');
+      updateSyncStatusUi('offline', '');
+      return;
+    }
+
+    hideAuthOverlay();
+    loadDataFromStorage();
+    updateHeaderSchoolInfo();
+    renderCurrentTab();
+
+    // Connect to Firebase in background for fresh token, sync & live updates
+    bootstrapFirebaseAfterAuth(existingSession);
+    return;
+  }
+
+  loadDataFromStorage();
+  updateHeaderSchoolInfo();
+  renderCurrentTab();
+}
+
+async function bootstrapFirebaseAfterAuth(sess) {
+  if (typeof FirebaseSync === 'undefined' || !sess) return;
+  if (sess.offlineMode || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+    updateSyncStatusUi(FirebaseSync.hasPendingSync(sess.udise) ? 'pending' : 'offline', 'ऑफलाइन कॅश वापरत आहे');
+    return;
+  }
+
+  try {
+    await FirebaseSync.ensureValidToken();
+    if (FirebaseSync.hasPendingSync(sess.udise)) {
+      await FirebaseSync.pushDataNow(appData);
+    } else {
+      const remoteData = await FirebaseSync.pullData(() => createBlankSchoolData(sess.udise));
+      if (remoteData) {
+        appData = remoteData;
+        saveDataToStorage(true);
+        updateHeaderSchoolInfo();
+        renderCurrentTab();
+      } else {
+        // First time cloud sync for this school node
+        await FirebaseSync.pushDataNow(appData);
+      }
+    }
+    FirebaseSync.startRealtimeListener();
+  } catch (err) {
+    console.warn('Firebase bootstrap issue:', err);
+    if (err && err.code === 'TOKEN_REFRESH_FAILED') {
+      showToast('सत्र कालबाह्य झाले आहे — कृपया पुन्हा लॉगिन करा.', 'warning');
+      FirebaseSync.logout();
+      showAuthOverlay('login');
+    } else {
+      updateSyncStatusUi('offline', 'ऑफलाइन कॅश वापरत आहे');
+    }
+  }
+}
+
+function handleIncomingFirebaseUpdate(normalizedRemote) {
+  if (!normalizedRemote) return;
+  const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+  const isTyping = activeEl && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl.tagName);
+
+  if (isTyping) {
+    FirebaseSync.setPendingRemoteData(normalizedRemote);
+    const banner = document.getElementById('remote-update-banner');
+    if (banner) banner.style.display = 'flex';
+    return;
+  }
+
+  appData = normalizedRemote;
+  saveDataToStorage(true);
+  updateHeaderSchoolInfo();
+  renderCurrentTab();
+  showToast('दुसऱ्या डिव्हाइसवरून नवीन डेटा सिंक झाला!', 'info');
+}
+
+function applyPendingRemoteUpdate() {
+  const pending = typeof FirebaseSync !== 'undefined' ? FirebaseSync.consumePendingRemoteData() : null;
+  const banner = document.getElementById('remote-update-banner');
+  if (banner) banner.style.display = 'none';
+  if (pending) {
+    appData = pending;
+    saveDataToStorage(true);
+    updateHeaderSchoolInfo();
+    renderCurrentTab();
+    showToast('नवीन डेटा यशस्वीरीत्या लागू केला!', 'success');
+  }
+}
+
+function dismissRemoteUpdateBanner() {
+  const banner = document.getElementById('remote-update-banner');
+  if (banner) banner.style.display = 'none';
+}
+
+function updateSyncStatusUi(status, detail = '') {
+  const btn = document.getElementById('sync-status-btn');
+  if (!btn) return;
+  btn.className = `sync-status-pill ${status} no-print`;
+  let label = '⚪ ऑफलाइन';
+  if (status === 'live') label = '🟢 लाइव्ह सिंक';
+  else if (status === 'syncing') label = '🟡 सिंक होत आहे...';
+  else if (status === 'pending') label = '🟠 सिंक बाकी';
+  else if (status === 'error') label = '🔴 सिंक त्रुटी';
+  btn.textContent = label;
+  btn.title = detail ? `${detail} — आता सिंक करण्यासाठी क्लिक करा` : 'आता सिंक करण्यासाठी क्लिक करा';
+}
+
+async function triggerManualSync() {
+  if (typeof FirebaseSync === 'undefined') return;
+  const sess = FirebaseSync.getSession();
+  if (!sess) {
+    showAuthOverlay('login');
+    return;
+  }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    showToast('सध्या इंटरनेट बंद आहे. ऑनलाइन आल्यावर आपोआप सिंक होईल.', 'warning');
+    return;
+  }
+  try {
+    await FirebaseSync.ensureValidToken();
+    if (FirebaseSync.hasPendingSync(sess.udise)) {
+      const ok = await FirebaseSync.pushDataNow(appData);
+      if (ok) showToast('सर्व स्थानिक बदल क्लाउडवर सेव्ह झाले!', 'success');
+    } else {
+      const remoteData = await FirebaseSync.pullData(() => createBlankSchoolData(sess.udise));
+      if (remoteData) {
+        appData = remoteData;
+        saveDataToStorage(true);
+        updateHeaderSchoolInfo();
+        renderCurrentTab();
+      }
+      showToast('क्लाउड डेटा अद्ययावत आहे!', 'success');
+    }
+    FirebaseSync.startRealtimeListener();
+  } catch (err) {
+    showToast(err.message || 'सिंक करताना त्रुटी आली!', 'error');
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Login / Register / Logout UI Handlers
+   -------------------------------------------------------------------------- */
+
+function showAuthOverlay(tab = 'login') {
+  const overlay = document.getElementById('auth-overlay');
+  if (overlay) overlay.classList.remove('hidden');
+  switchAuthTab(tab);
+  hideAuthError();
+}
+
+function hideAuthOverlay() {
+  const overlay = document.getElementById('auth-overlay');
+  if (overlay) overlay.classList.add('hidden');
+  hideAuthError();
+}
+
+function switchAuthTab(tab) {
+  const isLogin = tab === 'login';
+  const loginTab = document.getElementById('auth-tab-login');
+  const regTab = document.getElementById('auth-tab-register');
+  const loginForm = document.getElementById('auth-login-form');
+  const regForm = document.getElementById('auth-register-form');
+  if (loginTab) loginTab.classList.toggle('active', isLogin);
+  if (regTab) regTab.classList.toggle('active', !isLogin);
+  if (loginForm) loginForm.style.display = isLogin ? '' : 'none';
+  if (regForm) regForm.style.display = isLogin ? 'none' : '';
+  hideAuthError();
+}
+
+function showAuthError(msg) {
+  const box = document.getElementById('auth-error-box');
+  if (box) {
+    box.textContent = msg;
+    box.style.display = 'block';
+  }
+}
+
+function hideAuthError() {
+  const box = document.getElementById('auth-error-box');
+  if (box) {
+    box.textContent = '';
+    box.style.display = 'none';
+  }
+}
+
+function togglePasswordVisibility(inputId, btn) {
+  const el = document.getElementById(inputId);
+  if (!el) return;
+  if (el.type === 'password') {
+    el.type = 'text';
+    if (btn) btn.textContent = '🙈';
+  } else {
+    el.type = 'password';
+    if (btn) btn.textContent = '👁️';
+  }
+}
+
+async function handleAuthLogin(event) {
+  event.preventDefault();
+  hideAuthError();
+  const udise = (document.getElementById('login-udise').value || '').trim();
+  const password = document.getElementById('login-password').value || '';
+  const remember = !!document.getElementById('login-remember').checked;
+  const btn = document.getElementById('auth-login-btn');
+
+  if (!FirebaseSync.isValidUdise(udise)) {
+    showAuthError('कृपया अचूक ११-अंकी UDISE कोड टाका!');
+    return;
+  }
+
+  const origText = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ तपासत आहे...'; }
+
+  try {
+    const res = await FirebaseSync.loginSchool({ udise, password, remember });
+    hideAuthOverlay();
+    loadDataFromStorage();
+    if (!res.offline) {
+      const remoteData = await FirebaseSync.pullData(() => createBlankSchoolData(udise));
+      if (remoteData) {
+        appData = remoteData;
+        saveDataToStorage(true);
+      } else {
+        // Migrate legacy local data ONLY if its UDISE matches this school
+        try {
+          const legacyRaw = localStorage.getItem(STORAGE_KEY);
+          if (legacyRaw) {
+            const legacy = JSON.parse(legacyRaw);
+            if (legacy && legacy.schoolInfo && String(legacy.schoolInfo.udise).trim() === udise) {
+              appData = legacy;
+            } else {
+              appData = createBlankSchoolData(udise);
+            }
+          } else {
+            appData = createBlankSchoolData(udise);
+          }
+        } catch (e) {
+          appData = createBlankSchoolData(udise);
+        }
+        saveDataToStorage(true);
+        await FirebaseSync.pushDataNow(appData);
+      }
+      FirebaseSync.startRealtimeListener();
+    }
+
+    currentTab = 'dashboard';
+    document.querySelectorAll('.nav-tab').forEach(t => {
+      t.classList.toggle('active', t.getAttribute('data-tab') === 'dashboard');
+    });
+    updateHeaderSchoolInfo();
+    renderCurrentTab();
+    showToast(res.offline ? 'ऑफलाइन मोडमध्ये लॉगिन झाले!' : 'यशस्वी लॉगिन! लाइव्ह सिंक चालू झाले.', 'success');
+  } catch (err) {
+    showAuthError(err.message || 'लॉगिन करताना त्रुटी आली!');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = origText; }
+  }
+}
+
+async function handleAuthRegister(event) {
+  event.preventDefault();
+  hideAuthError();
+  const udise = (document.getElementById('reg-udise').value || '').trim();
+  const schoolName = (document.getElementById('reg-school-name').value || '').trim();
+  const taluka = (document.getElementById('reg-taluka').value || '').trim();
+  const district = (document.getElementById('reg-district').value || '').trim();
+  const password = document.getElementById('reg-password').value || '';
+  const confirmPwd = document.getElementById('reg-password-confirm').value || '';
+  const btn = document.getElementById('auth-register-btn');
+
+  if (!FirebaseSync.isValidUdise(udise)) {
+    showAuthError('कृपया अचूक ११-अंकी UDISE कोड टाका!');
+    return;
+  }
+  if (password.length < 6) {
+    showAuthError('पासवर्ड किमान ६ अक्षरांचा असावा!');
+    return;
+  }
+  if (password !== confirmPwd) {
+    showAuthError('दोन्ही पासवर्ड जुळत नाहीत!');
+    return;
+  }
+
+  const origText = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ खाते तयार होत आहे...'; }
+
+  try {
+    // Check if legacy local Mohpada data matches this exact UDISE code
+    let initialData = createBlankSchoolData(udise, schoolName, taluka, district);
+    try {
+      const legacyRaw = localStorage.getItem(STORAGE_KEY);
+      if (legacyRaw) {
+        const legacy = JSON.parse(legacyRaw);
+        if (legacy && legacy.schoolInfo && String(legacy.schoolInfo.udise).trim() === udise) {
+          initialData = legacy;
+        }
+      }
+    } catch (e) { /* keep blank */ }
+
+    await FirebaseSync.registerSchool({
+      udise,
+      password,
+      schoolName,
+      taluka,
+      district,
+      remember: true,
+      initialData
+    });
+
+    appData = initialData;
+    saveDataToStorage(true);
+    hideAuthOverlay();
+    FirebaseSync.startRealtimeListener();
+
+    currentTab = 'dashboard';
+    document.querySelectorAll('.nav-tab').forEach(t => {
+      t.classList.toggle('active', t.getAttribute('data-tab') === 'dashboard');
+    });
+    updateHeaderSchoolInfo();
+    renderCurrentTab();
+    showToast(`"${schoolName}" शाळेची नोंदणी यशस्वी झाली!`, 'success');
+  } catch (err) {
+    showAuthError(err.message || 'नोंदणी करताना त्रुटी आली!');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = origText; }
+  }
+}
+
+function handleLogoutClick() {
+  if (typeof FirebaseSync === 'undefined') return;
+  const sess = FirebaseSync.getSession();
+  const hasPending = sess && FirebaseSync.hasPendingSync(sess.udise);
+  const msg = hasPending
+    ? 'काही बदल अजून क्लाउडवर सिंक झालेले नाहीत (ते या ब्राउझरवर सुरक्षित राहतील). तरीही लॉगआउट करायचे का?'
+    : 'तुम्हाला खात्री आहे का की तुम्हाला लॉगआउट करायचे आहे?';
+  if (!confirm(msg)) return;
+
+  FirebaseSync.logout();
+  dismissRemoteUpdateBanner();
+  const pwdEl = document.getElementById('login-password');
+  if (pwdEl) pwdEl.value = '';
+  showAuthOverlay('login');
+  showToast('यशस्वीरीत्या लॉगआउट झाले.', 'info');
+}
+
+async function handleChangePasswordSubmit() {
+  if (typeof FirebaseSync === 'undefined') return;
+  const currPwd = document.getElementById('settings-current-password')?.value || '';
+  const newPwd = document.getElementById('settings-new-password')?.value || '';
+  const confPwd = document.getElementById('settings-confirm-password')?.value || '';
+
+  if (!currPwd || !newPwd) {
+    showToast('कृपया जुना आणि नवीन पासवर्ड टाका!', 'warning');
+    return;
+  }
+  if (newPwd.length < 6) {
+    showToast('नवीन पासवर्ड किमान ६ अक्षरांचा असावा!', 'warning');
+    return;
+  }
+  if (newPwd !== confPwd) {
+    showToast('नवीन पासवर्ड व पुष्टी जुळत नाहीत!', 'warning');
+    return;
+  }
+
+  try {
+    await FirebaseSync.changePassword(currPwd, newPwd);
+    document.getElementById('settings-current-password').value = '';
+    document.getElementById('settings-new-password').value = '';
+    document.getElementById('settings-confirm-password').value = '';
+    showToast('पासवर्ड यशस्वीरीत्या बदलला गेला!', 'success');
+  } catch (err) {
+    showToast(err.message || 'पासवर्ड बदलताना त्रुटी आली!', 'error');
+  }
+}
+
+// Load Data from LocalStorage or Defaults
+function loadDataFromStorage() {
+  try {
+    const key = getSchoolStorageKey();
+    const saved = localStorage.getItem(key);
+    const activeUdise = (typeof FirebaseSync !== 'undefined' && FirebaseSync.getSession())
+      ? FirebaseSync.getSession().udise
+      : '';
+
+    if (saved) {
+      appData = JSON.parse(saved);
+      // Migration: ensure activeClasses exists
+      if (!appData.schoolInfo || !appData.schoolInfo.activeClasses || !Array.isArray(appData.schoolInfo.activeClasses)) {
+        if (!appData.schoolInfo) appData.schoolInfo = {};
+        appData.schoolInfo.activeClasses = [1, 2, 3, 4, 5, 6, 7, 8];
+        saveDataToStorage(true);
+      }
+    } else if (activeUdise) {
+      // Check legacy single-school storage if UDISE matches
+      const legacyRaw = localStorage.getItem(STORAGE_KEY);
+      let loadedLegacy = false;
+      if (legacyRaw) {
+        const legacy = JSON.parse(legacyRaw);
+        if (legacy && legacy.schoolInfo && String(legacy.schoolInfo.udise).trim() === activeUdise) {
+          appData = legacy;
+          loadedLegacy = true;
+        }
+      }
+      if (!loadedLegacy) {
+        appData = createBlankSchoolData(activeUdise);
+      }
+      saveDataToStorage(true);
+    } else {
+      appData = JSON.parse(JSON.stringify(DEFAULT_APP_DATA));
+      saveDataToStorage(true);
+    }
+
+    // Ensure all classes have students strictly sequenced 1, 2, 3, 4... N
+    if (appData && appData.classesData) {
+      for (let c = 1; c <= 8; c++) {
+        if (appData.classesData[c] && Array.isArray(appData.classesData[c].students)) {
+          appData.classesData[c].students.sort((a, b) => a.roll - b.roll);
+          appData.classesData[c].students.forEach((s, idx) => {
+            s.roll = idx + 1;
+          });
+        }
+      }
+    }
+  } catch (e) {
+    console.error('Error loading data:', e);
+    appData = JSON.parse(JSON.stringify(DEFAULT_APP_DATA));
+  }
+}
+
+// Save Data to LocalStorage (+ Debounced Firebase Cloud Push)
+function saveDataToStorage(skipRemotePush = false) {
+  try {
+    const key = getSchoolStorageKey();
+    localStorage.setItem(key, JSON.stringify(appData));
+    if (!skipRemotePush && typeof FirebaseSync !== 'undefined' && FirebaseSync.getSession()) {
+      FirebaseSync.schedulePush(appData);
+    }
+  } catch (e) {
+    console.error('Failed to save data:', e);
+    showToast('डेटा सेव्ह करताना त्रुटी आली!', 'error');
+  }
+}
+
+// Update School Header Titles
+function updateHeaderSchoolInfo() {
+  const info = appData.schoolInfo;
+  document.getElementById('header-school-name').textContent = info.schoolName || 'शाळा निकाल सॉफ्टवेअर';
+  document.getElementById('header-taluka').textContent = info.taluka || 'कर्जत';
+  document.getElementById('header-district').textContent = info.district || 'रायगड';
+  document.getElementById('header-udise').textContent = info.udise || '27240219201';
+  document.getElementById('header-session').textContent = info.session || '2024-25';
+  document.getElementById('header-creator-name').textContent = info.creatorName || 'श्री. गणेश विलास पष्टे';
+  
+  const classesTextEl = document.getElementById('header-classes-text');
+  if (classesTextEl) {
+    classesTextEl.textContent = getActiveClassesText();
+  }
+}
+
+/* ==========================================================================
+   CLASS SELECTION & CONFIGURATION LOGIC (शाळेतील वर्ग निवड)
+   ========================================================================== */
+
+function getActiveClasses() {
+  if (!appData || !appData.schoolInfo || !appData.schoolInfo.activeClasses || !Array.isArray(appData.schoolInfo.activeClasses) || appData.schoolInfo.activeClasses.length === 0) {
+    if (appData && appData.schoolInfo) {
+      appData.schoolInfo.activeClasses = [1, 2, 3, 4, 5, 6, 7, 8];
+    } else {
+      return [1, 2, 3, 4, 5, 6, 7, 8];
+    }
+  }
+  return appData.schoolInfo.activeClasses.map(Number).sort((a, b) => a - b);
+}
+
+function getActiveClassesText() {
+  const arr = getActiveClasses();
+  if (arr.length === 0) return 'कोणतेही वर्ग नाहीत';
+  if (arr.length === 8 && arr[0] === 1 && arr[7] === 8) return 'इयत्ता १ ली ते ८ वी';
+  if (arr.length === 5 && arr[0] === 1 && arr[4] === 5) return 'इयत्ता १ ली ते ५ वी';
+  if (arr.length === 4 && arr[0] === 1 && arr[3] === 4) return 'इयत्ता १ ली ते ४ थी';
+  if (arr.length === 7 && arr[0] === 1 && arr[6] === 7) return 'इयत्ता १ ली ते ७ वी';
+  if (arr.length === 3 && arr[0] === 6 && arr[2] === 8) return 'इयत्ता ६ वी ते ८ वी';
+  return arr.map(c => `इ.${c}`).join(', ');
+}
+
+function setActiveClassesPreset(presetKey) {
+  let list = [];
+  if (presetKey === '1-4') list = [1, 2, 3, 4];
+  else if (presetKey === '1-5') list = [1, 2, 3, 4, 5];
+  else if (presetKey === '1-7') list = [1, 2, 3, 4, 5, 6, 7];
+  else if (presetKey === '1-8') list = [1, 2, 3, 4, 5, 6, 7, 8];
+  else if (presetKey === '6-8') list = [6, 7, 8];
+  applyActiveClasses(list);
+}
+
+function toggleActiveClass(classNum, isChecked) {
+  let list = getActiveClasses().slice();
+  classNum = Number(classNum);
+  if (isChecked) {
+    if (!list.includes(classNum)) list.push(classNum);
+  } else {
+    if (list.length === 1 && list.includes(classNum)) {
+      showToast('किमान एक वर्ग निवडलेला असणे आवश्यक आहे!', 'warning');
+      renderCurrentTab();
+      return;
+    }
+    list = list.filter(c => c !== classNum);
+  }
+  applyActiveClasses(list);
+}
+
+function applyActiveClasses(list) {
+  list = list.map(Number).sort((a, b) => a - b);
+  appData.schoolInfo.activeClasses = list;
+  if (!list.includes(currentSelectedClass)) {
+    currentSelectedClass = list[0] || 1;
+  }
+  saveDataToStorage();
+  updateHeaderSchoolInfo();
+  renderCurrentTab();
+  showToast(`शाळेतील चालू वर्ग निवडले: ${getActiveClassesText()}`, 'success');
+}
+
+function renderClassSelectorBox() {
+  const active = getActiveClasses();
+  const isPreset1_4 = active.length === 4 && active[0] === 1 && active[3] === 4;
+  const isPreset1_5 = active.length === 5 && active[0] === 1 && active[4] === 5;
+  const isPreset1_7 = active.length === 7 && active[0] === 1 && active[6] === 7;
+  const isPreset1_8 = active.length === 8 && active[0] === 1 && active[7] === 8;
+  const isPreset6_8 = active.length === 3 && active[0] === 6 && active[2] === 8;
+
+  let checkboxesHtml = '';
+  for (let c = 1; c <= 8; c++) {
+    const isChecked = active.includes(c);
+    checkboxesHtml += `
+      <label class="class-checkbox-label ${isChecked ? 'checked' : ''}">
+        <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleActiveClass(${c}, this.checked)">
+        इयत्ता ${c} ${c === 1 ? 'ली' : c === 2 ? 'री' : c === 4 ? 'थी' : c >= 5 ? 'वी' : 'री'}
+      </label>
+    `;
+  }
+
+  return `
+    <div class="class-selector-box no-print">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+        <div>
+          <strong style="color:var(--primary); font-size:0.95rem;">🏫 शाळेत १ ते ८ पैकी कोणते वर्ग आहेत ते निवडा (Select Classes in School):</strong>
+          <span style="color:var(--text-muted); font-size:0.85rem; margin-left:0.5rem;">
+            (सध्या चालू वर्ग: <strong style="color:var(--primary);">${getActiveClassesText()}</strong> - एकूण ${active.length} वर्ग)
+          </span>
+        </div>
+      </div>
+
+      <!-- Quick Presets -->
+      <div class="class-presets">
+        <span style="font-size:0.82rem; font-weight:700; color:var(--text-muted); display:flex; align-items:center;">जलद निवड (Presets):</span>
+        <button class="preset-btn ${isPreset1_4 ? 'active' : ''}" onclick="setActiveClassesPreset('1-4')">
+          १ ली ते ४ थी (प्राथमिक)
+        </button>
+        <button class="preset-btn ${isPreset1_5 ? 'active' : ''}" onclick="setActiveClassesPreset('1-5')">
+          १ ली ते ५ वी (प्राथमिक)
+        </button>
+        <button class="preset-btn ${isPreset1_7 ? 'active' : ''}" onclick="setActiveClassesPreset('1-7')">
+          १ ली ते ७ वी
+        </button>
+        <button class="preset-btn ${isPreset1_8 ? 'active' : ''}" onclick="setActiveClassesPreset('1-8')">
+          १ ली ते ८ वी (उच्च प्राथमिक)
+        </button>
+        <button class="preset-btn ${isPreset6_8 ? 'active' : ''}" onclick="setActiveClassesPreset('6-8')">
+          ६ वी ते ८ वी
+        </button>
+      </div>
+
+      <!-- Checkboxes -->
+      <div class="class-checkboxes">
+        ${checkboxesHtml}
+      </div>
+    </div>
+  `;
+}
+
+// Bind Navigation Bar Tabs
+function bindNavigationEvents() {
+  const tabs = document.querySelectorAll('.nav-tab');
+  tabs.forEach(tab => {
+    tab.addEventListener('click', (e) => {
+      const tabName = tab.getAttribute('data-tab');
+      switchTab(tabName);
+    });
+  });
+}
+
+// Switch Active Tab
+function switchTab(tabName, classNum = null) {
+  currentTab = tabName;
+  if (classNum !== null) {
+    currentSelectedClass = Number(classNum);
+  }
+
+  document.querySelectorAll('.nav-tab').forEach(t => {
+    t.classList.toggle('active', t.getAttribute('data-tab') === tabName);
+  });
+
+  renderCurrentTab();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// Render active tab view
+function renderCurrentTab() {
+  const container = document.getElementById('tab-container');
+  container.innerHTML = '';
+
+  switch (currentTab) {
+    case 'dashboard':
+      renderDashboard(container);
+      break;
+    case 'students':
+      renderStudentsView(container);
+      break;
+    case 'udise-import':
+      renderUdiseImportView(container);
+      break;
+    case 'marksheet':
+      renderMarksheetView(container);
+      break;
+    case 'annual-register':
+      renderAnnualRegisterView(container);
+      break;
+    case 'class-ghoshwara':
+      renderClassGhoshwaraView(container);
+      break;
+    case 'school-ghoshwara':
+      renderSchoolGhoshwaraView(container);
+      break;
+    case 'report-card':
+      renderReportCardView(container);
+      break;
+    case 'settings':
+      renderSettingsView(container);
+      break;
+    case 'info':
+      renderInfoView(container);
+      break;
+    default:
+      renderDashboard(container);
+  }
+
+  // Ensure print styles & orientation match the active view
+  applyPrintOrientation();
+}
+
+/* ==========================================================================
+   CALCULATION ENGINE (महाराष्ट्र प्राथमिक शिक्षण मूल्यमापन श्रेणी प्रणाली)
+   ========================================================================== */
+
+function calculateGrade(marks) {
+  if (marks === null || marks === undefined || marks === '' || marks === ' ') return ' ';
+  const m = Number(marks);
+  if (isNaN(m) || m < 0) return ' ';
+  if (m >= 91) return 'अ-१';
+  if (m >= 81) return 'अ-२';
+  if (m >= 71) return 'ब-१';
+  if (m >= 61) return 'ब-२';
+  if (m >= 51) return 'क-१';
+  if (m >= 41) return 'क-२';
+  if (m >= 33) return 'ड';
+  if (m >= 21) return 'ई-१';
+  return 'ई-२';
+}
+
+function getGradeBadgeClass(grade) {
+  switch (grade) {
+    case 'अ-१': return 'grade-badge grade-a1';
+    case 'अ-२': return 'grade-badge grade-a2';
+    case 'ब-१': return 'grade-badge grade-b1';
+    case 'ब-२': return 'grade-badge grade-b2';
+    case 'क-१': return 'grade-badge grade-c1';
+    case 'क-२': return 'grade-badge grade-c2';
+    case 'ड': return 'grade-badge grade-d';
+    case 'ई-१': return 'grade-badge grade-e1';
+    case 'ई-२': return 'grade-badge grade-e2';
+    default: return '';
+  }
+}
+
+function calculateStudentResults(student, subjects, maxMarksPerSubject = 100) {
+  let s1Total = 0;
+  let s2Total = 0;
+  let s1Count = 0;
+  let s2Count = 0;
+
+  const s1Grades = {};
+  const s2Grades = {};
+
+  subjects.forEach(subj => {
+    const m1 = student.sem1Marks ? student.sem1Marks[subj] : null;
+    if (m1 !== null && m1 !== undefined && m1 !== '' && !isNaN(m1)) {
+      s1Total += Number(m1);
+      s1Count++;
+      s1Grades[subj] = calculateGrade(m1);
+    } else {
+      s1Grades[subj] = ' ';
+    }
+
+    const m2 = student.sem2Marks ? student.sem2Marks[subj] : null;
+    if (m2 !== null && m2 !== undefined && m2 !== '' && !isNaN(m2)) {
+      s2Total += Number(m2);
+      s2Count++;
+      s2Grades[subj] = calculateGrade(m2);
+    } else {
+      s2Grades[subj] = ' ';
+    }
+  });
+
+  const hasMarks = s1Count > 0 || s2Count > 0;
+  const annualAvg = hasMarks ? Math.round((s1Total + s2Total) / 2) : 0;
+  const totalMaxMarks = subjects.length * maxMarksPerSubject;
+  const percentage = hasMarks ? Number(((annualAvg / totalMaxMarks) * 100).toFixed(2)) : 0;
+  const overallGrade = hasMarks ? calculateGrade(percentage) : ' ';
+
+  return {
+    s1Total,
+    s2Total,
+    annualAvg,
+    totalMaxMarks,
+    percentage,
+    overallGrade,
+    s1Grades,
+    s2Grades,
+    hasMarks,
+    resultStatus: hasMarks ? (percentage >= 33 ? 'पुढील इयत्तेत प्रवेश पात्र (उत्तीर्ण)' : 'प्रगत करणे आवश्यक') : '-'
+  };
+}
+
+function calculateClassSummary(classNum) {
+  const cls = appData.classesData[classNum];
+  if (!cls) return null;
+
+  const students = cls.students || [];
+  let boys = 0;
+  let girls = 0;
+  let appearedBoys = 0;
+  let appearedGirls = 0;
+
+  // Grade matrix for each subject: { subj: { s1: { 'अ-१': { boys: 0, girls: 0 } }, s2: { ... } } }
+  const gradesList = ['अ-१', 'अ-२', 'ब-१', 'ब-२', 'क-१', 'क-२', 'ड', 'ई-१', 'ई-२'];
+  const subjectGrades = {};
+
+  cls.subjects.forEach(subj => {
+    subjectGrades[subj] = { s1: {}, s2: {} };
+    gradesList.forEach(g => {
+      subjectGrades[subj].s1[g] = { boys: 0, girls: 0 };
+      subjectGrades[subj].s2[g] = { boys: 0, girls: 0 };
+    });
+  });
+
+  students.forEach(st => {
+    const isGirl = st.gender === 'मुलगी';
+    if (isGirl) girls++;
+    else boys++;
+
+    const res = calculateStudentResults(st, cls.subjects);
+    if (res.hasMarks) {
+      if (isGirl) appearedGirls++;
+      else appearedBoys++;
+    }
+
+    cls.subjects.forEach(subj => {
+      const g1 = res.s1Grades[subj];
+      if (g1 && subjectGrades[subj].s1[g1]) {
+        if (isGirl) subjectGrades[subj].s1[g1].girls++;
+        else subjectGrades[subj].s1[g1].boys++;
+      }
+
+      const g2 = res.s2Grades[subj];
+      if (g2 && subjectGrades[subj].s2[g2]) {
+        if (isGirl) subjectGrades[subj].s2[g2].girls++;
+        else subjectGrades[subj].s2[g2].boys++;
+      }
+    });
+  });
+
+  return {
+    totalEnrolled: boys + girls,
+    boys,
+    girls,
+    appearedTotal: appearedBoys + appearedGirls,
+    appearedBoys,
+    appearedGirls,
+    absentTotal: (boys + girls) - (appearedBoys + appearedGirls),
+    absentBoys: boys - appearedBoys,
+    absentGirls: girls - appearedGirls,
+    subjectGrades,
+    gradesList
+  };
+}
+
+/* ==========================================================================
+   VIEW 1: डॅशबोर्ड (DASHBOARD)
+   ========================================================================== */
+
+function renderDashboard(container) {
+  const activeClasses = getActiveClasses();
+  let totalBoys = 0;
+  let totalGirls = 0;
+  let totalAppearedBoys = 0;
+  let totalAppearedGirls = 0;
+
+  activeClasses.forEach(c => {
+    const summary = calculateClassSummary(c);
+    if (summary) {
+      totalBoys += summary.boys;
+      totalGirls += summary.girls;
+      totalAppearedBoys += summary.appearedBoys;
+      totalAppearedGirls += summary.appearedGirls;
+    }
+  });
+
+  const totalStudents = totalBoys + totalGirls;
+  const totalAppeared = totalAppearedBoys + totalAppearedGirls;
+  const passPercentage = totalAppeared > 0 ? 100 : 0; // standard primary no-detention rule
+
+  let html = `
+    <!-- Top Highlights Banner -->
+    <div class="card" style="background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 60%, #2563eb 100%); color: #ffffff; border: none; margin-bottom: 1rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+        <div>
+          <span style="background: #f59e0b; color: #1e293b; padding: 0.2rem 0.6rem; border-radius: 4px; font-weight: 700; font-size: 0.8rem; text-transform: uppercase;">
+            महाराष्ट्र प्राथमिक शिक्षण निकाल प्रणाली
+          </span>
+          <h2 style="font-size: 1.5rem; font-weight: 800; margin-top: 0.4rem; color: #ffffff;">
+            ${appData.schoolInfo.schoolName}
+          </h2>
+          <p style="color: #bfdbfe; font-size: 0.95rem; margin-top: 0.2rem;">
+            सातत्यपूर्ण सर्वंकष मूल्यमापन (CCE) अंतर्गत ${getActiveClassesText()} वार्षिक निकाल संगणकीय सॉफ्टवेअर
+          </p>
+        </div>
+        <div style="text-align: right; background: rgba(255,255,255,0.1); padding: 0.8rem 1.2rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2);">
+          <div style="font-size: 0.82rem; color: #fef08a;">सॉफ्टवेअर संकल्पना व निर्मिती</div>
+          <div style="font-size: 1.2rem; font-weight: 800; color: #ffffff;">${appData.schoolInfo.creatorName}</div>
+          <div style="font-size: 0.8rem; color: #bfdbfe;">सहाय्यक शिक्षक / तंत्रस्नेही</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Class Selector for School -->
+    ${renderClassSelectorBox()}
+
+    <!-- Stats Grid -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon blue">👥</div>
+        <div class="stat-content">
+          <h3>एकूण पटसंख्या</h3>
+          <div class="stat-value">${totalStudents}</div>
+          <div class="stat-subtext">मुले: ${totalBoys} | मुली: ${totalGirls}</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green">📝</div>
+        <div class="stat-content">
+          <h3>परीक्षेस प्रविष्ट</h3>
+          <div class="stat-value">${totalAppeared}</div>
+          <div class="stat-subtext">मुले: ${totalAppearedBoys} | मुली: ${totalAppearedGirls}</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon amber">🎯</div>
+        <div class="stat-content">
+          <h3>निकाल टक्केवारी</h3>
+          <div class="stat-value">${passPercentage}%</div>
+          <div class="stat-subtext">सर्व विद्यार्थी प्रगत / उत्तीर्ण</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon purple">🏫</div>
+        <div class="stat-content">
+          <h3>शाळेतील चालू वर्ग</h3>
+          <div class="stat-value">${activeClasses.length} वर्ग</div>
+          <div class="stat-subtext">${getActiveClassesText()}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Class Cards Grid -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span>📚</span> वर्गनिहाय निकाल व्यवस्थापन (${getActiveClassesText()})
+        </div>
+        <div style="display: flex; gap: 0.5rem;">
+          <button class="btn btn-secondary btn-sm" onclick="openSchoolGhoshwara()">
+            🏛️ शाळा गोषवारा पहा
+          </button>
+          <button class="btn btn-primary btn-sm" onclick="exportFullExcel()">
+            📥 संपूर्ण शाळा Excel डाउनलोड (.xlsx)
+          </button>
+        </div>
+      </div>
+
+      <div class="class-cards-grid">
+  `;
+
+  activeClasses.forEach(c => {
+    const cls = appData.classesData[c];
+    const summary = calculateClassSummary(c);
+    const teacherName = cls.teacher || appData.schoolInfo.teachers[c] || 'शिक्षक नियुक्त नाही';
+
+    html += `
+      <div class="class-card">
+        <div>
+          <div class="class-card-header">
+            <div class="class-card-title">${cls.className}</div>
+            <span class="badge" style="background:#e0f2fe; color:#0369a1; padding:0.2rem 0.5rem; border-radius:4px; font-weight:700; font-size:0.75rem;">
+              ${cls.subjects.length} विषय (${cls.maxMarks} गुण)
+            </span>
+          </div>
+          <div class="class-card-teacher">
+            <strong>वर्गशिक्षक:</strong> ${teacherName}
+          </div>
+          <div class="class-card-stats">
+            <div>
+              <span>एकूण पट</span>
+              <strong>${summary.totalEnrolled}</strong>
+            </div>
+            <div>
+              <span>मुले</span>
+              <strong style="color:#2563eb;">${summary.boys}</strong>
+            </div>
+            <div>
+              <span>मुली</span>
+              <strong style="color:#db2777;">${summary.girls}</strong>
+            </div>
+          </div>
+        </div>
+        <div class="class-card-actions" style="display:grid; grid-template-columns: 1fr 1fr; gap:0.4rem;">
+          <button class="btn btn-secondary btn-sm" onclick="switchTab('students', ${c})">
+            👥 विद्यार्थी यादी
+          </button>
+          <button class="btn btn-primary btn-sm" onclick="switchTab('marksheet', ${c})">
+            ✍️ गुण भरा
+          </button>
+          <button class="btn btn-secondary btn-sm" onclick="switchTab('annual-register', ${c})">
+            📋 निकालपत्रक
+          </button>
+          <button class="btn btn-secondary btn-sm" onclick="switchTab('class-ghoshwara', ${c})">
+            📊 गोषवारा
+          </button>
+          <button class="btn btn-warning btn-sm" style="grid-column: span 2;" onclick="switchTab('report-card', ${c})">
+            🎖️ प्रगती पुस्तक
+          </button>
+        </div>
+      </div>
+    `;
+  });
+
+  html += `
+      </div>
+    </div>
+  `;
+
+  container.innerHTML = html;
+}
+
+function openSchoolGhoshwara() {
+  switchTab('school-ghoshwara');
+}
+
+/* ==========================================================================
+   VIEW 1.5: विद्यार्थी यादी व नोंदणी (STUDENT ROSTER / ENROLLMENT)
+   ========================================================================== */
+
+function renderStudentsView(container) {
+  const activeClasses = getActiveClasses();
+  if (!activeClasses.includes(currentSelectedClass)) {
+    currentSelectedClass = activeClasses[0] || 1;
+  }
+  const cls = appData.classesData[currentSelectedClass];
+  if (!cls) return;
+
+  const teacherName = cls.teacher || appData.schoolInfo.teachers[currentSelectedClass] || '';
+  const students = cls.students || [];
+
+  let boysCount = 0;
+  let girlsCount = 0;
+  let totalPresentDays = 0;
+
+  students.forEach(s => {
+    if (s.gender === 'मुलगी') girlsCount++;
+    else boysCount++;
+    totalPresentDays += (s.presentDays || 0);
+  });
+
+  const avgAttendance = (students.length > 0 && cls.workingDays > 0)
+    ? Math.round((totalPresentDays / (students.length * cls.workingDays)) * 100)
+    : 0;
+
+  let html = `
+    <!-- Top Action Card (No-Print) -->
+    <div class="card no-print">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
+        <div>
+          <h2 style="font-size:1.35rem; font-weight:800; color:var(--primary);">
+            👥 विद्यार्थी यादी व नोंदणी (Student Roster) - ${cls.className}
+          </h2>
+          <div style="font-size:0.85rem; color:var(--text-muted); margin-top:0.2rem;">
+            वर्गशिक्षक: <strong>${teacherName || 'माहिती भरा'}</strong> | कामाचे दिवस: <strong>${cls.workingDays}</strong>
+          </div>
+        </div>
+        <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="openAddStudentModal()">
+            ➕ १ विद्यार्थी जोडा
+          </button>
+          <button class="btn btn-success" onclick="openBulkAddModal()">
+            📋 अनेक विद्यार्थी जोडा (Bulk)
+          </button>
+          <button class="btn btn-warning" onclick="switchTab('udise-import')" title="UDISE Excel/CSV मधून सर्व विद्यार्थी व PEN ID इम्पोर्ट करा">
+            📥 UDISE Excel इम्पोर्ट
+          </button>
+          <button class="btn btn-secondary" onclick="sortStudentsAlphabetically(${currentSelectedClass})" title="नावे अ ते ज्ञ क्रमाने लावून १..N क्रमांक द्या">
+            🔤 अकारविल्हे (A-Z) क्रम
+          </button>
+          <button class="btn btn-secondary" onclick="resequenceRollNumbers(${currentSelectedClass})" title="अनुक्रमांक १, २, ३.. क्रमाने पुनर्गठित करा">
+            🔢 अनुक्रमांक १..N क्रमवारी
+          </button>
+          <button class="btn btn-warning" onclick="switchTab('marksheet', ${currentSelectedClass})">
+            ✍️ थेट गुण नोंदणीकडे जा
+          </button>
+          <button class="btn btn-secondary" onclick="exportStudentsRosterExcel(${currentSelectedClass})">
+            📥 Excel यादी
+          </button>
+          <button class="btn btn-secondary" onclick="printDocument('portrait')">
+            🖨️ यादी प्रिंट (A4)
+          </button>
+        </div>
+      </div>
+
+      <!-- Class Selector Pills (Filtered by activeClasses) -->
+      <div class="class-pills" style="margin-bottom:1rem;">
+  `;
+
+  activeClasses.forEach(c => {
+    const cStudents = appData.classesData[c].students || [];
+    html += `
+      <button class="class-pill ${c === currentSelectedClass ? 'active' : ''}" onclick="selectClassForStudentsView(${c})">
+        इयत्ता ${c} ${c === 1 ? 'ली' : c === 2 ? 'री' : c === 4 ? 'थी' : c >= 5 ? 'वी' : 'री'} (${cStudents.length})
+      </button>
+    `;
+  });
+
+  html += `
+      </div>
+
+      <!-- Quick Class Stats & Search Filter Bar -->
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; background:#f8fafc; padding:0.75rem 1rem; border-radius:6px; border:1px solid var(--border);">
+        <div style="display:flex; gap:1.25rem; flex-wrap:wrap; font-size:0.9rem;">
+          <span>एकूण पट: <strong style="font-size:1.1rem; color:var(--primary);">${students.length}</strong></span>
+          <span>मुले: <strong style="color:#2563eb;">${boysCount}</strong></span>
+          <span>मुली: <strong style="color:#db2777;">${girlsCount}</strong></span>
+          <span>सरासरी हजेरी: <strong>${avgAttendance}%</strong></span>
+        </div>
+        <div style="display:flex; align-items:center; gap:0.5rem;">
+          <span style="font-size:0.85rem; font-weight:600; color:var(--text-muted);">शोध:</span>
+          <input type="text" id="roster-search-input" class="form-control" style="width:240px; padding:0.35rem 0.65rem;" placeholder="नाव, PEN ID किंवा हजेरी क्र. शोधा..." oninput="filterRosterTable(this.value)">
+        </div>
+      </div>
+    </div>
+
+    <!-- Official Printable List Header -->
+    <div class="official-header">
+      <h2>${appData.schoolInfo.schoolName}</h2>
+      <h3>विद्यार्थी यादी व हजेरी नोंदवही - सत्र ${appData.schoolInfo.session}</h3>
+      <div class="meta-row">
+        <div><strong>इयत्ता:</strong> ${cls.className}</div>
+        <div><strong>वर्गशिक्षक:</strong> ${teacherName}</div>
+        <div><strong>युडायझ:</strong> ${appData.schoolInfo.udise}</div>
+        <div><strong>एकूण पट:</strong> ${students.length} (मुले: ${boysCount}, मुली: ${girlsCount})</div>
+      </div>
+    </div>
+
+    <!-- Student Roster Table -->
+    <div class="card table-responsive" style="padding:0.5rem;">
+      <table class="data-table" id="student-roster-table">
+        <thead>
+          <tr>
+            <th style="width: 62px;">अनुक्रमांक<br><small>(हजेरी क्र.)</small></th>
+            <th style="width: 120px;">PEN ID</th>
+            <th class="text-left" style="min-width: 190px;">विद्यार्थ्यांचे पूर्ण नाव</th>
+            <th style="width: 80px;">लिंग</th>
+            <th style="width: 105px;">हजर दिवस<br><small>(${cls.workingDays} पैकी)</small></th>
+            <th style="width: 80px;">हजेरी प्रमाण</th>
+            <th style="width: 125px;">गुण नोंदणी स्थिती</th>
+            <th class="no-print" style="width: 220px;">कृती (Actions)</th>
+          </tr>
+        </thead>
+        <tbody id="roster-table-body">
+  `;
+
+  if (students.length === 0) {
+    html += `
+      <tr>
+        <td colspan="8" style="padding: 3rem 1rem; color: var(--text-muted); font-size: 1rem;">
+          या वर्गात सध्या एकही विद्यार्थी नोंदवलेला नाही.<br>
+          <div style="margin-top:0.75rem;">
+            <button class="btn btn-primary btn-sm" onclick="openAddStudentModal()">➕ नवीन विद्यार्थी जोडा</button>
+            <button class="btn btn-warning btn-sm" style="margin-left:0.4rem;" onclick="switchTab('udise-import')">📥 UDISE Excel मधून इम्पोर्ट करा</button>
+            <button class="btn btn-success btn-sm" style="margin-left:0.4rem;" onclick="openBulkAddModal()">📋 एकाच वेळी अनेक विद्यार्थी जोडा</button>
+            <button class="btn btn-secondary btn-sm" style="margin-left:0.4rem;" onclick="fillDemoStudents(${currentSelectedClass})">🔄 नमुना विद्यार्थी डेटा भरा</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  } else {
+    students.forEach((st, idx) => {
+      const attPct = cls.workingDays > 0 ? Math.round(((st.presentDays || 0) / cls.workingDays) * 100) : 0;
+      
+      // Calculate marks completeness status
+      let s1Count = 0;
+      let s2Count = 0;
+      cls.subjects.forEach(subj => {
+        if (st.sem1Marks && st.sem1Marks[subj] !== null && st.sem1Marks[subj] !== undefined && st.sem1Marks[subj] !== '') s1Count++;
+        if (st.sem2Marks && st.sem2Marks[subj] !== null && st.sem2Marks[subj] !== undefined && st.sem2Marks[subj] !== '') s2Count++;
+      });
+
+      const totalExpected = cls.subjects.length * 2;
+      const totalEntered = s1Count + s2Count;
+      let statusBadge = '';
+      if (totalEntered === totalExpected) {
+        statusBadge = '<span class="grade-badge grade-a1" style="font-size:0.75rem; padding:0.2rem 0.5rem;">✅ पूर्ण भरले</span>';
+      } else if (totalEntered > 0) {
+        statusBadge = `<span class="grade-badge grade-c1" style="font-size:0.75rem; padding:0.2rem 0.5rem;">⚠️ ${totalEntered}/${totalExpected} भरले</span>`;
+      } else {
+        statusBadge = '<span class="grade-badge" style="background:#e2e8f0; color:#64748b; font-size:0.75rem; padding:0.2rem 0.5rem;">⚪ बाकी</span>';
+      }
+
+      const profileBits = [];
+      if (st.motherName) profileBits.push(`आई: ${escapeHtml(st.motherName)}`);
+      if (st.socialCategory) profileBits.push(`${escapeHtml(st.socialCategory)}`);
+      if (st.section) profileBits.push(`तुकडी: ${escapeHtml(st.section)}`);
+      const profileSubline = profileBits.length > 0
+        ? `<div class="student-profile-subline">${profileBits.join(' | ')}</div>`
+        : '';
+
+      html += `
+        <tr data-student-row="${st.roll}" data-student-name="${escapeHtml(st.name.toLowerCase())}" data-student-pen="${escapeHtml((st.pen || '').toLowerCase())}">
+          <td><strong>${st.roll}</strong></td>
+          <td class="pen-cell">${st.pen ? escapeHtml(st.pen) : '<span style="color:#94a3b8;">-</span>'}</td>
+          <td class="text-left student-name" style="font-size:0.95rem;">
+            <div>${escapeHtml(st.name)}</div>
+            ${profileSubline}
+          </td>
+          <td>
+            <span class="badge" style="background:${st.gender === 'मुलगी' ? '#fce7f3' : '#dbeafe'}; color:${st.gender === 'मुलगी' ? '#be185d' : '#1d4ed8'}; padding:0.2rem 0.5rem; border-radius:4px; font-weight:700;">
+              ${st.gender}
+            </span>
+          </td>
+          <td>
+            <strong>${st.presentDays || 0}</strong> दिवस
+          </td>
+          <td>
+            <span style="font-weight:700; color:${attPct >= 75 ? '#166534' : '#dc2626'};">${attPct}%</span>
+          </td>
+          <td>
+            ${statusBadge}
+          </td>
+          <td class="no-print">
+            <div style="display:flex; gap:0.2rem; justify-content:center; align-items:center;">
+              <button class="btn btn-secondary btn-sm" title="अनुक्रमांक वर करा" onclick="moveStudentUp(${currentSelectedClass}, ${st.roll})" ${idx === 0 ? 'disabled style="opacity:0.35;"' : ''}>
+                ⬆️
+              </button>
+              <button class="btn btn-secondary btn-sm" title="अनुक्रमांक खाली करा" onclick="moveStudentDown(${currentSelectedClass}, ${st.roll})" ${idx === students.length - 1 ? 'disabled style="opacity:0.35;"' : ''}>
+                ⬇️
+              </button>
+              <button class="btn btn-secondary btn-sm" title="माहिती संपादन करा" onclick="openEditStudentModal(${currentSelectedClass}, ${st.roll})">
+                ✏️ संपादन
+              </button>
+              <button class="btn btn-primary btn-sm" title="गुण नोंदवा" onclick="switchTab('marksheet', ${currentSelectedClass})">
+                ✍️ गुण
+              </button>
+              <button class="btn btn-warning btn-sm" title="प्रगती पुस्तक" onclick="openStudentReportCard(${currentSelectedClass}, ${st.roll})">
+                📄
+              </button>
+              <button class="btn btn-danger btn-sm" title="विद्यार्थी हटवा" onclick="deleteStudent(${currentSelectedClass}, ${st.roll})">
+                🗑️
+              </button>
+            </div>
+          </td>
+        </tr>
+      `;
+    });
+  }
+
+  html += `
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Signatures for print -->
+    <div class="signatures-container">
+      <div class="signature-box">
+        <div class="signature-line"></div>
+        वर्गशिक्षक स्वाक्षरी<br>
+        <small>(${teacherName})</small>
+      </div>
+      <div class="signature-box">
+        <div class="signature-line"></div>
+        मुख्याध्यापक स्वाक्षरी व शिक्का<br>
+        <small>(${appData.schoolInfo.schoolName})</small>
+      </div>
+    </div>
+  `;
+
+  container.innerHTML = html;
+}
+
+function selectClassForStudentsView(classNum) {
+  currentSelectedClass = Number(classNum);
+  renderCurrentTab();
+}
+
+function filterRosterTable(query) {
+  query = (query || '').trim().toLowerCase();
+  const rows = document.querySelectorAll('#roster-table-body tr[data-student-row]');
+  rows.forEach(r => {
+    const roll = r.getAttribute('data-student-row') || '';
+    const name = r.getAttribute('data-student-name') || '';
+    const pen = r.getAttribute('data-student-pen') || '';
+    if (!query || roll.includes(query) || name.includes(query) || pen.includes(query)) {
+      r.style.display = '';
+    } else {
+      r.style.display = 'none';
+    }
+  });
+}
+
+/* ==========================================================================
+   VIEW 1.8: IMPORT FROM UDISE (UDISE Excel / CSV इम्पोर्ट इंजिन)
+   ========================================================================== */
+
+function cleanUdiseValue(val) {
+  if (val === null || val === undefined) return '';
+  let str = String(val).trim();
+  if (!str) return '';
+  const upper = str.toUpperCase();
+  if (
+    upper === 'NA' ||
+    upper === 'N/A' ||
+    upper === 'NOT AVAILABLE' ||
+    upper === 'NOT APPLICABLE' ||
+    upper === 'NULL' ||
+    upper === 'UNDEFINED' ||
+    upper === '-'
+  ) {
+    return '';
+  }
+  return str.replace(/\s+/g, ' ');
+}
+
+function normalizeUdiseClass(rawClass) {
+  const str = cleanUdiseValue(rawClass).toUpperCase();
+  if (!str) return null;
+
+  // Remove common prefixes like CLASS, STD, GRADE, इयत्ता
+  const stripped = str
+    .replace(/^(CLASS|STD\.?|GRADE|इयत्ता|इ\.?)\s*/i, '')
+    .replace(/\s*(ST|ND|RD|TH|ली|री|थी|वी)$/i, '')
+    .trim();
+
+  const romanMap = {
+    'I': 1, 'II': 2, 'III': 3, 'IV': 4,
+    'V': 5, 'VI': 6, 'VII': 7, 'VIII': 8
+  };
+  if (romanMap[stripped]) return romanMap[stripped];
+
+  // Devanagari digits
+  const devMap = { '१': '1', '२': '2', '३': '3', '४': '4', '५': '5', '६': '6', '७': '7', '८': '8' };
+  const normalizedNum = stripped.replace(/[१-८]/g, ch => devMap[ch] || ch);
+  const num = parseInt(normalizedNum, 10);
+  if (!isNaN(num) && num >= 1 && num <= 8) return num;
+
+  return null;
+}
+
+function normalizeUdiseGender(rawGender) {
+  const str = cleanUdiseValue(rawGender).toLowerCase();
+  if (str.startsWith('f') || str.includes('girl') || str.includes('मुलगी') || str.includes('स्त्री')) {
+    return 'मुलगी';
+  }
+  return 'मुलगा';
+}
+
+function formatStudentName(rawName, mode = 'title') {
+  const cleaned = cleanUdiseValue(rawName);
+  if (!cleaned) return '';
+  if (mode === 'original') return cleaned;
+  // Convert UPPERCASE English names to clean Title Case; leave non-ASCII (Marathi) untouched
+  return cleaned
+    .split(' ')
+    .map(word => {
+      if (!/[a-zA-Z]/.test(word)) return word;
+      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+    })
+    .join(' ');
+}
+
+function normalizeHeaderKey(header) {
+  return String(header || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+}
+
+function detectUdiseHeaderRow(rows) {
+  const limit = Math.min(rows.length, 15);
+  for (let i = 0; i < limit; i++) {
+    const row = rows[i];
+    if (!Array.isArray(row)) continue;
+    const keys = row.map(normalizeHeaderKey);
+    const hasClass = keys.some(k => k === 'class' || k === 'std' || k === 'grade');
+    const hasName = keys.some(k => k === 'name' || k === 'studentname');
+    const hasPen = keys.some(k => k === 'studentpen' || k === 'pen' || k === 'penid');
+    const hasGender = keys.some(k => k === 'gender' || k === 'sex');
+    if (hasClass && hasName && (hasPen || hasGender)) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+function extractUdiseTitleMeta(rows, headerRowIdx) {
+  const meta = { udise: '', session: '' };
+  const limit = headerRowIdx > 0 ? headerRowIdx : Math.min(rows.length, 3);
+  for (let i = 0; i < limit; i++) {
+    const row = rows[i];
+    if (!Array.isArray(row)) continue;
+    const joined = row.filter(Boolean).join(' ');
+    if (!meta.udise) {
+      const udiseMatch = joined.match(/\b(\d{11})\b/);
+      if (udiseMatch) meta.udise = udiseMatch[1];
+    }
+    if (!meta.session) {
+      const sessionMatch = joined.match(/(\d{4}\s*-\s*\d{2,4})/);
+      if (sessionMatch) meta.session = sessionMatch[1].replace(/\s+/g, '');
+    }
+  }
+  return meta;
+}
+
+function findColumnIndex(headerKeys, candidates) {
+  for (const cand of candidates) {
+    const idx = headerKeys.indexOf(cand);
+    if (idx !== -1) return idx;
+  }
+  for (const cand of candidates) {
+    const idx = headerKeys.findIndex(k => k.includes(cand));
+    if (idx !== -1) return idx;
+  }
+  return -1;
+}
+
+function parseUdiseRowsArray(rows) {
+  if (!Array.isArray(rows) || rows.length === 0) {
+    throw new Error('फाईलमध्ये कोणताही डेटा आढळला नाही.');
+  }
+
+  const headerRowIdx = detectUdiseHeaderRow(rows);
+  if (headerRowIdx === -1) {
+    throw new Error('UDISE हेडर ओळ सापडली नाही! कृपया Class, Name, Gender, Student PEN असलेली मूळ UDISE Excel/CSV फाईल निवडा.');
+  }
+
+  const meta = extractUdiseTitleMeta(rows, headerRowIdx);
+  const headerKeys = rows[headerRowIdx].map(normalizeHeaderKey);
+
+  const colMap = {
+    classNum: findColumnIndex(headerKeys, ['class', 'std', 'grade']),
+    section: findColumnIndex(headerKeys, ['section', 'div', 'division']),
+    name: findColumnIndex(headerKeys, ['name', 'studentname']),
+    gender: findColumnIndex(headerKeys, ['gender', 'sex']),
+    pen: findColumnIndex(headerKeys, ['studentpen', 'penid', 'pen']),
+    stateCode: findColumnIndex(headerKeys, ['studentstatecode', 'statecode', 'saralid', 'stateid']),
+    fatherName: findColumnIndex(headerKeys, ['fathername', 'fathersname']),
+    motherName: findColumnIndex(headerKeys, ['mothername', 'mothersname']),
+    socialCategory: findColumnIndex(headerKeys, ['socialcategory', 'category', 'caste']),
+    apaarId: findColumnIndex(headerKeys, ['apaarid', 'apaar']),
+    suspectedDuplicate: findColumnIndex(headerKeys, ['suspectedduplicate', 'duplicate']),
+    entryStatus: findColumnIndex(headerKeys, ['entrystatus', 'status'])
+  };
+
+  const parsedStudents = [];
+  const skippedRows = [];
+
+  for (let r = headerRowIdx + 1; r < rows.length; r++) {
+    const row = rows[r];
+    if (!Array.isArray(row) || row.every(cell => cell === null || cell === undefined || String(cell).trim() === '')) {
+      continue;
+    }
+
+    const rawClass = colMap.classNum >= 0 ? row[colMap.classNum] : '';
+    const rawName = colMap.name >= 0 ? row[colMap.name] : '';
+    const classNum = normalizeUdiseClass(rawClass);
+    const cleanedName = cleanUdiseValue(rawName);
+
+    if (!cleanedName) continue;
+    if (!classNum) {
+      skippedRows.push({ rowNum: r + 1, name: cleanedName, rawClass: String(rawClass || '') });
+      continue;
+    }
+
+    const rawPen = colMap.pen >= 0 ? row[colMap.pen] : '';
+    const pen = cleanUdiseValue(rawPen);
+    const rawGender = colMap.gender >= 0 ? row[colMap.gender] : '';
+    const gender = normalizeUdiseGender(rawGender);
+    const section = colMap.section >= 0 ? cleanUdiseValue(row[colMap.section]) : '';
+    const stateCode = colMap.stateCode >= 0 ? cleanUdiseValue(row[colMap.stateCode]) : '';
+    const fatherName = colMap.fatherName >= 0 ? cleanUdiseValue(row[colMap.fatherName]) : '';
+    const motherName = colMap.motherName >= 0 ? cleanUdiseValue(row[colMap.motherName]) : '';
+    const socialCategory = colMap.socialCategory >= 0 ? cleanUdiseValue(row[colMap.socialCategory]) : '';
+    const apaarId = colMap.apaarId >= 0 ? cleanUdiseValue(row[colMap.apaarId]) : '';
+    const suspectedDuplicate = colMap.suspectedDuplicate >= 0 ? cleanUdiseValue(row[colMap.suspectedDuplicate]) : '';
+    const entryStatus = colMap.entryStatus >= 0 ? cleanUdiseValue(row[colMap.entryStatus]) : '';
+
+    const warnings = [];
+    if (suspectedDuplicate && suspectedDuplicate.toLowerCase() === 'yes') {
+      warnings.push('डुप्लिकेट शंका (Duplicate)');
+    }
+    if (entryStatus && entryStatus.toLowerCase() !== 'completed') {
+      warnings.push(`स्थिती: ${entryStatus}`);
+    }
+    if (!pen) {
+      warnings.push('PEN ID उपलब्ध नाही');
+    }
+
+    parsedStudents.push({
+      _uid: parsedStudents.length + 1,
+      _selected: true,
+      _warnings: warnings,
+      classNum,
+      rawClass: cleanUdiseValue(rawClass),
+      section,
+      rawName: cleanedName,
+      gender,
+      pen,
+      stateCode,
+      fatherName,
+      motherName,
+      socialCategory,
+      apaarId,
+      suspectedDuplicate,
+      entryStatus
+    });
+  }
+
+  return {
+    meta,
+    headerRowIdx,
+    students: parsedStudents,
+    skippedRows
+  };
+}
+
+function parseUdiseSheet(workbook, sheetName) {
+  const ws = workbook.Sheets[sheetName];
+  if (!ws) throw new Error('निवडलेली शीट सापडली नाही.');
+  // raw: false keeps long numeric PEN IDs as exact strings without scientific notation
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false });
+  return parseUdiseRowsArray(rows);
+}
+
+function matchExistingStudent(classNum, parsedStudent, nameFormat = 'title') {
+  const cls = appData && appData.classesData ? appData.classesData[classNum] : null;
+  if (!cls || !Array.isArray(cls.students)) return null;
+
+  // 1. Exact PEN ID match (most reliable)
+  if (parsedStudent.pen) {
+    const byPen = cls.students.find(s => s.pen && String(s.pen).trim() === String(parsedStudent.pen).trim());
+    if (byPen) return { student: byPen, matchType: 'pen' };
+  }
+
+  // 2. Normalized name match inside same class
+  const candFormatted = formatStudentName(parsedStudent.rawName, nameFormat).trim().toLowerCase();
+  const candRaw = parsedStudent.rawName.trim().toLowerCase();
+  const byName = cls.students.find(s => {
+    const existingName = (s.name || '').trim().toLowerCase();
+    return existingName && (existingName === candFormatted || existingName === candRaw);
+  });
+  if (byName) return { student: byName, matchType: 'name' };
+
+  return null;
+}
+
+function hasPreUdiseBackup() {
+  try {
+    return !!localStorage.getItem(PRE_UDISE_BACKUP_KEY);
+  } catch (e) {
+    return false;
+  }
+}
+
+function undoLastUdiseImport() {
+  try {
+    const raw = localStorage.getItem(PRE_UDISE_BACKUP_KEY);
+    if (!raw) {
+      showToast('पूर्ववत करण्यासाठी कोणताही बॅकअप उपलब्ध नाही!', 'warning');
+      return;
+    }
+    if (!confirm('शेवटच्या UDISE इम्पोर्टपूर्वीची विद्यार्थी यादी व डेटा पूर्ववत करायचा आहे का?')) {
+      return;
+    }
+    const backup = JSON.parse(raw);
+    if (backup && backup.schoolInfo && backup.classesData) {
+      appData = backup;
+      saveDataToStorage();
+      localStorage.removeItem(PRE_UDISE_BACKUP_KEY);
+      udiseImportState.lastResult = null;
+      updateHeaderSchoolInfo();
+      renderCurrentTab();
+      showToast('मागील स्थिती यशस्वीरीत्या पूर्ववत (Undo) करण्यात आली!', 'success');
+    }
+  } catch (e) {
+    console.error('Undo failed:', e);
+    showToast('पूर्ववत करताना त्रुटी आली!', 'error');
+  }
+}
+
+function handleUdiseFileInput(inputEl) {
+  const file = inputEl && inputEl.files ? inputEl.files[0] : null;
+  if (file) processUdiseFile(file);
+}
+
+function handleUdiseDrop(event) {
+  event.preventDefault();
+  event.stopPropagation();
+  const dropzone = document.getElementById('udise-dropzone');
+  if (dropzone) dropzone.classList.remove('drag-over');
+  const file = event.dataTransfer && event.dataTransfer.files ? event.dataTransfer.files[0] : null;
+  if (file) processUdiseFile(file);
+}
+
+function handleUdiseDragOver(event) {
+  event.preventDefault();
+  event.stopPropagation();
+  const dropzone = document.getElementById('udise-dropzone');
+  if (dropzone) dropzone.classList.add('drag-over');
+}
+
+function handleUdiseDragLeave(event) {
+  event.preventDefault();
+  event.stopPropagation();
+  const dropzone = document.getElementById('udise-dropzone');
+  if (dropzone) dropzone.classList.remove('drag-over');
+}
+
+function processUdiseFile(file) {
+  if (typeof XLSX === 'undefined') {
+    showToast('Excel लायब्ररी लोड झालेली नाही!', 'error');
+    return;
+  }
+
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  if (!['xlsx', 'xls', 'csv'].includes(ext)) {
+    showToast('कृपया फक्त .xlsx, .xls किंवा .csv फाईल निवडा!', 'warning');
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      let wb;
+      if (ext === 'csv') {
+        const text = e.target.result;
+        wb = XLSX.read(text, { type: 'string', raw: true });
+      } else {
+        const data = new Uint8Array(e.target.result);
+        wb = XLSX.read(data, { type: 'array' });
+      }
+
+      if (!wb || !wb.SheetNames || wb.SheetNames.length === 0) {
+        throw new Error('फाईलमध्ये कोणतीही शीट आढळली नाही.');
+      }
+
+      const firstSheet = wb.SheetNames[0];
+      const parsed = parseUdiseSheet(wb, firstSheet);
+
+      if (parsed.students.length === 0) {
+        throw new Error('या फाईलमध्ये इयत्ता १ ते ८ मधील एकही वैध विद्यार्थी सापडला नाही.');
+      }
+
+      const foundClasses = [...new Set(parsed.students.map(s => s.classNum))].sort((a, b) => a - b);
+
+      udiseImportState.workbook = wb;
+      udiseImportState.fileName = file.name;
+      udiseImportState.sheetNames = wb.SheetNames;
+      udiseImportState.selectedSheet = firstSheet;
+      udiseImportState.meta = parsed.meta;
+      udiseImportState.rows = parsed.students;
+      udiseImportState.skippedCount = parsed.skippedRows.length;
+      udiseImportState.filterClass = 'all';
+      udiseImportState.filterSearch = '';
+      udiseImportState.options.selectedClasses = foundClasses.slice();
+      udiseImportState.lastResult = null;
+
+      renderCurrentTab();
+      showToast(`"${file.name}" मधून ${parsed.students.length} विद्यार्थी यशस्वीरीत्या वाचले!`, 'success');
+    } catch (err) {
+      console.error('UDISE Parse Error:', err);
+      showToast(err.message || 'फाईल वाचताना त्रुटी आली!', 'error');
+    }
+  };
+
+  if (ext === 'csv') {
+    reader.readAsText(file, 'utf-8');
+  } else {
+    reader.readAsArrayBuffer(file);
+  }
+}
+
+function changeUdiseSheet(sheetName) {
+  if (!udiseImportState.workbook) return;
+  try {
+    const parsed = parseUdiseSheet(udiseImportState.workbook, sheetName);
+    const foundClasses = [...new Set(parsed.students.map(s => s.classNum))].sort((a, b) => a - b);
+    udiseImportState.selectedSheet = sheetName;
+    udiseImportState.meta = parsed.meta;
+    udiseImportState.rows = parsed.students;
+    udiseImportState.skippedCount = parsed.skippedRows.length;
+    udiseImportState.filterClass = 'all';
+    udiseImportState.options.selectedClasses = foundClasses.slice();
+    renderCurrentTab();
+  } catch (err) {
+    showToast(err.message || 'शीट वाचताना त्रुटी आली!', 'error');
+  }
+}
+
+function clearUdiseUpload() {
+  udiseImportState.workbook = null;
+  udiseImportState.fileName = '';
+  udiseImportState.sheetNames = [];
+  udiseImportState.selectedSheet = '';
+  udiseImportState.meta = { udise: '', session: '' };
+  udiseImportState.rows = [];
+  udiseImportState.filterClass = 'all';
+  udiseImportState.filterSearch = '';
+  udiseImportState.lastResult = null;
+  renderCurrentTab();
+}
+
+function updateUdiseOption(key, value) {
+  udiseImportState.options[key] = value;
+  if (key === 'mode' || key === 'nameFormat') {
+    renderCurrentTab();
+  }
+}
+
+function toggleUdiseClassSelection(classNum, isChecked) {
+  classNum = Number(classNum);
+  let list = udiseImportState.options.selectedClasses.slice();
+  if (isChecked) {
+    if (!list.includes(classNum)) list.push(classNum);
+  } else {
+    list = list.filter(c => c !== classNum);
+  }
+  udiseImportState.options.selectedClasses = list.sort((a, b) => a - b);
+  renderCurrentTab();
+}
+
+function toggleUdiseRowSelection(uid, isChecked) {
+  const row = udiseImportState.rows.find(r => r._uid === Number(uid));
+  if (row) {
+    row._selected = !!isChecked;
+    updateUdiseExecuteButtonLabel();
+  }
+}
+
+function toggleAllUdiseVisibleRows(isChecked) {
+  const rows = getFilteredUdiseRows();
+  rows.forEach(r => { r._selected = !!isChecked; });
+  renderCurrentTab();
+}
+
+function updateUdiseFilter(key, value) {
+  udiseImportState[key] = value;
+  if (key === 'filterClass') {
+    renderCurrentTab();
+  } else {
+    // Smooth DOM filter for search input so focus is preserved
+    const q = (value || '').trim().toLowerCase();
+    document.querySelectorAll('#udise-preview-tbody tr[data-udise-uid]').forEach(tr => {
+      const searchText = tr.getAttribute('data-search') || '';
+      tr.style.display = (!q || searchText.includes(q)) ? '' : 'none';
+    });
+  }
+}
+
+function getFilteredUdiseRows() {
+  const fc = udiseImportState.filterClass;
+  const q = (udiseImportState.filterSearch || '').trim().toLowerCase();
+  return udiseImportState.rows.filter(r => {
+    if (fc !== 'all' && r.classNum !== Number(fc)) return false;
+    if (q) {
+      const hay = `${r.rawName} ${r.pen} ${r.fatherName} ${r.motherName} ${r.socialCategory}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function updateUdiseExecuteButtonLabel() {
+  const btn = document.getElementById('udise-execute-btn');
+  if (!btn) return;
+  const selectedClasses = udiseImportState.options.selectedClasses;
+  const count = udiseImportState.rows.filter(r => r._selected && selectedClasses.includes(r.classNum)).length;
+  btn.textContent = `✅ ${count} विद्यार्थी इम्पोर्ट करा व यादी अपडेट करा`;
+  btn.disabled = count === 0;
+}
+
+function executeUdiseImport(overrideOpts = null) {
+  const opts = overrideOpts || udiseImportState.options;
+  const selectedClasses = opts.selectedClasses || [];
+  const toImport = udiseImportState.rows.filter(r => r._selected && selectedClasses.includes(r.classNum));
+
+  if (toImport.length === 0) {
+    showToast('इम्पोर्ट करण्यासाठी किमान एक विद्यार्थी निवडा!', 'warning');
+    return;
+  }
+
+  // Confirmation prompt in browser UI
+  if (!overrideOpts && typeof confirm === 'function') {
+    const modeLabel = opts.mode === 'replace'
+      ? 'रिप्लेस मोड (निवडलेल्या वर्गातील जुनी यादी काढून नवीन बसवली जाईल; गुण रिकामे व हजर दिवस 0 राहतील)'
+      : 'स्मार्ट मर्ज मोड (जुने गुण व उपस्थिती अबाधित ठेवून PEN ID / नावाने प्रोफाइल अपडेट होईल आणि नवीन विद्यार्थी जोडले जातील)';
+    const msg = `${toImport.length} विद्यार्थ्यांची माहिती इम्पोर्ट करायची आहे का?\n\nमोड: ${modeLabel}\n\nटीप: इम्पोर्टपूर्वी स्वयंचलित बॅकअप (Undo) घेतला जाईल.`;
+    if (!confirm(msg)) return;
+  }
+
+  // 1. Save safety backup snapshot before modifying appData
+  try {
+    localStorage.setItem(PRE_UDISE_BACKUP_KEY, JSON.stringify(appData));
+  } catch (e) {
+    console.warn('Could not save pre-UDISE backup:', e);
+  }
+
+  // 2. Group students by class
+  const byClass = {};
+  selectedClasses.forEach(c => { byClass[c] = []; });
+  toImport.forEach(st => {
+    if (!byClass[st.classNum]) byClass[st.classNum] = [];
+    byClass[st.classNum].push(st);
+  });
+
+  const stats = {
+    totalProcessed: 0,
+    added: 0,
+    updated: 0,
+    classesAffected: []
+  };
+
+  Object.keys(byClass).forEach(clsKey => {
+    const classNum = Number(clsKey);
+    const list = byClass[classNum];
+    if (!list || list.length === 0) return;
+
+    const cls = appData.classesData[classNum];
+    if (!cls) return;
+    if (!Array.isArray(cls.students)) cls.students = [];
+
+    if (opts.mode === 'replace') {
+      cls.students = [];
+    }
+
+    let clsAdded = 0;
+    let clsUpdated = 0;
+
+    list.forEach(parsed => {
+      const formattedName = formatStudentName(parsed.rawName, opts.nameFormat);
+      const formattedFather = formatStudentName(parsed.fatherName, opts.nameFormat);
+      const formattedMother = formatStudentName(parsed.motherName, opts.nameFormat);
+
+      if (opts.mode === 'merge') {
+        const match = matchExistingStudent(classNum, parsed, opts.nameFormat);
+        if (match && match.student) {
+          // Update ONLY basic profile fields; NEVER touch sem1Marks, sem2Marks, or presentDays
+          match.student.name = formattedName;
+          match.student.gender = parsed.gender;
+          if (parsed.pen) match.student.pen = parsed.pen;
+          if (parsed.section) match.student.section = parsed.section;
+          if (formattedFather) match.student.fatherName = formattedFather;
+          if (formattedMother) match.student.motherName = formattedMother;
+          if (parsed.socialCategory) match.student.socialCategory = parsed.socialCategory;
+          if (parsed.stateCode) match.student.stateCode = parsed.stateCode;
+          if (parsed.apaarId) match.student.apaarId = parsed.apaarId;
+          clsUpdated++;
+          stats.updated++;
+          stats.totalProcessed++;
+          return;
+        }
+      }
+
+      // Add new student with EMPTY marks and 0 presentDays (user enters them separately later)
+      cls.students.push({
+        roll: cls.students.length + 1,
+        name: formattedName,
+        gender: parsed.gender,
+        pen: parsed.pen || '',
+        section: parsed.section || '',
+        fatherName: formattedFather || '',
+        motherName: formattedMother || '',
+        socialCategory: parsed.socialCategory || '',
+        stateCode: parsed.stateCode || '',
+        apaarId: parsed.apaarId || '',
+        presentDays: 0,
+        sem1Marks: {},
+        sem2Marks: {}
+      });
+      clsAdded++;
+      stats.added++;
+      stats.totalProcessed++;
+    });
+
+    if (opts.sortOrder === 'alpha') {
+      cls.students.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'en'));
+    }
+
+    // Strictly resequence roll numbers 1, 2, 3... N
+    autoResequenceClass(classNum);
+
+    stats.classesAffected.push({
+      classNum,
+      className: cls.className,
+      added: clsAdded,
+      updated: clsUpdated,
+      totalNow: cls.students.length
+    });
+  });
+
+  // 3. Optional school info sync (lock UDISE to logged-in school when Firebase auth is active)
+  const loggedInUdise = (typeof FirebaseSync !== 'undefined' && FirebaseSync.getSession())
+    ? FirebaseSync.getSession().udise
+    : '';
+  if (opts.updateSchoolInfo && udiseImportState.meta) {
+    if (udiseImportState.meta.udise) {
+      if (loggedInUdise && udiseImportState.meta.udise !== loggedInUdise) {
+        showToast(`सावधान: Excel मधील UDISE (${udiseImportState.meta.udise}) तुमच्या लॉगिन UDISE (${loggedInUdise}) पेक्षा वेगळा आहे; त्यामुळे शाळेचा UDISE कोड बदलला नाही.`, 'warning');
+      } else {
+        appData.schoolInfo.udise = udiseImportState.meta.udise;
+      }
+    }
+    if (udiseImportState.meta.session) {
+      appData.schoolInfo.session = udiseImportState.meta.session;
+    }
+  }
+
+  // 4. Optional activeClasses sync
+  if (opts.syncActiveClasses && stats.classesAffected.length > 0) {
+    const importedClassNums = stats.classesAffected.map(x => x.classNum).sort((a, b) => a - b);
+    appData.schoolInfo.activeClasses = importedClassNums;
+    if (!importedClassNums.includes(currentSelectedClass)) {
+      currentSelectedClass = importedClassNums[0];
+    }
+  } else if (stats.classesAffected.length > 0) {
+    currentSelectedClass = stats.classesAffected[0].classNum;
+  }
+
+  saveDataToStorage();
+  updateHeaderSchoolInfo();
+
+  udiseImportState.lastResult = {
+    fileName: udiseImportState.fileName,
+    mode: opts.mode,
+    meta: { ...udiseImportState.meta },
+    ...stats
+  };
+
+  renderCurrentTab();
+  showToast(`यशस्वी! एकूण ${stats.totalProcessed} विद्यार्थी (नवीन: ${stats.added}, अद्ययावत: ${stats.updated}) इम्पोर्ट झाले.`, 'success');
+  return stats;
+}
+
+function renderUdiseImportView(container) {
+  const state = udiseImportState;
+  const hasFile = state.rows.length > 0;
+  const canUndo = hasPreUdiseBackup();
+
+  let html = `
+    <div class="card no-print">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+        <div>
+          <h2 style="font-size:1.35rem; font-weight:800; color:var(--primary);">
+            📥 Import from UDISE (विद्यार्थी यादी व PEN ID इम्पोर्ट)
+          </h2>
+          <p style="font-size:0.88rem; color:var(--text-muted); margin-top:0.2rem;">
+            UDISE+ पोर्टलवरून डाउनलोड केलेली Excel/CSV फाईल अपलोड करा. फक्त <strong>नावे, PEN ID आणि मूलभूत प्रोफाइल माहिती</strong> भरली जाईल; गुण व उपस्थितीला हात लावला जाणार नाही.
+          </p>
+        </div>
+        <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+          ${canUndo ? `
+            <button class="btn btn-danger btn-sm" onclick="undoLastUdiseImport()" title="शेवटच्या UDISE इम्पोर्टपूर्वीची स्थिती परत आणा">
+              ↩️ शेवटचा इम्पोर्ट पूर्ववत करा (Undo)
+            </button>
+          ` : ''}
+          <button class="btn btn-secondary btn-sm" onclick="switchTab('students')">
+            👥 विद्यार्थी यादी पहा
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Post-import success card
+  if (state.lastResult) {
+    const lr = state.lastResult;
+    const classBadges = lr.classesAffected
+      .map(c => `<span class="udise-class-chip">${c.className}: <strong>+${c.added} नवीन</strong>${c.updated ? `, ${c.updated} अपडेट` : ''} (एकूण ${c.totalNow})</span>`)
+      .join('');
+
+    html += `
+      <div class="card udise-success-card no-print">
+        <h3 style="color:#166534; font-size:1.15rem; font-weight:800;">
+          ✅ UDISE इम्पोर्ट यशस्वीरीत्या पूर्ण झाले!
+        </h3>
+        <p style="margin-top:0.35rem; color:#14532d; font-size:0.92rem;">
+          फाईल: <strong>${escapeHtml(lr.fileName)}</strong> | एकूण प्रक्रिया: <strong>${lr.totalProcessed}</strong> विद्यार्थी
+          (नवीन जोडले: <strong>${lr.added}</strong>, अद्ययावत केले: <strong>${lr.updated}</strong>)
+        </p>
+        <div style="display:flex; flex-wrap:wrap; gap:0.4rem; margin-top:0.75rem;">
+          ${classBadges}
+        </div>
+        <div style="margin-top:1rem; display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" onclick="switchTab('students', ${lr.classesAffected[0] ? lr.classesAffected[0].classNum : currentSelectedClass})">
+            👥 अद्ययावत विद्यार्थी यादी पहा
+          </button>
+          <button class="btn btn-success btn-sm" onclick="switchTab('marksheet', ${lr.classesAffected[0] ? lr.classesAffected[0].classNum : currentSelectedClass})">
+            ✍️ गुण नोंदणी सुरू करा
+          </button>
+          <button class="btn btn-secondary btn-sm" onclick="clearUdiseUpload()">
+            📂 दुसरी UDISE फाईल अपलोड करा
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  // Upload Dropzone (visible when no file loaded)
+  if (!hasFile) {
+    html += `
+      <div class="card no-print">
+        <div
+          id="udise-dropzone"
+          class="udise-dropzone"
+          onclick="document.getElementById('udise-file-input').click()"
+          ondrop="handleUdiseDrop(event)"
+          ondragover="handleUdiseDragOver(event)"
+          ondragleave="handleUdiseDragLeave(event)"
+        >
+          <div style="font-size:2.8rem; margin-bottom:0.5rem;">📊</div>
+          <h3 style="color:var(--primary); font-size:1.15rem; font-weight:800;">
+            UDISE Excel / CSV फाईल येथे ड्रॅग करून टाका किंवा क्लिक करून निवडा
+          </h3>
+          <p style="color:var(--text-muted); font-size:0.88rem; margin-top:0.4rem;">
+            स्वीकारले जाणारे प्रकार: <strong>.xlsx</strong>, <strong>.xls</strong>, <strong>.csv</strong> (१००% ऑफलाइन प्रक्रिया — डेटा ब्राउझरबाहेर जात नाही)
+          </p>
+          <input type="file" id="udise-file-input" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleUdiseFileInput(this)">
+          <div style="margin-top:1rem;">
+            <span class="btn btn-primary">📂 कॉम्प्युटरवरून फाईल निवडा</span>
+          </div>
+        </div>
+
+        <div class="udise-guide-box">
+          <h4>📋 इम्पोर्ट केली जाणारी आवश्यक प्रोफाइल माहिती:</h4>
+          <div class="udise-fields-grid">
+            <span>✅ <strong>PEN ID</strong> (Student PEN)</span>
+            <span>✅ <strong>विद्यार्थ्याचे नाव</strong> (Name)</span>
+            <span>✅ <strong>इयत्ता व तुकडी</strong> (Class I–VIII, Section)</span>
+            <span>✅ <strong>लिंग</strong> (Male→मुलगा, Female→मुलगी)</span>
+            <span>✅ <strong>वडिलांचे नाव</strong> (Father Name)</span>
+            <span>✅ <strong>आईचे नाव</strong> (Mother Name)</span>
+            <span>✅ <strong>सामाजिक प्रवर्ग</strong> (Social Category)</span>
+            <span>✅ <strong>स्टेट कोड व APAAR ID</strong> (असल्यास)</span>
+          </div>
+          <p style="margin-top:0.65rem; font-size:0.84rem; color:#475569;">
+            <strong>महत्त्वाची टीप:</strong> या फाईलमध्ये गुण व उपस्थिती नसल्यामुळे नवीन विद्यार्थ्यांचे गुण रिकामे व हजर दिवस <code>0</code> ठेवले जातील. जुन्या विद्यार्थ्यांचे आधीचे गुण व उपस्थिती सुरक्षित ठेवली जाईल.
+          </p>
+        </div>
+      </div>
+    `;
+    container.innerHTML = html;
+    return;
+  }
+
+  // Compute Summary Metrics from loaded preview rows
+  const foundClasses = [...new Set(state.rows.map(r => r.classNum))].sort((a, b) => a - b);
+  const classCounts = {};
+  let boysCount = 0;
+  let girlsCount = 0;
+  let warningCount = 0;
+  let missingPenCount = 0;
+
+  state.rows.forEach(r => {
+    classCounts[r.classNum] = (classCounts[r.classNum] || 0) + 1;
+    if (r.gender === 'मुलगी') girlsCount++;
+    else boysCount++;
+    if (r._warnings && r._warnings.length > 0) warningCount++;
+    if (!r.pen) missingPenCount++;
+  });
+
+  const selectedCount = state.rows.filter(r => r._selected && state.options.selectedClasses.includes(r.classNum)).length;
+  const filteredRows = getFilteredUdiseRows();
+  const allFilteredSelected = filteredRows.length > 0 && filteredRows.every(r => r._selected);
+
+  // Sheet selector HTML (if multiple sheets)
+  let sheetSelectHtml = '';
+  if (state.sheetNames.length > 1) {
+    sheetSelectHtml = `
+      <div style="display:flex; align-items:center; gap:0.4rem;">
+        <label style="font-size:0.82rem; font-weight:700;">शीट:</label>
+        <select class="form-control" style="width:auto; padding:0.25rem 0.5rem;" onchange="changeUdiseSheet(this.value)">
+          ${state.sheetNames.map(sn => `<option value="${escapeHtml(sn)}" ${sn === state.selectedSheet ? 'selected' : ''}>${escapeHtml(sn)}</option>`).join('')}
+        </select>
+      </div>
+    `;
+  }
+
+  // Summary Banner & Cards
+  html += `
+    <div class="card no-print">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
+        <div>
+          <strong style="color:var(--primary); font-size:1.05rem;">📄 ${escapeHtml(state.fileName)}</strong>
+          <div style="font-size:0.85rem; color:var(--text-muted); margin-top:0.15rem;">
+            ${state.meta.udise ? `ओळखलेला UDISE कोड: <strong>${escapeHtml(state.meta.udise)}</strong>` : ''}
+            ${state.meta.udise && state.meta.session ? ' | ' : ''}
+            ${state.meta.session ? `शैक्षणिक वर्ष: <strong>${escapeHtml(state.meta.session)}</strong>` : ''}
+            ${state.skippedCount ? ` | वगळलेल्या अ-प्राथमिक ओळी: <strong>${state.skippedCount}</strong>` : ''}
+          </div>
+        </div>
+        <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+          ${sheetSelectHtml}
+          <button class="btn btn-secondary btn-sm" onclick="clearUdiseUpload()">
+            ✕ दुसरी फाईल निवडा
+          </button>
+        </div>
+      </div>
+
+      <div class="stats-grid" style="margin-bottom:0.75rem;">
+        <div class="stat-card">
+          <div class="stat-icon blue">👥</div>
+          <div class="stat-content">
+            <h3>एकूण विद्यार्थी</h3>
+            <div class="stat-value">${state.rows.length}</div>
+            <div class="stat-subtext">मुले: ${boysCount} | मुली: ${girlsCount}</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green">🏫</div>
+          <div class="stat-content">
+            <h3>आढळलेले वर्ग</h3>
+            <div class="stat-value">${foundClasses.length}</div>
+            <div class="stat-subtext">${foundClasses.map(c => `इ.${c}: ${classCounts[c]}`).join(', ')}</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon purple">🆔</div>
+          <div class="stat-content">
+            <h3>PEN ID उपलब्ध</h3>
+            <div class="stat-value">${state.rows.length - missingPenCount}/${state.rows.length}</div>
+            <div class="stat-subtext">${missingPenCount > 0 ? `${missingPenCount} अपूर्ण` : 'सर्व विद्यार्थ्यांकडे PEN'}</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon amber">⚠️</div>
+          <div class="stat-content">
+            <h3>चेतावणी / शंका</h3>
+            <div class="stat-value">${warningCount}</div>
+            <div class="stat-subtext">Duplicate / अपूर्ण स्थिती</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Import Options Panel -->
+      <div class="udise-options-panel">
+        <div class="udise-options-grid">
+          <div class="form-group" style="margin-bottom:0;">
+            <label>इम्पोर्ट मोड:</label>
+            <select class="form-control" onchange="updateUdiseOption('mode', this.value)">
+              <option value="merge" ${state.options.mode === 'merge' ? 'selected' : ''}>🔄 स्मार्ट मर्ज (जुने गुण व उपस्थिती सुरक्षित ठेवा)</option>
+              <option value="replace" ${state.options.mode === 'replace' ? 'selected' : ''}>♻️ रिप्लेस (निवडलेल्या वर्गाची यादी नवीन बसवा)</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom:0;">
+            <label>नावाचे स्वरूप:</label>
+            <select class="form-control" onchange="updateUdiseOption('nameFormat', this.value)">
+              <option value="title" ${state.options.nameFormat === 'title' ? 'selected' : ''}>सुवाच्य (Title Case - उदा. Vijay Sanjay Gosavi)</option>
+              <option value="original" ${state.options.nameFormat === 'original' ? 'selected' : ''}>मूळ स्वरूप (UPPERCASE - उदा. VIJAY SANJAY GOSAVI)</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom:0;">
+            <label>अनुक्रमांक क्रमवारी:</label>
+            <select class="form-control" onchange="updateUdiseOption('sortOrder', this.value)">
+              <option value="alpha" ${state.options.sortOrder === 'alpha' ? 'selected' : ''}>अकारविल्हे (A–Z) लावून १..N क्रमांक</option>
+              <option value="file" ${state.options.sortOrder === 'file' ? 'selected' : ''}>Excel मधील मूळ क्रमानुसार १..N क्रमांक</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="udise-checkboxes-row">
+          <label class="udise-inline-check">
+            <input type="checkbox" ${state.options.updateSchoolInfo ? 'checked' : ''} onchange="updateUdiseOption('updateSchoolInfo', this.checked)">
+            शाळेचा UDISE कोड व शैक्षणिक वर्ष अपडेट करा
+          </label>
+          <label class="udise-inline-check">
+            <input type="checkbox" ${state.options.syncActiveClasses ? 'checked' : ''} onchange="updateUdiseOption('syncActiveClasses', this.checked)">
+            फक्त फाईलमधील वर्ग चालू वर्ग (Active Classes) म्हणून सेट करा
+          </label>
+        </div>
+
+        <div style="margin-top:0.65rem; display:flex; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+          <strong style="font-size:0.84rem; color:var(--text-main);">इम्पोर्टसाठी वर्ग निवडा:</strong>
+          ${foundClasses.map(c => {
+            const isSel = state.options.selectedClasses.includes(c);
+            return `
+              <label class="class-checkbox-label ${isSel ? 'checked' : ''}" style="padding:0.25rem 0.6rem; font-size:0.82rem;">
+                <input type="checkbox" ${isSel ? 'checked' : ''} onchange="toggleUdiseClassSelection(${c}, this.checked)">
+                इ.${c} (${classCounts[c]})
+              </label>
+            `;
+          }).join('')}
+        </div>
+      </div>
+
+      <!-- Preview Filter & Execute Bar -->
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-top:1rem;">
+        <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+          <select class="form-control" style="width:auto; padding:0.35rem 0.65rem;" onchange="updateUdiseFilter('filterClass', this.value)">
+            <option value="all" ${state.filterClass === 'all' ? 'selected' : ''}>सर्व वर्ग (${state.rows.length})</option>
+            ${foundClasses.map(c => `<option value="${c}" ${String(state.filterClass) === String(c) ? 'selected' : ''}>इयत्ता ${c} (${classCounts[c]})</option>`).join('')}
+          </select>
+          <input type="text" class="form-control" style="width:230px; padding:0.35rem 0.65rem;" placeholder="नाव, PEN ID किंवा आई-वडील शोधा..." value="${escapeHtml(state.filterSearch)}" oninput="updateUdiseFilter('filterSearch', this.value)">
+        </div>
+        <div>
+          <button id="udise-execute-btn" class="btn btn-success" onclick="executeUdiseImport()" ${selectedCount === 0 ? 'disabled' : ''}>
+            ✅ ${selectedCount} विद्यार्थी इम्पोर्ट करा व यादी अपडेट करा
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Preview Table -->
+    <div class="card table-responsive no-print" style="padding:0.5rem;">
+      <table class="data-table" id="udise-preview-table">
+        <thead>
+          <tr>
+            <th style="width:40px;">
+              <input type="checkbox" ${allFilteredSelected ? 'checked' : ''} onchange="toggleAllUdiseVisibleRows(this.checked)" title="सर्व निवडा / काढा">
+            </th>
+            <th style="width:55px;">इयत्ता</th>
+            <th style="width:45px;">तुकडी</th>
+            <th style="width:125px;">PEN ID</th>
+            <th class="text-left" style="min-width:190px;">विद्यार्थ्याचे नाव</th>
+            <th style="width:65px;">लिंग</th>
+            <th class="text-left" style="min-width:110px;">वडिलांचे नाव</th>
+            <th class="text-left" style="min-width:110px;">आईचे नाव</th>
+            <th style="width:75px;">प्रवर्ग</th>
+            <th style="width:155px;">इम्पोर्ट स्थिती</th>
+          </tr>
+        </thead>
+        <tbody id="udise-preview-tbody">
+  `;
+
+  if (filteredRows.length === 0) {
+    html += `<tr><td colspan="10" style="padding:2rem; color:var(--text-muted);">या फिल्टरनुसार कोणताही विद्यार्थी आढळला नाही.</td></tr>`;
+  } else {
+    filteredRows.forEach(r => {
+      const displayName = formatStudentName(r.rawName, state.options.nameFormat);
+      const displayFather = formatStudentName(r.fatherName, state.options.nameFormat);
+      const displayMother = formatStudentName(r.motherName, state.options.nameFormat);
+      const match = state.options.mode === 'merge' ? matchExistingStudent(r.classNum, r, state.options.nameFormat) : null;
+
+      let statusBadge = '';
+      if (state.options.mode === 'replace') {
+        statusBadge = '<span class="udise-badge udise-badge-new">🆕 नवीन यादीत समाविष्ट</span>';
+      } else if (match) {
+        statusBadge = match.matchType === 'pen'
+          ? '<span class="udise-badge udise-badge-update">🔄 अपडेट (PEN जुळला)</span>'
+          : '<span class="udise-badge udise-badge-update">🔄 अपडेट (नाव जुळले)</span>';
+      } else {
+        statusBadge = '<span class="udise-badge udise-badge-new">🆕 नवीन विद्यार्थी</span>';
+      }
+
+      if (r._warnings && r._warnings.length > 0) {
+        statusBadge += `<div class="udise-warning-text">⚠️ ${escapeHtml(r._warnings.join(', '))}</div>`;
+      }
+
+      const searchStr = escapeHtml(`${r.rawName} ${r.pen} ${r.fatherName} ${r.motherName} ${r.socialCategory}`.toLowerCase());
+      const clsDisabled = !state.options.selectedClasses.includes(r.classNum);
+
+      html += `
+        <tr data-udise-uid="${r._uid}" data-search="${searchStr}" style="${clsDisabled ? 'opacity:0.45;' : ''}">
+          <td>
+            <input type="checkbox" ${r._selected ? 'checked' : ''} ${clsDisabled ? 'disabled' : ''} onchange="toggleUdiseRowSelection(${r._uid}, this.checked)">
+          </td>
+          <td><strong>इ.${r.classNum}</strong></td>
+          <td>${escapeHtml(r.section || '-')}</td>
+          <td class="pen-cell">${escapeHtml(r.pen || '-')}</td>
+          <td class="text-left"><strong>${escapeHtml(displayName)}</strong></td>
+          <td>${r.gender}</td>
+          <td class="text-left">${escapeHtml(displayFather || '-')}</td>
+          <td class="text-left">${escapeHtml(displayMother || '-')}</td>
+          <td>${escapeHtml(r.socialCategory || '-')}</td>
+          <td>${statusBadge}</td>
+        </tr>
+      `;
+    });
+  }
+
+  html += `
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  container.innerHTML = html;
+}
+
+/* ==========================================================================
+   VIEW 2: विद्यार्थी गुण नोंदणी (STUDENT MARK ENTRY / MARKSHEET)
+   ========================================================================== */
+
+function renderMarksheetView(container) {
+  const activeClasses = getActiveClasses();
+  if (!activeClasses.includes(currentSelectedClass)) {
+    currentSelectedClass = activeClasses[0] || 1;
+  }
+  const cls = appData.classesData[currentSelectedClass];
+  if (!cls) return;
+
+  const teacherName = cls.teacher || appData.schoolInfo.teachers[currentSelectedClass] || '';
+  const students = cls.students || [];
+
+  let html = `
+    <div class="card no-print">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
+        <div>
+          <h2 style="font-size:1.3rem; font-weight:800; color:var(--primary);">
+            ✍️ विद्यार्थी गुण नोंदणी (निकालपत्रक) - ${cls.className}
+          </h2>
+          <div style="font-size:0.85rem; color:var(--text-muted);">
+            वर्गशिक्षक: <strong>${teacherName || 'माहिती भरा'}</strong> | एकूण विषय: <strong>${cls.subjects.length}</strong> | कमाल गुण: <strong>${cls.maxMarks}</strong>
+          </div>
+        </div>
+        <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+          <button class="btn btn-success" onclick="saveAllMarks()">
+            💾 बदल सेव्ह करा
+          </button>
+          <button class="btn btn-primary" onclick="openAddStudentModal()">
+            ➕ नवीन विद्यार्थी जोडा
+          </button>
+          <button class="btn btn-secondary" onclick="fillDemoStudents(${currentSelectedClass})">
+            🔄 नमुना विद्यार्थी जोडा
+          </button>
+          <button class="btn btn-secondary" onclick="printDocument('landscape')">
+            🖨️ निकालपत्रक प्रिंट (A4)
+          </button>
+        </div>
+      </div>
+
+      <!-- Class selector tabs -->
+      <div class="class-pills">
+  `;
+
+  activeClasses.forEach(c => {
+    html += `
+      <button class="class-pill ${c === currentSelectedClass ? 'active' : ''}" onclick="selectClassForMarksheet(${c})">
+        इयत्ता ${c} ${c === 1 ? 'ली' : c === 2 ? 'री' : c === 4 ? 'थी' : c >= 5 ? 'वी' : 'री'} (${appData.classesData[c].students.length})
+      </button>
+    `;
+  });
+
+  html += `
+      </div>
+    </div>
+
+    <!-- Print Header -->
+    <div class="official-header">
+      <h2>${appData.schoolInfo.schoolName}</h2>
+      <h3>निकालपत्रक - सत्र ${appData.schoolInfo.session} | ${cls.className}</h3>
+      <div class="meta-row">
+        <div><strong>वर्गशिक्षक:</strong> ${teacherName}</div>
+        <div><strong>युडायझ:</strong> ${appData.schoolInfo.udise}</div>
+        <div><strong>एकूण पट:</strong> ${students.length}</div>
+        <div><strong>कामाचे दिवस:</strong> ${cls.workingDays}</div>
+      </div>
+    </div>
+
+    <!-- Marksheet Table -->
+    <div class="table-responsive card" style="padding: 0.5rem;">
+      <table class="data-table" id="marksheet-table">
+        <thead>
+          <tr>
+            <th rowspan="3" style="width: 40px;">अ.क्र.</th>
+            <th rowspan="3" style="min-width: 180px;">विद्यार्थ्यांचे नाव</th>
+            <th rowspan="3" style="width: 75px;">लिंग</th>
+            <th rowspan="3" style="width: 65px;">हजर दिवस<br><small>(${cls.workingDays} पैकी)</small></th>
+            <th colspan="${cls.subjects.length * 2}">प्रथम सत्र (१०० पैकी)</th>
+            <th colspan="${cls.subjects.length * 2}">द्वितीय सत्र (१०० पैकी)</th>
+            <th rowspan="3" style="width: 55px;">प्रथम सत्र एकूण<br><small>(${cls.maxMarks})</small></th>
+            <th rowspan="3" style="width: 55px;">द्वितीय सत्र एकूण<br><small>(${cls.maxMarks})</small></th>
+            <th rowspan="3" style="width: 55px;">वार्षिक सरासरी</th>
+            <th rowspan="3" style="width: 55px;">टक्केवारी (%)</th>
+            <th rowspan="3" style="width: 55px;">एकूण श्रेणी</th>
+            <th rowspan="3" class="no-print" style="width: 70px;">कृती</th>
+          </tr>
+          <tr>
+  `;
+
+  // First Term Subject Headers
+  cls.subjects.forEach(subj => {
+    html += `<th colspan="2">${subj}</th>`;
+  });
+
+  // Second Term Subject Headers
+  cls.subjects.forEach(subj => {
+    html += `<th colspan="2">${subj}</th>`;
+  });
+
+  html += `
+          </tr>
+          <tr>
+  `;
+
+  // Sub-headers: गुण / श्रेणी for S1
+  cls.subjects.forEach(() => {
+    html += `<th style="width: 45px;">गुण</th><th style="width: 38px;">श्रेणी</th>`;
+  });
+
+  // Sub-headers: गुण / श्रेणी for S2
+  cls.subjects.forEach(() => {
+    html += `<th style="width: 45px;">गुण</th><th style="width: 38px;">श्रेणी</th>`;
+  });
+
+  html += `
+          </tr>
+        </thead>
+        <tbody>
+  `;
+
+  if (students.length === 0) {
+    const totalColspan = 4 + (cls.subjects.length * 4) + 6;
+    html += `
+      <tr>
+        <td colspan="${totalColspan}" style="padding: 2rem; color: var(--text-muted); font-size: 1rem;">
+          या वर्गात सध्या कोणतेही विद्यार्थी नाहीत. वर दिलेल्या <strong>"➕ नवीन विद्यार्थी जोडा"</strong> किंवा <strong>"🔄 नमुना विद्यार्थी जोडा"</strong> बटणावर क्लिक करा.
+        </td>
+      </tr>
+    `;
+  } else {
+    students.forEach((st, idx) => {
+      const res = calculateStudentResults(st, cls.subjects);
+
+      html += `
+        <tr data-roll="${st.roll}">
+          <td><strong>${st.roll}</strong></td>
+          <td class="text-left student-name">
+            <input type="text" class="name-input" value="${escapeHtml(st.name)}" onchange="updateStudentField(${currentSelectedClass}, ${st.roll}, 'name', this.value)">
+          </td>
+          <td>
+            <select class="gender-select" onchange="updateStudentField(${currentSelectedClass}, ${st.roll}, 'gender', this.value)">
+              <option value="मुलगा" ${st.gender === 'मुलगा' ? 'selected' : ''}>मुलगा</option>
+              <option value="मुलगी" ${st.gender === 'मुलगी' ? 'selected' : ''}>मुलगी</option>
+            </select>
+          </td>
+          <td>
+            <input type="number" class="mark-input" min="0" max="${cls.workingDays}" value="${st.presentDays || ''}" onchange="updateStudentField(${currentSelectedClass}, ${st.roll}, 'presentDays', this.value)">
+          </td>
+      `;
+
+      // S1 Marks inputs & live grades
+      cls.subjects.forEach(subj => {
+        const mark = st.sem1Marks && st.sem1Marks[subj] !== undefined && st.sem1Marks[subj] !== null ? st.sem1Marks[subj] : '';
+        const grade = res.s1Grades[subj] || ' ';
+        html += `
+          <td>
+            <input type="number" min="0" max="100" class="mark-input" value="${mark}" oninput="updateStudentMark(${currentSelectedClass}, ${st.roll}, 1, '${escapeHtml(subj)}', this.value)">
+          </td>
+          <td>
+            <span class="${getGradeBadgeClass(grade)}">${grade}</span>
+          </td>
+        `;
+      });
+
+      // S2 Marks inputs & live grades
+      cls.subjects.forEach(subj => {
+        const mark = st.sem2Marks && st.sem2Marks[subj] !== undefined && st.sem2Marks[subj] !== null ? st.sem2Marks[subj] : '';
+        const grade = res.s2Grades[subj] || ' ';
+        html += `
+          <td>
+            <input type="number" min="0" max="100" class="mark-input" value="${mark}" oninput="updateStudentMark(${currentSelectedClass}, ${st.roll}, 2, '${escapeHtml(subj)}', this.value)">
+          </td>
+          <td>
+            <span class="${getGradeBadgeClass(grade)}">${grade}</span>
+          </td>
+        `;
+      });
+
+      // Calculated Total, Avg, %, Grade
+      html += `
+          <td style="font-weight:700; color:var(--primary);">${res.s1Total}</td>
+          <td style="font-weight:700; color:var(--primary);">${res.s2Total}</td>
+          <td style="font-weight:700;">${res.annualAvg}</td>
+          <td style="font-weight:700;">${res.percentage}%</td>
+          <td><span class="${getGradeBadgeClass(res.overallGrade)}">${res.overallGrade}</span></td>
+          <td class="no-print">
+            <button class="btn btn-danger btn-sm" title="विद्यार्थी हटवा" onclick="deleteStudent(${currentSelectedClass}, ${st.roll})">
+              🗑️
+            </button>
+            <button class="btn btn-secondary btn-sm" title="प्रगती पुस्तक पहा" onclick="openStudentReportCard(${currentSelectedClass}, ${st.roll})">
+              📄
+            </button>
+          </td>
+        </tr>
+      `;
+    });
+  }
+
+  html += `
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Signatures for print -->
+    <div class="signatures-container">
+      <div class="signature-box">
+        <div class="signature-line"></div>
+        वर्गशिक्षक स्वाक्षरी<br>
+        <small>(${teacherName})</small>
+      </div>
+      <div class="signature-box">
+        <div class="signature-line"></div>
+        मुख्याध्यापक स्वाक्षरी<br>
+        <small>(${appData.schoolInfo.schoolName})</small>
+      </div>
+    </div>
+  `;
+
+  container.innerHTML = html;
+}
+
+function selectClassForMarksheet(classNum) {
+  currentSelectedClass = Number(classNum);
+  renderCurrentTab();
+}
+
+// Update single student mark in state
+function updateStudentMark(classNum, roll, sem, subject, val) {
+  const cls = appData.classesData[classNum];
+  if (!cls) return;
+  const st = cls.students.find(s => s.roll === roll);
+  if (!st) return;
+
+  const markVal = val === '' ? null : Number(val);
+  if (sem === 1) {
+    if (!st.sem1Marks) st.sem1Marks = {};
+    st.sem1Marks[subject] = markVal;
+  } else {
+    if (!st.sem2Marks) st.sem2Marks = {};
+    st.sem2Marks[subject] = markVal;
+  }
+
+  saveDataToStorage();
+
+  // Optimistically update the specific row totals & grades without redrawing inputs
+  refreshTableRowCalculations(classNum, roll);
+}
+
+// Update student non-mark fields
+function updateStudentField(classNum, roll, field, val) {
+  const cls = appData.classesData[classNum];
+  if (!cls) return;
+  const st = cls.students.find(s => s.roll === roll);
+  if (!st) return;
+
+  if (field === 'presentDays') {
+    st[field] = Number(val) || 0;
+  } else {
+    st[field] = val;
+  }
+
+  saveDataToStorage();
+}
+
+function refreshTableRowCalculations(classNum, roll) {
+  const cls = appData.classesData[classNum];
+  if (!cls) return;
+  const st = cls.students.find(s => s.roll === roll);
+  if (!st) return;
+
+  const res = calculateStudentResults(st, cls.subjects);
+  const row = document.querySelector(`tr[data-roll="${roll}"]`);
+  if (!row) return;
+
+  // re-render current row or tab smoothly
+  renderCurrentTab();
+}
+
+function saveAllMarks() {
+  saveDataToStorage();
+  showToast('सर्व गुण व माहिती यशस्वीरीत्या सेव्ह केली!', 'success');
+}
+
+/* ==========================================================================
+   VIEW 3: वार्षिक निकालपत्रक नमुना २ (ANNUAL PROGRESS REGISTER)
+   ========================================================================== */
+
+function renderAnnualRegisterView(container) {
+  const activeClasses = getActiveClasses();
+  if (!activeClasses.includes(currentSelectedClass)) {
+    currentSelectedClass = activeClasses[0] || 1;
+  }
+  const cls = appData.classesData[currentSelectedClass];
+  if (!cls) return;
+
+  const teacherName = cls.teacher || appData.schoolInfo.teachers[currentSelectedClass] || '';
+  const students = cls.students || [];
+
+  let html = `
+    <div class="card no-print">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
+        <div>
+          <h2 style="font-size:1.3rem; font-weight:800; color:var(--primary);">
+            📋 वार्षिक निकालपत्रक नमुना २ - ${cls.className}
+          </h2>
+          <div style="font-size:0.85rem; color:var(--text-muted);">
+            महाराष्ट्र प्राथमिक शिक्षण नियम व CCE निकषानुसार वार्षिक प्रगतिपुस्तक नोंदवही (Register)
+          </div>
+        </div>
+        <div style="display:flex; gap:0.4rem;">
+          <button class="btn btn-secondary" onclick="exportRegisterExcel(${currentSelectedClass})">
+            📥 Excel डाउनलोड
+          </button>
+          <button class="btn btn-primary" onclick="printDocument('landscape')">
+            🖨️ नमुना २ प्रिंट काढा (A4 Landscape)
+          </button>
+        </div>
+      </div>
+
+      <!-- Class pills -->
+      <div class="class-pills">
+  `;
+
+  activeClasses.forEach(c => {
+    html += `
+      <button class="class-pill ${c === currentSelectedClass ? 'active' : ''}" onclick="selectClassForMarksheet(${c})">
+        इयत्ता ${c} ${c === 1 ? 'ली' : c === 2 ? 'री' : c === 4 ? 'थी' : c >= 5 ? 'वी' : 'री'}
+      </button>
+    `;
+  });
+
+  html += `
+      </div>
+    </div>
+
+    <!-- Official Printable Document -->
+    <div class="card" style="padding: 1.5rem;">
+      <div class="official-header">
+        <h2>${appData.schoolInfo.schoolName}</h2>
+        <div style="font-size:1.15rem; font-weight:700; margin-top:0.2rem;">
+          वार्षिक निकालपत्रक नमुना २ (सत्र: ${appData.schoolInfo.session})
+        </div>
+        <div class="meta-row">
+          <div><strong>इयत्ता:</strong> ${cls.className}</div>
+          <div><strong>वर्गशिक्षक:</strong> ${teacherName}</div>
+          <div><strong>युडायझ:</strong> ${appData.schoolInfo.udise}</div>
+          <div><strong>एकूण कामाचे दिवस:</strong> ${cls.workingDays}</div>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="data-table" id="annual-register-table">
+          <thead>
+            <tr>
+              <th rowspan="2">अ.क्र.</th>
+              <th rowspan="2" style="min-width: 170px;">विद्यार्थ्यांचे नाव</th>
+              <th rowspan="2">लिंग</th>
+              <th colspan="${cls.subjects.length}">प्रथम सत्र गुण (१०० पैकी)</th>
+              <th rowspan="2">प्रथम सत्र एकूण<br>(${cls.maxMarks})</th>
+              <th colspan="${cls.subjects.length}">द्वितीय सत्र गुण (१०० पैकी)</th>
+              <th rowspan="2">द्वितीय सत्र एकूण<br>(${cls.maxMarks})</th>
+              <th rowspan="2">वार्षिक सरासरी</th>
+              <th rowspan="2">टक्केवारी (%)</th>
+              <th rowspan="2">अंतिम श्रेणी</th>
+              <th rowspan="2">हजर दिवस</th>
+              <th rowspan="2">हजेरी %</th>
+              <th rowspan="2">शेरा / निकाल</th>
+            </tr>
+            <tr>
+  `;
+
+  cls.subjects.forEach(s => { html += `<th>${s}</th>`; });
+  cls.subjects.forEach(s => { html += `<th>${s}</th>`; });
+
+  html += `
+            </tr>
+          </thead>
+          <tbody>
+  `;
+
+  if (students.length === 0) {
+    const colCount = 3 + cls.subjects.length + 1 + cls.subjects.length + 6;
+    html += `<tr><td colspan="${colCount}" style="padding:2rem;">या वर्गात विद्यार्थी उपलब्ध नाहीत.</td></tr>`;
+  } else {
+    students.forEach(st => {
+      const res = calculateStudentResults(st, cls.subjects);
+      const attPct = cls.workingDays > 0 && st.presentDays ? ((st.presentDays / cls.workingDays) * 100).toFixed(1) : '0';
+
+      html += `
+        <tr>
+          <td>${st.roll}</td>
+          <td class="text-left"><strong>${st.name}</strong></td>
+          <td>${st.gender}</td>
+      `;
+
+      // S1
+      cls.subjects.forEach(subj => {
+        const m = st.sem1Marks ? st.sem1Marks[subj] : '-';
+        html += `<td>${m !== null && m !== undefined ? m : '-'}</td>`;
+      });
+      html += `<td style="font-weight:700;">${res.s1Total}</td>`;
+
+      // S2
+      cls.subjects.forEach(subj => {
+        const m = st.sem2Marks ? st.sem2Marks[subj] : '-';
+        html += `<td>${m !== null && m !== undefined ? m : '-'}</td>`;
+      });
+      html += `<td style="font-weight:700;">${res.s2Total}</td>`;
+
+      // Annual
+      html += `
+          <td style="font-weight:700; color:var(--primary);">${res.annualAvg}</td>
+          <td style="font-weight:700;">${res.percentage}%</td>
+          <td><span class="${getGradeBadgeClass(res.overallGrade)}">${res.overallGrade}</span></td>
+          <td>${st.presentDays || 0}</td>
+          <td>${attPct}%</td>
+          <td style="font-weight:600; color:#166534;">${res.resultStatus}</td>
+        </tr>
+      `;
+    });
+  }
+
+  html += `
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Signatures -->
+      <div class="signatures-container">
+        <div class="signature-box">
+          <div class="signature-line"></div>
+          वर्गशिक्षक स्वाक्षरी<br>
+          <small>(${teacherName})</small>
+        </div>
+        <div class="signature-box">
+          <div class="signature-line"></div>
+          मुख्याध्यापक स्वाक्षरी व शिक्का<br>
+          <small>(${appData.schoolInfo.schoolName})</small>
+        </div>
+      </div>
+    </div>
+  `;
+
+  container.innerHTML = html;
+}
+
+/* ==========================================================================
+   VIEW 4: विषयनिहाय श्रेणी गोषवारा (CLASS GRADE ABSTRACT G1 - G8)
+   ========================================================================== */
+
+function renderClassGhoshwaraView(container) {
+  const activeClasses = getActiveClasses();
+  if (!activeClasses.includes(currentSelectedClass)) {
+    currentSelectedClass = activeClasses[0] || 1;
+  }
+  const cls = appData.classesData[currentSelectedClass];
+  if (!cls) return;
+
+  const teacherName = cls.teacher || appData.schoolInfo.teachers[currentSelectedClass] || '';
+  const summary = calculateClassSummary(currentSelectedClass);
+
+  let html = `
+    <div class="card no-print">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
+        <div>
+          <h2 style="font-size:1.3rem; font-weight:800; color:var(--primary);">
+            📊 विषयनिहाय श्रेणी गोषवारा (G${currentSelectedClass}) - ${cls.className}
+          </h2>
+          <div style="font-size:0.85rem; color:var(--text-muted);">
+            शासकीय नमुन्याप्रमाणे प्रत्येक विषयातील मुले व मुलींची श्रेणीनिहाय विभागणी (CCE Matrix)
+          </div>
+        </div>
+        <div style="display:flex; gap:0.4rem;">
+          <button class="btn btn-primary" onclick="printDocument('landscape')">
+            🖨️ गोषवारा प्रिंट काढा (A4 Landscape)
+          </button>
+        </div>
+      </div>
+
+      <!-- Class pills -->
+      <div class="class-pills">
+  `;
+
+  activeClasses.forEach(c => {
+    html += `
+      <button class="class-pill ${c === currentSelectedClass ? 'active' : ''}" onclick="selectClassForMarksheet(${c})">
+        इयत्ता ${c} (G${c})
+      </button>
+    `;
+  });
+
+  html += `
+      </div>
+    </div>
+
+    <!-- Official Printable Document -->
+    <div class="card" style="padding: 1.5rem;">
+      <div class="official-header">
+        <h2>${appData.schoolInfo.schoolName}</h2>
+        <div style="font-size:1.15rem; font-weight:700; margin-top:0.2rem;">
+          विषयनिहाय श्रेणी गोषवारा (G${currentSelectedClass}) - सत्र: ${appData.schoolInfo.session}
+        </div>
+        <div class="meta-row">
+          <div><strong>इयत्ता:</strong> ${cls.className}</div>
+          <div><strong>वर्गशिक्षक:</strong> ${teacherName}</div>
+          <div><strong>युडायझ:</strong> ${appData.schoolInfo.udise}</div>
+          <div><strong>एकूण पट:</strong> ${summary.totalEnrolled} (मुले: ${summary.boys}, मुली: ${summary.girls})</div>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="data-table" id="class-ghoshwara-table">
+          <thead>
+            <tr>
+              <th rowspan="3" style="width:35px;">क्र.</th>
+              <th rowspan="3" style="min-width:110px;">विषय</th>
+              <th colspan="18">प्रथम सत्र श्रेणी विभागणी</th>
+              <th colspan="18">द्वितीय सत्र श्रेणी विभागणी</th>
+              <th colspan="3" rowspan="2">प्रथम सत्र एकूण</th>
+              <th colspan="3" rowspan="2">द्वितीय सत्र एकूण</th>
+            </tr>
+            <tr>
+              <th colspan="2">अ-१</th>
+              <th colspan="2">अ-२</th>
+              <th colspan="2">ब-१</th>
+              <th colspan="2">ब-२</th>
+              <th colspan="2">क-१</th>
+              <th colspan="2">क-२</th>
+              <th colspan="2">ड</th>
+              <th colspan="2">ई-१</th>
+              <th colspan="2">ई-२</th>
+              <th colspan="2">अ-१</th>
+              <th colspan="2">अ-२</th>
+              <th colspan="2">ब-१</th>
+              <th colspan="2">ब-२</th>
+              <th colspan="2">क-१</th>
+              <th colspan="2">क-२</th>
+              <th colspan="2">ड</th>
+              <th colspan="2">ई-१</th>
+              <th colspan="2">ई-२</th>
+            </tr>
+            <tr>
+  `;
+
+  // Repeat मुले / मुली 18 times (9 grades * 2 terms)
+  for (let i = 0; i < 18; i++) {
+    html += `<th>मु</th><th>मुली</th>`;
+  }
+  html += `<th>मु</th><th>मुली</th><th>एकूण</th><th>मु</th><th>मुली</th><th>एकूण</th></tr></thead><tbody>`;
+
+  cls.subjects.forEach((subj, idx) => {
+    const sData = summary.subjectGrades[subj];
+    let s1BoysTotal = 0, s1GirlsTotal = 0;
+    let s2BoysTotal = 0, s2GirlsTotal = 0;
+
+    html += `<tr><td>${idx + 1}</td><td class="text-left"><strong>${subj}</strong></td>`;
+
+    // S1 grades
+    summary.gradesList.forEach(g => {
+      const b = sData.s1[g].boys;
+      const gl = sData.s1[g].girls;
+      s1BoysTotal += b;
+      s1GirlsTotal += gl;
+      html += `<td>${b || 0}</td><td>${gl || 0}</td>`;
+    });
+
+    // S2 grades
+    summary.gradesList.forEach(g => {
+      const b = sData.s2[g].boys;
+      const gl = sData.s2[g].girls;
+      s2BoysTotal += b;
+      s2GirlsTotal += gl;
+      html += `<td>${b || 0}</td><td>${gl || 0}</td>`;
+    });
+
+    html += `
+      <td style="font-weight:700;">${s1BoysTotal}</td>
+      <td style="font-weight:700;">${s1GirlsTotal}</td>
+      <td style="font-weight:700; color:var(--primary);">${s1BoysTotal + s1GirlsTotal}</td>
+      <td style="font-weight:700;">${s2BoysTotal}</td>
+      <td style="font-weight:700;">${s2GirlsTotal}</td>
+      <td style="font-weight:700; color:var(--primary);">${s2BoysTotal + s2GirlsTotal}</td>
+    </tr>`;
+  });
+
+  html += `
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Student Attendance Summary Table (निकाल गोषवारा) -->
+    <div style="margin-top: 1.5rem; display: flex; justify-content: flex-start;">
+      <div style="min-width: 320px; border: 1px solid var(--border); border-radius: 6px; overflow: hidden;">
+        <div style="background: #e2e8f0; padding: 0.5rem 1rem; font-weight: 700; color: var(--primary);">
+          निकाल गोषवारा विवरण
+        </div>
+        <table class="data-table" style="width:100%;">
+          <thead>
+            <tr>
+              <th>क्र.</th>
+              <th class="text-left">विवरण</th>
+              <th>मुले</th>
+              <th>मुली</th>
+              <th>एकूण</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>१</td>
+              <td class="text-left"><strong>एकूण पट</strong></td>
+              <td>${summary.boys}</td>
+              <td>${summary.girls}</td>
+              <td style="font-weight:700;">${summary.totalEnrolled}</td>
+            </tr>
+            <tr>
+              <td>२</td>
+              <td class="text-left"><strong>परीक्षेस हजर</strong></td>
+              <td>${summary.appearedBoys}</td>
+              <td>${summary.appearedGirls}</td>
+              <td style="font-weight:700; color:#166534;">${summary.appearedTotal}</td>
+            </tr>
+            <tr>
+              <td>३</td>
+              <td class="text-left"><strong>परीक्षेस गैरहजर</strong></td>
+              <td>${summary.absentBoys}</td>
+              <td>${summary.absentGirls}</td>
+              <td style="font-weight:700; color:#dc2626;">${summary.absentTotal}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Signatures -->
+    <div class="signatures-container">
+      <div class="signature-box">
+        <div class="signature-line"></div>
+        वर्गशिक्षक स्वाक्षरी<br>
+        <small>(${teacherName})</small>
+      </div>
+      <div class="signature-box">
+        <div class="signature-line"></div>
+        मुख्याध्यापक स्वाक्षरी व शिक्का<br>
+        <small>(${appData.schoolInfo.schoolName})</small>
+      </div>
+    </div>
+  </div>`;
+
+  container.innerHTML = html;
+}
+
+/* ==========================================================================
+   VIEW 5: शाळा इयत्तानिहाय गोषवारा (CONSOLIDATED SCHOOL GHOSHWARA)
+   ========================================================================== */
+
+function renderSchoolGhoshwaraView(container) {
+  const activeClasses = getActiveClasses();
+  let grandPatBoys = 0, grandPatGirls = 0, grandPatTotal = 0;
+  let grandAppBoys = 0, grandAppGirls = 0, grandAppTotal = 0;
+  let grandAbsBoys = 0, grandAbsGirls = 0, grandAbsTotal = 0;
+
+  let rowsHtml = '';
+
+  activeClasses.forEach((c, idx) => {
+    const cls = appData.classesData[c];
+    const summary = calculateClassSummary(c);
+    const teacher = cls.teacher || appData.schoolInfo.teachers[c] || '-';
+
+    grandPatBoys += summary.boys;
+    grandPatGirls += summary.girls;
+    grandPatTotal += summary.totalEnrolled;
+
+    grandAppBoys += summary.appearedBoys;
+    grandAppGirls += summary.appearedGirls;
+    grandAppTotal += summary.appearedTotal;
+
+    grandAbsBoys += summary.absentBoys;
+    grandAbsGirls += summary.absentGirls;
+    grandAbsTotal += summary.absentTotal;
+
+    rowsHtml += `
+      <tr>
+        <td>${idx + 1}</td>
+        <td><strong>${cls.className}</strong></td>
+        <td class="text-left">${teacher}</td>
+        <td>${summary.boys}</td>
+        <td>${summary.girls}</td>
+        <td style="font-weight:700;">${summary.totalEnrolled}</td>
+        <td>${summary.appearedBoys}</td>
+        <td>${summary.appearedGirls}</td>
+        <td style="font-weight:700; color:#166534;">${summary.appearedTotal}</td>
+        <td>${summary.absentBoys}</td>
+        <td>${summary.absentGirls}</td>
+        <td style="font-weight:700; color:#dc2626;">${summary.absentTotal}</td>
+        <td>सर्व उत्तीर्ण</td>
+      </tr>
+    `;
+  });
+
+  let html = `
+    <div class="card no-print">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+        <div>
+          <h2 style="font-size:1.3rem; font-weight:800; color:var(--primary);">
+            🏛️ शाळा इयत्तानिहाय गोषवारा (${getActiveClassesText()})
+          </h2>
+          <div style="font-size:0.85rem; color:var(--text-muted);">
+            शाळेतील चालू वर्ग (${getActiveClassesText()}) एकत्रित पटसंख्या, उपस्थिती व निकाल अहवाल
+          </div>
+        </div>
+        <div style="display:flex; gap:0.4rem;">
+          <button class="btn btn-primary" onclick="printDocument('landscape')">
+            🖨️ शाळा गोषवारा प्रिंट (A4 Landscape)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Official Printable Document -->
+    <div class="card" style="padding: 1.5rem;">
+      <div class="official-header">
+        <div style="font-size:1.1rem; color:#475569; font-weight:700;">${appData.schoolInfo.officeName}</div>
+        <h2>${appData.schoolInfo.schoolName}</h2>
+        <div style="font-size:1.25rem; font-weight:800; color:var(--primary); margin-top:0.3rem;">
+          शाळा इयत्तानिहाय गोषवारा (${getActiveClassesText()})
+        </div>
+        <div class="meta-row">
+          <div><strong>युडायझ क्रमांक:</strong> ${appData.schoolInfo.udise}</div>
+          <div><strong>शैक्षणिक सत्र:</strong> ${appData.schoolInfo.session}</div>
+          <div><strong>तालुका:</strong> ${appData.schoolInfo.taluka} | <strong>जिल्हा:</strong> ${appData.schoolInfo.district}</div>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="data-table" id="school-ghoshwara-table" style="font-size: 0.95rem;">
+          <thead>
+            <tr>
+              <th rowspan="2" style="width:40px;">अ.क्र.</th>
+              <th rowspan="2" style="width:110px;">इयत्ता</th>
+              <th rowspan="2" style="min-width:180px;">वर्गशिक्षकाचे नाव</th>
+              <th colspan="3">एकूण पट</th>
+              <th colspan="3">परीक्षेस हजर</th>
+              <th colspan="3">परीक्षेस गैरहजर</th>
+              <th rowspan="2" style="width:100px;">शेरा</th>
+            </tr>
+            <tr>
+              <th>मुले</th>
+              <th>मुली</th>
+              <th>एकूण</th>
+              <th>मुले</th>
+              <th>मुली</th>
+              <th>एकूण</th>
+              <th>मुले</th>
+              <th>मुली</th>
+              <th>एकूण</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+            <tr class="row-totals" style="font-size:1.05rem; background:#e2e8f0 !important;">
+              <td colspan="3" style="text-align:right; padding-right:1.5rem;">
+                <strong>शाळा एकूण (Grand Total):</strong>
+              </td>
+              <td><strong>${grandPatBoys}</strong></td>
+              <td><strong>${grandPatGirls}</strong></td>
+              <td style="color:var(--primary); font-weight:800;">${grandPatTotal}</td>
+              <td><strong>${grandAppBoys}</strong></td>
+              <td><strong>${grandAppGirls}</strong></td>
+              <td style="color:#166534; font-weight:800;">${grandAppTotal}</td>
+              <td><strong>${grandAbsBoys}</strong></td>
+              <td><strong>${grandAbsGirls}</strong></td>
+              <td style="color:#dc2626; font-weight:800;">${grandAbsTotal}</td>
+              <td style="font-weight:700; color:#166534;">१००% निकाल</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Signatures -->
+      <div class="signatures-container" style="margin-top: 3.5rem;">
+        <div class="signature-box">
+          <div class="signature-line" style="width: 220px;"></div>
+          मुख्याध्यापक स्वाक्षरी व शिक्का<br>
+          <small>${appData.schoolInfo.schoolName}</small>
+        </div>
+        <div class="signature-box">
+          <div class="signature-line" style="width: 220px;"></div>
+          ${appData.schoolInfo.officerName}<br>
+          <small>${appData.schoolInfo.officeName}</small>
+        </div>
+      </div>
+    </div>
+  `;
+
+  container.innerHTML = html;
+}
+
+/* ==========================================================================
+   VIEW 6: विद्यार्थी प्रगती पुस्तक (STUDENT REPORT CARD / PROGRESS CARD)
+   ========================================================================== */
+
+function renderReportCardView(container) {
+  const activeClasses = getActiveClasses();
+  if (!activeClasses.includes(currentSelectedClass)) {
+    currentSelectedClass = activeClasses[0] || 1;
+  }
+  const cls = appData.classesData[currentSelectedClass];
+  if (!cls) return;
+
+  const students = cls.students || [];
+  if (currentSelectedStudentRoll === null && students.length > 0) {
+    currentSelectedStudentRoll = students[0].roll;
+  }
+
+  let html = `
+    <div class="card no-print">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
+        <div>
+          <h2 style="font-size:1.3rem; font-weight:800; color:var(--primary);">
+            🎖️ विद्यार्थी प्रगती पुस्तक (Student Progress Report Card)
+          </h2>
+          <div style="font-size:0.85rem; color:var(--text-muted);">
+            विद्यार्थ्यांचे वैयक्तिक गुणपत्रक व सर्वंकष मूल्यमापन पत्रक
+          </div>
+        </div>
+        <div style="display:flex; gap:0.4rem;">
+          <button class="btn btn-primary" onclick="printDocument('portrait')">
+            🖨️ हे प्रगती पुस्तक प्रिंट करा (A4)
+          </button>
+          <button class="btn btn-warning" onclick="bulkPrintAllReportCards(${currentSelectedClass})">
+            🖨️ वर्गातील सर्व प्रगती पुस्तके प्रिंट करा
+          </button>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:1rem; align-items:center; flex-wrap:wrap;">
+        <div>
+          <label style="font-weight:600; font-size:0.85rem; margin-right:0.3rem;">इयत्ता निवडा:</label>
+          <select class="form-control" style="width:auto; display:inline-block;" onchange="changeClassForReportCard(this.value)">
+  `;
+
+  activeClasses.forEach(c => {
+    html += `<option value="${c}" ${c === currentSelectedClass ? 'selected' : ''}>${appData.classesData[c].className}</option>`;
+  });
+
+  html += `
+          </select>
+        </div>
+        <div>
+          <label style="font-weight:600; font-size:0.85rem; margin-right:0.3rem;">विद्यार्थी निवडा:</label>
+          <select class="form-control" style="width:auto; display:inline-block;" onchange="changeStudentForReportCard(this.value)">
+  `;
+
+  if (students.length === 0) {
+    html += `<option value="">विद्यार्थी उपलब्ध नाहीत</option>`;
+  } else {
+    students.forEach(st => {
+      html += `<option value="${st.roll}" ${st.roll === currentSelectedStudentRoll ? 'selected' : ''}>${st.roll}. ${st.name} (${st.gender})</option>`;
+    });
+  }
+
+  html += `
+          </select>
+        </div>
+      </div>
+    </div>
+  `;
+
+  if (students.length === 0) {
+    html += `
+      <div class="card" style="text-align:center; padding:3rem;">
+        <h3>या वर्गात कोणतेही विद्यार्थी उपलब्ध नाहीत.</h3>
+        <p style="color:var(--text-muted); margin-top:0.5rem;">कृपया गुण नोंदणी मेनूमध्ये जाऊन विद्यार्थी जोडा.</p>
+      </div>
+    `;
+    container.innerHTML = html;
+    return;
+  }
+
+  const student = students.find(s => s.roll === currentSelectedStudentRoll) || students[0];
+  html += generateSingleReportCardHtml(cls, student);
+
+  container.innerHTML = html;
+}
+
+function generateSingleReportCardHtml(cls, student) {
+  const teacherName = cls.teacher || appData.schoolInfo.teachers[cls.classNum] || '';
+  const res = calculateStudentResults(student, cls.subjects);
+  const attPct = cls.workingDays > 0 && student.presentDays ? ((student.presentDays / cls.workingDays) * 100).toFixed(1) : '0';
+
+  let subRows = '';
+  cls.subjects.forEach((subj, idx) => {
+    const m1 = student.sem1Marks ? student.sem1Marks[subj] : '-';
+    const g1 = res.s1Grades[subj] || ' ';
+    const m2 = student.sem2Marks ? student.sem2Marks[subj] : '-';
+    const g2 = res.s2Grades[subj] || ' ';
+    const avg = (m1 !== '-' && m2 !== '-' && m1 !== null && m2 !== null) ? Math.round((Number(m1) + Number(m2)) / 2) : '-';
+    const fGrade = avg !== '-' ? calculateGrade(avg) : ' ';
+
+    subRows += `
+      <tr>
+        <td>${idx + 1}</td>
+        <td class="text-left"><strong>${subj}</strong></td>
+        <td>100</td>
+        <td>${m1 !== null ? m1 : '-'}</td>
+        <td><span class="${getGradeBadgeClass(g1)}">${g1}</span></td>
+        <td>100</td>
+        <td>${m2 !== null ? m2 : '-'}</td>
+        <td><span class="${getGradeBadgeClass(g2)}">${g2}</span></td>
+        <td><strong>${avg}</strong></td>
+        <td><span class="${getGradeBadgeClass(fGrade)}">${fGrade}</span></td>
+      </tr>
+    `;
+  });
+
+  return `
+    <div class="report-card-container">
+      <div class="report-card-banner">
+        <div style="font-size:0.95rem; color:#475569; font-weight:700;">${appData.schoolInfo.officeName}</div>
+        <h2>${appData.schoolInfo.schoolName}</h2>
+        <div style="font-size:1.15rem; font-weight:800; color:#1e3a8a; margin-top:0.2rem;">
+          वार्षिक प्रगती पुस्तक / गुणपत्रिका (सत्र: ${appData.schoolInfo.session})
+        </div>
+      </div>
+
+      <div class="student-meta-grid">
+        <div><strong>विद्यार्थ्याचे नाव:</strong> ${escapeHtml(student.name)}</div>
+        <div><strong>हजेरी क्रमांक:</strong> ${student.roll}</div>
+        <div><strong>PEN ID:</strong> ${student.pen ? escapeHtml(student.pen) : '-'}</div>
+        <div><strong>इयत्ता:</strong> ${cls.className}${student.section ? ` (${escapeHtml(student.section)})` : ''}</div>
+        <div><strong>लिंग:</strong> ${student.gender}</div>
+        ${student.motherName ? `<div><strong>आईचे नाव:</strong> ${escapeHtml(student.motherName)}</div>` : `<div><strong>युडायझ क्र.:</strong> ${appData.schoolInfo.udise}</div>`}
+        ${student.motherName ? `<div><strong>युडायझ क्र.:</strong> ${appData.schoolInfo.udise}</div>` : `<div><strong>वर्गशिक्षक:</strong> ${teacherName}</div>`}
+        ${student.motherName ? `<div><strong>वर्गशिक्षक:</strong> ${teacherName}</div>` : `<div><strong>एकूण कामाचे दिवस:</strong> ${cls.workingDays}</div>`}
+        ${student.motherName ? `<div><strong>एकूण कामाचे दिवस:</strong> ${cls.workingDays}</div>` : `<div><strong>विद्यार्थी हजर दिवस:</strong> ${student.presentDays || 0} (${attPct}%)</div>`}
+        ${student.motherName ? `<div><strong>विद्यार्थी हजर दिवस:</strong> ${student.presentDays || 0} (${attPct}%)</div>` : (student.socialCategory ? `<div><strong>प्रवर्ग:</strong> ${escapeHtml(student.socialCategory)}</div>` : '')}
+      </div>
+
+      <div class="table-responsive" style="margin-bottom:1rem;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th rowspan="2">अ.क्र.</th>
+              <th rowspan="2" class="text-left">विषय</th>
+              <th colspan="3">प्रथम सत्र</th>
+              <th colspan="3">द्वितीय सत्र</th>
+              <th colspan="2">वार्षिक निकाल</th>
+            </tr>
+            <tr>
+              <th>कमाल</th>
+              <th>प्राप्त</th>
+              <th>श्रेणी</th>
+              <th>कमाल</th>
+              <th>प्राप्त</th>
+              <th>श्रेणी</th>
+              <th>सरासरी</th>
+              <th>अंतिम श्रेणी</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${subRows}
+            <tr class="row-totals" style="font-size:0.95rem;">
+              <td colspan="2" class="text-left"><strong>एकूण गुण:</strong></td>
+              <td><strong>${cls.maxMarks}</strong></td>
+              <td><strong>${res.s1Total}</strong></td>
+              <td>-</td>
+              <td><strong>${cls.maxMarks}</strong></td>
+              <td><strong>${res.s2Total}</strong></td>
+              <td>-</td>
+              <td style="color:var(--primary); font-weight:800;">${res.annualAvg}</td>
+              <td><span class="${getGradeBadgeClass(res.overallGrade)}">${res.overallGrade}</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Result Summary Footer -->
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem; margin-bottom:1.5rem; background:#f1f5f9; padding:0.8rem 1rem; border-radius:6px; border:1px solid var(--border);">
+        <div>
+          <div><strong>वार्षिक टक्केवारी:</strong> <span style="font-size:1.15rem; font-weight:800; color:var(--primary);">${res.percentage}%</span></div>
+          <div style="margin-top:0.2rem;"><strong>अंतिम निकाल श्रेणी:</strong> <span class="${getGradeBadgeClass(res.overallGrade)}" style="font-size:0.95rem;">${res.overallGrade}</span></div>
+        </div>
+        <div>
+          <div><strong>निकाल शेरा:</strong> <span style="font-weight:700; color:#166534;">${res.resultStatus}</span></div>
+          <div style="margin-top:0.2rem;"><strong>विशेष प्रगती / छंद:</strong> चित्रकला, खेळ, सुलेखन व वक्तृत्व</div>
+        </div>
+      </div>
+
+      <!-- Signatures -->
+      <div class="signatures-container" style="margin-top: 2rem;">
+        <div class="signature-box">
+          <div class="signature-line"></div>
+          पालकाची स्वाक्षरी
+        </div>
+        <div class="signature-box">
+          <div class="signature-line"></div>
+          वर्गशिक्षक स्वाक्षरी<br>
+          <small>(${teacherName})</small>
+        </div>
+        <div class="signature-box">
+          <div class="signature-line"></div>
+          मुख्याध्यापक स्वाक्षरी व शिक्का<br>
+          <small>(${appData.schoolInfo.schoolName})</small>
+        </div>
+      </div>
+
+      <div style="text-align:center; font-size:0.75rem; color:#94a3b8; margin-top:1.5rem; border-top:1px dashed #cbd5e1; padding-top:0.5rem;">
+        सॉफ्टवेअर संकल्पना व निर्मिती: <strong>${appData.schoolInfo.creatorName}</strong> (${appData.schoolInfo.creatorContact})
+      </div>
+    </div>
+  `;
+}
+
+function changeClassForReportCard(val) {
+  currentSelectedClass = Number(val);
+  const cls = appData.classesData[currentSelectedClass];
+  if (cls && cls.students.length > 0) {
+    currentSelectedStudentRoll = cls.students[0].roll;
+  } else {
+    currentSelectedStudentRoll = null;
+  }
+  renderReportCardView(document.getElementById('tab-container'));
+}
+
+function changeStudentForReportCard(val) {
+  currentSelectedStudentRoll = Number(val);
+  renderReportCardView(document.getElementById('tab-container'));
+}
+
+function openStudentReportCard(classNum, roll) {
+  currentSelectedClass = Number(classNum);
+  currentSelectedStudentRoll = Number(roll);
+  switchTab('report-card');
+}
+
+function bulkPrintAllReportCards(classNum) {
+  const cls = appData.classesData[classNum];
+  if (!cls || cls.students.length === 0) {
+    showToast('या वर्गात विद्यार्थी नाहीत!', 'warning');
+    return;
+  }
+
+  const container = document.getElementById('tab-container');
+  let fullHtml = `
+    <div class="no-print" style="margin-bottom:1rem; display:flex; justify-content:space-between; align-items:center;">
+      <button class="btn btn-secondary" onclick="renderReportCardView(document.getElementById('tab-container'))">
+        ⬅️ मागे जा
+      </button>
+      <button class="btn btn-primary" onclick="printDocument('portrait')">
+        🖨️ सर्व ${cls.students.length} प्रगती पुस्तके प्रिंट करा (A4)
+      </button>
+    </div>
+  `;
+
+  cls.students.forEach(st => {
+    fullHtml += generateSingleReportCardHtml(cls, st);
+  });
+
+  container.innerHTML = fullHtml;
+}
+
+/* ==========================================================================
+   VIEW 7: शाळा व शिक्षक माहिती सेटिंग्ज (SETTINGS)
+   ========================================================================== */
+
+function renderSettingsView(container) {
+  const info = appData.schoolInfo;
+  const activeClasses = getActiveClasses();
+
+  let teachersInputsHtml = '';
+  activeClasses.forEach(c => {
+    const tName = info.teachers[c] || '';
+    const days = info.workingDays[c] || 220;
+    teachersInputsHtml += `
+      <div class="form-row" style="margin-bottom:0.75rem;">
+        <div class="form-group">
+          <label>इयत्ता ${c} वर्गशिक्षक नाव:</label>
+          <input type="text" class="form-control" id="teacher-class-${c}" value="${escapeHtml(tName)}">
+        </div>
+        <div class="form-group">
+          <label>इयत्ता ${c} एकूण कामाचे दिवस:</label>
+          <input type="number" class="form-control" id="working-days-${c}" value="${days}">
+        </div>
+      </div>
+    `;
+  });
+
+  let html = `
+    <div class="card" style="max-width:950px; margin:0 auto;">
+      <div class="card-header">
+        <div class="card-title">
+          <span>⚙️</span> शाळा, केंद्र व शिक्षक माहिती सेटिंग्ज
+        </div>
+        <button class="btn btn-success" onclick="saveSchoolSettings()">
+          💾 बदल सेव्ह करा
+        </button>
+      </div>
+
+      <!-- Class selector box inside settings -->
+      ${renderClassSelectorBox()}
+
+      <div class="form-group">
+        <label>शाळेचे नाव (School Full Name):</label>
+        <input type="text" class="form-control" id="input-school-name" value="${escapeHtml(info.schoolName)}">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>कार्यालय / केंद्र (Office / Kendra):</label>
+          <input type="text" class="form-control" id="input-office-name" value="${escapeHtml(info.officeName)}">
+        </div>
+        <div class="form-group">
+          <label>युडायझ क्रमांक (UDISE Code):</label>
+          <input type="text" class="form-control" id="input-udise" value="${escapeHtml(info.udise)}" ${(typeof FirebaseSync !== 'undefined' && FirebaseSync.getSession()) ? 'readonly style="background:#f1f5f9;" title="सुरक्षेसाठी UDISE कोड लॉगिन खात्याशी बांधलेला आहे"' : ''}>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>तालुका (Taluka):</label>
+          <input type="text" class="form-control" id="input-taluka" value="${escapeHtml(info.taluka)}">
+        </div>
+        <div class="form-group">
+          <label>जिल्हा (District):</label>
+          <input type="text" class="form-control" id="input-district" value="${escapeHtml(info.district)}">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>शैक्षणिक सत्र / वर्ष (Academic Session):</label>
+          <input type="text" class="form-control" id="input-session" value="${escapeHtml(info.session)}">
+        </div>
+        <div class="form-group">
+          <label>मुख्याध्यापकाचे नाव (Headmaster):</label>
+          <input type="text" class="form-control" id="input-headmaster" value="${escapeHtml(info.headmasterName)}">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>प्रकल्प अधिकारी / गटशिक्षणाधिकारी नाव:</label>
+          <input type="text" class="form-control" id="input-officer" value="${escapeHtml(info.officerName)}">
+        </div>
+        <div class="form-group">
+          <label>सॉफ्टवेअर निर्माता नाव (Creator):</label>
+          <input type="text" class="form-control" id="input-creator" value="${escapeHtml(info.creatorName)}" readonly style="background:#f1f5f9;">
+        </div>
+      </div>
+
+      <hr style="margin: 1.5rem 0; border: none; border-top: 1px solid var(--border);">
+      <h3 style="font-size:1.1rem; color:var(--primary); margin-bottom:1rem; font-weight:700;">
+        👨‍🏫 चालू वर्गांचे वर्गशिक्षक व कामाचे दिवस (${getActiveClassesText()})
+      </h3>
+
+      ${teachersInputsHtml}
+
+      <div style="text-align:right; margin-top:1.5rem;">
+        <button class="btn btn-success" onclick="saveSchoolSettings()">
+          💾 बदल सेव्ह करा
+        </button>
+      </div>
+    </div>
+
+    ${(typeof FirebaseSync !== 'undefined' && FirebaseSync.getSession()) ? `
+      <div class="card no-print" style="max-width:950px; margin:1.25rem auto 0 auto;">
+        <div class="card-header">
+          <div class="card-title">
+            <span>☁️</span> क्लाउड सिंक व खाते सुरक्षितता
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="triggerManualSync()">
+            🔄 आता सिंक करा
+          </button>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:1rem; background:#f8fafc; padding:0.75rem 1rem; border-radius:6px; border:1px solid var(--border); margin-bottom:1.25rem; font-size:0.9rem;">
+          <div><strong>लॉगिन UDISE:</strong> ${escapeHtml(FirebaseSync.getSession().udise)}</div>
+          <div><strong>डेटाबेस स्थिती:</strong> ${FirebaseSync.getStatus() === 'live' ? '🟢 लाइव्ह सिंक चालू' : FirebaseSync.getStatus() === 'pending' ? '🟠 सिंक बाकी' : '⚪ ऑफलाइन'}</div>
+          <div><strong>शेवटचे सिंक:</strong> ${FirebaseSync.getLastSyncedAt() ? new Date(FirebaseSync.getLastSyncedAt()).toLocaleString('mr-IN') : 'प्रलंबित'}</div>
+        </div>
+
+        <h3 style="font-size:1.05rem; color:var(--primary); margin-bottom:0.75rem; font-weight:700;">
+          🔑 पासवर्ड बदला (Change Password)
+        </h3>
+        <div class="form-row" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+          <div class="form-group">
+            <label>सध्याचा पासवर्ड:</label>
+            <input type="password" class="form-control" id="settings-current-password" placeholder="जुना पासवर्ड">
+          </div>
+          <div class="form-group">
+            <label>नवीन पासवर्ड (किमान ६ अक्षरे):</label>
+            <input type="password" class="form-control" id="settings-new-password" placeholder="नवीन पासवर्ड">
+          </div>
+          <div class="form-group">
+            <label>नवीन पासवर्ड पुष्टी:</label>
+            <input type="password" class="form-control" id="settings-confirm-password" placeholder="पुन्हा टाका">
+          </div>
+        </div>
+        <div style="text-align:right;">
+          <button class="btn btn-warning" onclick="handleChangePasswordSubmit()">
+            🔑 पासवर्ड अपडेट करा
+          </button>
+        </div>
+      </div>
+    ` : ''}
+  `;
+
+  container.innerHTML = html;
+}
+
+function saveSchoolSettings() {
+  const info = appData.schoolInfo;
+  const loggedInUdise = (typeof FirebaseSync !== 'undefined' && FirebaseSync.getSession())
+    ? FirebaseSync.getSession().udise
+    : '';
+  info.schoolName = document.getElementById('input-school-name').value.trim();
+  info.officeName = document.getElementById('input-office-name').value.trim();
+  info.udise = loggedInUdise || document.getElementById('input-udise').value.trim();
+  info.taluka = document.getElementById('input-taluka').value.trim();
+  info.district = document.getElementById('input-district').value.trim();
+  info.session = document.getElementById('input-session').value.trim();
+  info.headmasterName = document.getElementById('input-headmaster').value.trim();
+  info.officerName = document.getElementById('input-officer').value.trim();
+
+  for (let c = 1; c <= 8; c++) {
+    const tInput = document.getElementById(`teacher-class-${c}`);
+    const dInput = document.getElementById(`working-days-${c}`);
+    if (tInput) {
+      info.teachers[c] = tInput.value.trim();
+      if (appData.classesData[c]) {
+        appData.classesData[c].teacher = info.teachers[c];
+      }
+    }
+    if (dInput) {
+      info.workingDays[c] = Number(dInput.value) || 220;
+      if (appData.classesData[c]) {
+        appData.classesData[c].workingDays = info.workingDays[c];
+      }
+    }
+  }
+
+  saveDataToStorage();
+  updateHeaderSchoolInfo();
+  showToast('शाळा व शिक्षक माहिती यशस्वीरीत्या सेव्ह करण्यात आली!', 'success');
+}
+
+/* ==========================================================================
+   VIEW 8: माहिती व सूचना (HELP & INSTRUCTIONS)
+   ========================================================================== */
+
+function renderInfoView(container) {
+  let html = `
+    <div class="card" style="max-width: 950px; margin: 0 auto;">
+      <div class="card-header">
+        <div class="card-title">
+          <span>ℹ️</span> सॉफ्टवेअर माहिती व वापर सूचना
+        </div>
+        <div class="creator-badge">
+          ⭐ निर्माता: श्री. गणेश विलास पष्टे
+        </div>
+      </div>
+
+      <div style="font-size:0.95rem; line-height:1.7;">
+        <div style="background:#eff6ff; border-left:4px solid var(--primary); padding:1rem 1.25rem; border-radius:4px; margin-bottom:1.5rem;">
+          <h3 style="color:var(--primary); font-weight:700;">गुरुमाऊलींना सस्नेह नमस्कार</h3>
+          <p style="margin-top:0.3rem;">
+            सदर <strong>निकाल सॉफ्टवेअर (Result Software)</strong> हे प्राथमिक व उच्च प्राथमिक शाळांमधील (इयत्ता १ ली ते ८ वी) प्रथम सत्र व द्वितीय सत्र संकलित मूल्यमापन एकत्र करून परिपूर्ण वार्षिक निकाल तयार करण्यासाठी बनविलेले आहे.
+          </p>
+        </div>
+
+        <h3 style="color:var(--primary); font-weight:700; margin-bottom:0.75rem;">📋 महत्वाच्या सूचना व कार्यपद्धती:</h3>
+        <ol style="padding-left:1.5rem; margin-bottom:1.5rem; display:flex; flex-direction:column; gap:0.5rem;">
+          <li><strong>स्वयंचलित श्रेणी गणना:</strong> आपण विद्यार्थ्यांचे १०० पैकी गुण प्रविष्ट करताच महाराष्ट्र राज्य शिक्षण मंडळाच्या निकषानुसार (अ१, अ२, ब१, ब२, क१, क२, ड, ई१, ई२) श्रेणी, सरासरी आणि टक्केवारी आपोआप तयार होते.</li>
+          <li><strong>गोषवारा निर्मिती:</strong> प्रत्येक वर्गाचा विषयनिहाय श्रेणी गोषवारा (G1 ते G8) आणि संपूर्ण शाळेचा एकत्रित गोषवारा एका क्लिकवर तयार होतो.</li>
+          <li><strong>वार्षिक निकालपत्रक नमुना २:</strong> शासकीय नियमानुसार मुद्रणासाठी परिपूर्ण लेआउट उपलब्ध आहे.</li>
+          <li><strong>प्रगती पुस्तक (Report Card):</strong> प्रत्येक विद्यार्थ्याचे वैयक्तिक किंवा वर्गातील सर्व विद्यार्थ्यांचे प्रगती पुस्तक एकाच क्लिकवर प्रिंट करता येते.</li>
+          <li><strong>ऑफलाइन सपोर्ट व डेटा सुरक्षितता:</strong> हे सॉफ्टवेअर संगणक, लॅपटॉप, टॅब्लेट व मोबाईलवर इंटरनेटशिवाय कार्य करते. सर्व डेटा तुमच्या ब्राउझरमध्ये सुरक्षित सेव्ह राहतो.</li>
+          <li><strong>एक्सेल बॅकअप:</strong> संपूर्ण शाळेचा डेटा एका क्लिकवर एक्सेल फाईल (.xlsx) स्वरूपात डाउनलोड करून संगणकावर सुरक्षित ठेवता येतो.</li>
+        </ol>
+
+        <div style="background:#fef3c7; border:1px solid #f59e0b; padding:1rem; border-radius:6px; margin-bottom:1.5rem;">
+          <h4 style="color:#92400e; font-weight:700; margin-bottom:0.3rem;">श्रेणी विभागणी निकष (Grading Criteria):</h4>
+          <div style="display:flex; flex-wrap:wrap; gap:0.5rem; font-size:0.85rem;">
+            <span class="grade-badge grade-a1">९१ ते १०० : अ-१</span>
+            <span class="grade-badge grade-a2">८१ ते ९० : अ-२</span>
+            <span class="grade-badge grade-b1">७१ ते ८० : ब-१</span>
+            <span class="grade-badge grade-b2">६१ ते ७० : ब-२</span>
+            <span class="grade-badge grade-c1">५१ ते ६० : क-१</span>
+            <span class="grade-badge grade-c2">४१ ते ५० : क-२</span>
+            <span class="grade-badge grade-d">३३ ते ४० : ड</span>
+            <span class="grade-badge grade-e1">२१ ते ३२ : ई-१</span>
+            <span class="grade-badge grade-e2">० ते २० : ई-२</span>
+          </div>
+        </div>
+
+        <div style="border-top:1px solid var(--border); padding-top:1.25rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+          <div>
+            <div><strong>सॉफ्टवेअर संकल्पना व निर्मिती:</strong> श्री. गणेश विलास पष्टे (Ganesh Pashte)</div>
+            <div style="color:var(--text-muted); font-size:0.85rem;">सहाय्यक शिक्षक, रायगड जिल्हा परिषद शाळा - मोहपाडा, ता. कर्जत, जि. रायगड</div>
+          </div>
+          <div>
+            <button class="btn btn-danger btn-sm" onclick="resetToOriginalData()">
+              🔄 मूळ डेटा पूर्ववत करा (Reset to Default)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  container.innerHTML = html;
+}
+
+/* ==========================================================================
+   STUDENT MANAGEMENT MODALS & HELPERS
+   ========================================================================== */
+
+// Helper to strictly sequence students in 1, 2, 3... N order
+function autoResequenceClass(classNum) {
+  const cls = appData.classesData[classNum];
+  if (!cls || !cls.students) return;
+  cls.students.forEach((s, idx) => {
+    s.roll = idx + 1;
+  });
+}
+
+function openAddStudentModal() {
+  const cls = appData.classesData[currentSelectedClass];
+  const nextRoll = (cls.students ? cls.students.length : 0) + 1;
+
+  document.getElementById('modal-student-class').textContent = cls.className;
+  document.getElementById('modal-student-roll').value = nextRoll;
+  document.getElementById('modal-student-name').value = '';
+  document.getElementById('modal-student-gender').value = 'मुलगा';
+  document.getElementById('modal-student-pen').value = '';
+  document.getElementById('modal-student-father').value = '';
+  document.getElementById('modal-student-mother').value = '';
+  document.getElementById('modal-student-section').value = 'A';
+  document.getElementById('modal-student-category').value = '';
+  document.getElementById('modal-student-days').value = 0;
+
+  document.getElementById('add-student-modal').classList.add('active');
+}
+
+function closeAddStudentModal() {
+  document.getElementById('add-student-modal').classList.remove('active');
+}
+
+function submitNewStudent() {
+  const rollInput = document.getElementById('modal-student-roll').value;
+  const roll = Number(rollInput) || 0;
+  const name = document.getElementById('modal-student-name').value.trim();
+  const gender = document.getElementById('modal-student-gender').value;
+  const pen = (document.getElementById('modal-student-pen').value || '').trim();
+  const fatherName = (document.getElementById('modal-student-father').value || '').trim();
+  const motherName = (document.getElementById('modal-student-mother').value || '').trim();
+  const section = (document.getElementById('modal-student-section').value || '').trim();
+  const socialCategory = (document.getElementById('modal-student-category').value || '').trim();
+  const days = Number(document.getElementById('modal-student-days').value) || 0;
+
+  if (!name) {
+    showToast('कृपया विद्यार्थ्याचे नाव लिहा!', 'warning');
+    return;
+  }
+
+  const cls = appData.classesData[currentSelectedClass];
+  if (!cls) return;
+
+  const newStudent = {
+    roll: roll || (cls.students.length + 1),
+    name,
+    gender,
+    pen,
+    section,
+    fatherName,
+    motherName,
+    socialCategory,
+    stateCode: '',
+    apaarId: '',
+    presentDays: days,
+    sem1Marks: {},
+    sem2Marks: {}
+  };
+
+  // If user specified an existing position (e.g. position 2), insert there
+  if (roll > 0 && roll <= cls.students.length) {
+    cls.students.splice(roll - 1, 0, newStudent);
+  } else {
+    cls.students.push(newStudent);
+  }
+
+  // Automatically rearrange all roll numbers in sequence 1, 2, 3, 4... N
+  autoResequenceClass(currentSelectedClass);
+
+  saveDataToStorage();
+  closeAddStudentModal();
+  renderCurrentTab();
+  showToast(`विद्यार्थी "${name}" अनुक्रमांक ${newStudent.roll} वर जोडला व सर्व क्रमांक १ ते ${cls.students.length} क्रमाने लावले!`, 'success');
+}
+
+function deleteStudent(classNum, roll) {
+  const cls = appData.classesData[classNum];
+  if (!cls) return;
+  const st = cls.students.find(s => s.roll === roll);
+  if (!st) return;
+
+  if (confirm(`तुम्हाला खात्री आहे का? विद्यार्थी "${st.name}" (अनुक्रमांक ${roll}) हटवायचा आहे का?\n\nटीप: विद्यार्थी हटवल्यानंतर उर्वरित सर्व विद्यार्थ्यांचे अनुक्रमांक १, २, ३, ४... क्रमाने आपोआप लावले जातील.`)) {
+    cls.students = cls.students.filter(s => s.roll !== roll);
+
+    // Automatically rearrange remaining students in sequence 1, 2, 3, 4... N
+    autoResequenceClass(classNum);
+
+    if (currentSelectedStudentRoll === roll) {
+      currentSelectedStudentRoll = cls.students.length > 0 ? 1 : null;
+    } else if (currentSelectedStudentRoll > roll) {
+      currentSelectedStudentRoll--;
+    }
+
+    saveDataToStorage();
+    renderCurrentTab();
+    showToast(`विद्यार्थी हटविला व उर्वरित सर्व विद्यार्थ्यांचे अनुक्रमांक १ ते ${cls.students.length} क्रमाने लावले!`, 'warning');
+  }
+}
+
+function fillDemoStudents(classNum) {
+  const cls = appData.classesData[classNum];
+  if (cls.students.length > 0) {
+    if (!confirm('या वर्गात आधीच विद्यार्थी आहेत. नमुना विद्यार्थी जोडायचे आहेत का?')) {
+      return;
+    }
+  }
+
+  const demoNames = [
+    { name: "आरव सचिन पाटील", gender: "मुलगा" },
+    { name: "अनुष्का राहुल देशमुख", gender: "मुलगी" },
+    { name: "वेदांत संतोष पवार", gender: "मुलगा" },
+    { name: "रिया गणेश सावंत", gender: "मुलगी" },
+    { name: "साईराज विजय मोहिते", gender: "मुलगा" }
+  ];
+
+  demoNames.forEach((d) => {
+    const s1 = {};
+    const s2 = {};
+    cls.subjects.forEach(subj => {
+      s1[subj] = Math.floor(Math.random() * 30) + 65; // 65 - 95
+      s2[subj] = Math.floor(Math.random() * 30) + 68;
+    });
+
+    cls.students.push({
+      roll: cls.students.length + 1,
+      name: d.name,
+      gender: d.gender,
+      presentDays: Math.floor(Math.random() * 20) + 200,
+      sem1Marks: s1,
+      sem2Marks: s2
+    });
+  });
+
+  // Automatically rearrange all roll numbers in sequence 1, 2, 3, 4... N
+  autoResequenceClass(classNum);
+
+  saveDataToStorage();
+  renderCurrentTab();
+  showToast('५ नमुना विद्यार्थी जोडले व अनुक्रमांक १ ते ' + cls.students.length + ' क्रमाने लावले!', 'success');
+}
+
+/* ==========================================================================
+   BULK & EDIT STUDENT HELPERS
+   ========================================================================== */
+
+function openBulkAddModal() {
+  const cls = appData.classesData[currentSelectedClass];
+  if (!cls) return;
+  const nextRoll = (cls.students ? cls.students.length : 0) + 1;
+  document.getElementById('bulk-modal-class-title').textContent = cls.className;
+  document.getElementById('bulk-start-roll').value = nextRoll;
+  document.getElementById('bulk-default-gender').value = 'मुलगा';
+  document.getElementById('bulk-names-textarea').value = '';
+  document.getElementById('bulk-add-student-modal').classList.add('active');
+}
+
+function closeBulkAddModal() {
+  document.getElementById('bulk-add-student-modal').classList.remove('active');
+}
+
+function submitBulkStudents() {
+  const cls = appData.classesData[currentSelectedClass];
+  if (!cls) return;
+
+  const defaultGender = document.getElementById('bulk-default-gender').value || 'मुलगा';
+  const rawText = document.getElementById('bulk-names-textarea').value;
+
+  const lines = rawText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+  if (lines.length === 0) {
+    showToast('कृपया किमान एका विद्यार्थ्याचे नाव टाका!', 'warning');
+    return;
+  }
+
+  let addedCount = 0;
+
+  lines.forEach(rawLine => {
+    let line = rawLine.trim();
+    // remove leading numbering like "1.", "1)", "1 "
+    line = line.replace(/^\d+[\.\)\s\-]+/, '').trim();
+    if (!line) return;
+
+    let gender = defaultGender;
+    if (/मुलगी|girl|स्त्री|female/i.test(line)) {
+      gender = 'मुलगी';
+      line = line.replace(/[,|\t\-/\\]?\s*(मुलगी|girl|स्त्री|female)/gi, '').trim();
+    } else if (/मुलगा|boy|पुरुष|male/i.test(line)) {
+      gender = 'मुलगा';
+      line = line.replace(/[,|\t\-/\\]?\s*(मुलगा|boy|पुरुष|male)/gi, '').trim();
+    }
+
+    line = line.replace(/[,]+$/, '').trim();
+    if (!line) return;
+
+    cls.students.push({
+      roll: cls.students.length + 1,
+      name: line,
+      gender: gender,
+      presentDays: cls.workingDays || 220,
+      sem1Marks: {},
+      sem2Marks: {}
+    });
+
+    addedCount++;
+  });
+
+  if (addedCount > 0) {
+    // Automatically rearrange all roll numbers in sequence 1, 2, 3, 4... N
+    autoResequenceClass(currentSelectedClass);
+
+    saveDataToStorage();
+    closeBulkAddModal();
+    renderCurrentTab();
+    showToast(`${addedCount} विद्यार्थी जोडले व सर्व अनुक्रमांक १ ते ${cls.students.length} क्रमाने लावले!`, 'success');
+  } else {
+    showToast('कोणतेही वैध विद्यार्थी नाव आढळले नाही!', 'warning');
+  }
+}
+
+function openEditStudentModal(classNum, roll) {
+  classNum = Number(classNum);
+  roll = Number(roll);
+  const cls = appData.classesData[classNum];
+  if (!cls) return;
+  const st = cls.students.find(s => s.roll === roll);
+  if (!st) return;
+
+  document.getElementById('edit-modal-class-title').textContent = cls.className;
+  document.getElementById('edit-original-roll').value = roll;
+  document.getElementById('edit-student-roll').value = roll;
+  document.getElementById('edit-student-name').value = st.name;
+  document.getElementById('edit-student-gender').value = st.gender || 'मुलगा';
+  document.getElementById('edit-student-pen').value = st.pen || '';
+  document.getElementById('edit-student-father').value = st.fatherName || '';
+  document.getElementById('edit-student-mother').value = st.motherName || '';
+  document.getElementById('edit-student-section').value = st.section || '';
+  document.getElementById('edit-student-category').value = st.socialCategory || '';
+  document.getElementById('edit-student-state-code').value = st.stateCode || '';
+  document.getElementById('edit-student-apaar').value = st.apaarId || '';
+  document.getElementById('edit-student-days').value = st.presentDays !== undefined ? st.presentDays : 0;
+
+  document.getElementById('edit-student-modal').classList.add('active');
+}
+
+function closeEditStudentModal() {
+  document.getElementById('edit-student-modal').classList.remove('active');
+}
+
+function submitEditStudent() {
+  const cls = appData.classesData[currentSelectedClass];
+  if (!cls) return;
+
+  const origRoll = Number(document.getElementById('edit-original-roll').value);
+  const newRoll = Number(document.getElementById('edit-student-roll').value);
+  const name = document.getElementById('edit-student-name').value.trim();
+  const gender = document.getElementById('edit-student-gender').value;
+  const pen = (document.getElementById('edit-student-pen').value || '').trim();
+  const fatherName = (document.getElementById('edit-student-father').value || '').trim();
+  const motherName = (document.getElementById('edit-student-mother').value || '').trim();
+  const section = (document.getElementById('edit-student-section').value || '').trim();
+  const socialCategory = (document.getElementById('edit-student-category').value || '').trim();
+  const stateCode = (document.getElementById('edit-student-state-code').value || '').trim();
+  const apaarId = (document.getElementById('edit-student-apaar').value || '').trim();
+  const days = Number(document.getElementById('edit-student-days').value) || 0;
+
+  if (!name) {
+    showToast('कृपया विद्यार्थ्याचे नाव लिहा!', 'warning');
+    return;
+  }
+
+  const stIdx = cls.students.findIndex(s => s.roll === origRoll);
+  if (stIdx === -1) {
+    showToast('विद्यार्थी सापडला नाही!', 'error');
+    return;
+  }
+
+  const st = cls.students[stIdx];
+  st.name = name;
+  st.gender = gender;
+  st.pen = pen;
+  st.fatherName = fatherName;
+  st.motherName = motherName;
+  st.section = section;
+  st.socialCategory = socialCategory;
+  st.stateCode = stateCode;
+  st.apaarId = apaarId;
+  st.presentDays = days;
+
+  // If user changed roll number, move student to new position in sequence
+  if (newRoll && newRoll !== origRoll) {
+    cls.students.splice(stIdx, 1);
+    const targetIdx = Math.max(0, Math.min(newRoll - 1, cls.students.length));
+    cls.students.splice(targetIdx, 0, st);
+  }
+
+  // Automatically rearrange all roll numbers in sequence 1, 2, 3, 4... N
+  autoResequenceClass(currentSelectedClass);
+
+  saveDataToStorage();
+  closeEditStudentModal();
+  renderCurrentTab();
+  showToast(`विद्यार्थी "${name}" माहिती अद्ययावत केली व अनुक्रमांक १ ते ${cls.students.length} क्रमाने लावले!`, 'success');
+}
+
+function moveStudentUp(classNum, roll) {
+  classNum = Number(classNum);
+  roll = Number(roll);
+  const cls = appData.classesData[classNum];
+  if (!cls || !cls.students) return;
+
+  const idx = cls.students.findIndex(s => s.roll === roll);
+  if (idx <= 0) return;
+
+  const temp = cls.students[idx - 1];
+  cls.students[idx - 1] = cls.students[idx];
+  cls.students[idx] = temp;
+
+  autoResequenceClass(classNum);
+  saveDataToStorage();
+  renderCurrentTab();
+  showToast(`विद्यार्थी वर हलवला व अनुक्रमांक १ ते ${cls.students.length} क्रमाने लावले!`, 'info');
+}
+
+function moveStudentDown(classNum, roll) {
+  classNum = Number(classNum);
+  roll = Number(roll);
+  const cls = appData.classesData[classNum];
+  if (!cls || !cls.students) return;
+
+  const idx = cls.students.findIndex(s => s.roll === roll);
+  if (idx === -1 || idx >= cls.students.length - 1) return;
+
+  const temp = cls.students[idx + 1];
+  cls.students[idx + 1] = cls.students[idx];
+  cls.students[idx] = temp;
+
+  autoResequenceClass(classNum);
+  saveDataToStorage();
+  renderCurrentTab();
+  showToast(`विद्यार्थी खाली हलवला व अनुक्रमांक १ ते ${cls.students.length} क्रमाने लावले!`, 'info');
+}
+
+function sortStudentsAlphabetically(classNum) {
+  classNum = Number(classNum);
+  const cls = appData.classesData[classNum];
+  if (!cls || !cls.students || cls.students.length === 0) {
+    showToast('विद्यार्थी यादी रिक्त आहे!', 'warning');
+    return;
+  }
+
+  if (!confirm(`तुम्हाला खात्री आहे का? ${cls.className} मधील सर्व विद्यार्थ्यांची नावे अकारविल्हे (A to Z / अ ते ज्ञ) लावून अनुक्रमांक १ ते ${cls.students.length} क्रमाने लावायचे आहेत का?`)) {
+    return;
+  }
+
+  cls.students.sort((a, b) => a.name.localeCompare(b.name, 'mr'));
+  autoResequenceClass(classNum);
+
+  saveDataToStorage();
+  renderCurrentTab();
+  showToast(`विद्यार्थी अकारविल्हे लावून अनुक्रमांक १ ते ${cls.students.length} क्रमाने लावले!`, 'success');
+}
+
+function resequenceRollNumbers(classNum) {
+  classNum = Number(classNum);
+  const cls = appData.classesData[classNum];
+  if (!cls || !cls.students || cls.students.length === 0) {
+    showToast('या वर्गात विद्यार्थी नाहीत!', 'warning');
+    return;
+  }
+
+  cls.students.sort((a, b) => a.roll - b.roll);
+  autoResequenceClass(classNum);
+
+  saveDataToStorage();
+  renderCurrentTab();
+  showToast(`अनुक्रमांक १ ते ${cls.students.length} यशस्वीरीत्या पुनर्गठित केले!`, 'success');
+}
+
+function exportStudentsRosterExcel(classNum) {
+  if (typeof XLSX === 'undefined') {
+    showToast('Excel लायब्ररी लोड झालेली नाही!', 'error');
+    return;
+  }
+
+  classNum = Number(classNum);
+  const cls = appData.classesData[classNum];
+  if (!cls) return;
+
+  const teacherName = cls.teacher || appData.schoolInfo.teachers[classNum] || '';
+  const rows = [
+    [appData.schoolInfo.schoolName],
+    [`विद्यार्थी यादी व हजेरी नोंद - ${cls.className}`, `सत्र: ${appData.schoolInfo.session}`, `वर्गशिक्षक: ${teacherName}`],
+    [`युडायझ: ${appData.schoolInfo.udise}`, `एकूण विद्यार्थी: ${cls.students.length}`, `कामाचे दिवस: ${cls.workingDays}`],
+    [],
+    ['हजेरी क्र.', 'PEN ID', 'तुकडी', 'विद्यार्थ्यांचे पूर्ण नाव', 'लिंग', 'वडिलांचे नाव', 'आईचे नाव', 'सामाजिक प्रवर्ग', 'स्टेट / सरल कोड', 'APAAR ID', 'हजर दिवस', 'एकूण कामाचे दिवस', 'हजेरी टक्केवारी (%)', 'सत्र १ गुण स्थिती', 'सत्र २ गुण स्थिती', 'शेरा']
+  ];
+
+  cls.students.forEach(st => {
+    let s1Count = 0;
+    let s2Count = 0;
+    cls.subjects.forEach(subj => {
+      if (st.sem1Marks && st.sem1Marks[subj] !== null && st.sem1Marks[subj] !== undefined && st.sem1Marks[subj] !== '') s1Count++;
+      if (st.sem2Marks && st.sem2Marks[subj] !== null && st.sem2Marks[subj] !== undefined && st.sem2Marks[subj] !== '') s2Count++;
+    });
+
+    const attPct = cls.workingDays > 0 ? Math.round(((st.presentDays || 0) / cls.workingDays) * 100) : 0;
+    const s1Status = s1Count === cls.subjects.length ? 'पूर्ण' : `${s1Count}/${cls.subjects.length}`;
+    const s2Status = s2Count === cls.subjects.length ? 'पूर्ण' : `${s2Count}/${cls.subjects.length}`;
+
+    rows.push([
+      st.roll,
+      st.pen || '',
+      st.section || '',
+      st.name,
+      st.gender,
+      st.fatherName || '',
+      st.motherName || '',
+      st.socialCategory || '',
+      st.stateCode || '',
+      st.apaarId || '',
+      st.presentDays || 0,
+      cls.workingDays || 220,
+      `${attPct}%`,
+      s1Status,
+      s2Status,
+      ''
+    ]);
+  });
+
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  XLSX.utils.book_append_sheet(wb, ws, `यादी_${cls.className}`);
+  const fileName = `विद्यार्थी_यादी_इयत्ता_${classNum}_${appData.schoolInfo.session}.xlsx`;
+  XLSX.writeFile(wb, fileName);
+  showToast(`विद्यार्थी यादी Excel फाईल डाउनलोड झाली!`, 'success');
+}
+
+/* ==========================================================================
+   EXCEL EXPORT & BACKUP ENGINE
+   ========================================================================== */
+
+function exportFullExcel() {
+  if (typeof XLSX === 'undefined') {
+    showToast('Excel लायब्ररी लोड झालेली नाही!', 'error');
+    return;
+  }
+
+  try {
+    const wb = XLSX.utils.book_new();
+
+    const activeClasses = getActiveClasses();
+
+    // 1. Ghoshwara Sheet
+    const ghoshRows = [
+      ['पंचायत समिती', appData.schoolInfo.officeName],
+      ['शाळेचे नाव', appData.schoolInfo.schoolName],
+      ['युडायझ क्रमांक', appData.schoolInfo.udise, 'शैक्षणिक सत्र', appData.schoolInfo.session],
+      ['शाळेतील वर्ग', getActiveClassesText()],
+      [],
+      ['अ.क्र.', 'इयत्ता', 'वर्गशिक्षकाचे नाव', 'एकूण पट - मुले', 'एकूण पट - मुली', 'एकूण पट', 'परिक्षेस हजर - मुले', 'परिक्षेस हजर - मुली', 'परिक्षेस हजर - एकूण', 'परिक्षेस गैरहजर - मुले', 'परिक्षेस गैरहजर - मुली', 'परिक्षेस गैरहजर - एकूण', 'शेरा']
+    ];
+
+    activeClasses.forEach((c, idx) => {
+      const cls = appData.classesData[c];
+      const summary = calculateClassSummary(c);
+      const teacher = cls.teacher || appData.schoolInfo.teachers[c] || '';
+      ghoshRows.push([
+        idx + 1,
+        cls.className,
+        teacher,
+        summary.boys,
+        summary.girls,
+        summary.totalEnrolled,
+        summary.appearedBoys,
+        summary.appearedGirls,
+        summary.appearedTotal,
+        summary.absentBoys,
+        summary.absentGirls,
+        summary.absentTotal,
+        'सर्व उत्तीर्ण'
+      ]);
+    });
+
+    const wsGhosh = XLSX.utils.aoa_to_sheet(ghoshRows);
+    XLSX.utils.book_append_sheet(wb, wsGhosh, 'शाळा गोषवारा');
+
+    // 2. Class Marksheet Sheets
+    activeClasses.forEach(c => {
+      const cls = appData.classesData[c];
+      const sheetName = `इयत्ता ${c}`;
+      const headerRow1 = ['अ.क्र.', 'PEN ID', 'विद्यार्थ्यांचे नाव', 'लिंग', 'हजर दिवस'];
+      const headerRow2 = ['', '', '', '', ''];
+
+      cls.subjects.forEach(subj => {
+        headerRow1.push(`प्रथम सत्र - ${subj}`, '');
+        headerRow2.push('गुण', 'श्रेणी');
+      });
+
+      cls.subjects.forEach(subj => {
+        headerRow1.push(`द्वितीय सत्र - ${subj}`, '');
+        headerRow2.push('गुण', 'श्रेणी');
+      });
+
+      headerRow1.push('प्रथम सत्र एकूण', 'द्वितीय सत्र एकूण', 'वार्षिक सरासरी', 'टक्केवारी (%)', 'एकूण श्रेणी', 'निकाल स्थिती');
+      headerRow2.push('', '', '', '', '', '');
+
+      const classRows = [
+        [appData.schoolInfo.schoolName],
+        [`वार्षिक निकालपत्रक - ${cls.className}`, `सत्र: ${appData.schoolInfo.session}`, `वर्गशिक्षक: ${cls.teacher}`],
+        [],
+        headerRow1,
+        headerRow2
+      ];
+
+      cls.students.forEach(st => {
+        const res = calculateStudentResults(st, cls.subjects);
+        const row = [st.roll, st.pen || '', st.name, st.gender, st.presentDays || 0];
+
+        cls.subjects.forEach(subj => {
+          row.push(st.sem1Marks ? st.sem1Marks[subj] : '', res.s1Grades[subj] || '');
+        });
+
+        cls.subjects.forEach(subj => {
+          row.push(st.sem2Marks ? st.sem2Marks[subj] : '', res.s2Grades[subj] || '');
+        });
+
+        row.push(res.s1Total, res.s2Total, res.annualAvg, res.percentage, res.overallGrade, res.resultStatus);
+        classRows.push(row);
+      });
+
+      const wsClass = XLSX.utils.aoa_to_sheet(classRows);
+      XLSX.utils.book_append_sheet(wb, wsClass, sheetName);
+    });
+
+    const fileName = `शाळा_निकाल_${appData.schoolInfo.taluka}_${appData.schoolInfo.session}.xlsx`;
+    XLSX.writeFile(wb, fileName);
+    showToast(`Excel फाईल "${fileName}" डाउनलोड झाली!`, 'success');
+  } catch (e) {
+    console.error('Excel Export Error:', e);
+    showToast('एक्सेल फाईल तयार करताना त्रुटी आली!', 'error');
+  }
+}
+
+function exportRegisterExcel(classNum) {
+  exportFullExcel();
+}
+
+function downloadJsonBackup() {
+  const jsonStr = JSON.stringify(appData, null, 2);
+  const blob = new Blob([jsonStr], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `शाळा_निकाल_बॅकअप_${appData.schoolInfo.session}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('JSON बॅकअप फाईल डाउनलोड झाली!', 'success');
+}
+
+function triggerImportBackup() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json';
+  input.onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const parsed = JSON.parse(event.target.result);
+        if (parsed.schoolInfo && parsed.classesData) {
+          appData = parsed;
+          saveDataToStorage();
+          updateHeaderSchoolInfo();
+          renderCurrentTab();
+          showToast('बॅकअप यशस्वीरीत्या रिस्टोअर झाला!', 'success');
+        } else {
+          showToast('अवैध बॅकअप फाईल स्वरूप!', 'error');
+        }
+      } catch (err) {
+        showToast('फाईल वाचताना त्रुटी आली!', 'error');
+      }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+function resetToOriginalData() {
+  if (confirm('तुम्हाला खात्री आहे का? मूळ मोहपाडा शाळेचा २०२४-२५ चा डेटा पूर्ववत करायचा आहे का? चालू बदल निघून जातील.')) {
+    localStorage.removeItem(STORAGE_KEY);
+    loadDataFromStorage();
+    updateHeaderSchoolInfo();
+    renderCurrentTab();
+    showToast('मूळ डेटा पूर्ववत करण्यात आला!', 'success');
+  }
+}
+
+/* ==========================================================================
+   PRINT ENGINE (A4 Landscape & Portrait Precision Management)
+   ========================================================================== */
+
+function applyPrintOrientation(preferredMode = null) {
+  let mode = preferredMode;
+  if (!mode) {
+    if (['annual-register', 'marksheet', 'class-ghoshwara', 'school-ghoshwara'].includes(currentTab)) {
+      mode = 'landscape';
+    } else {
+      mode = 'portrait';
+    }
+  }
+
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.setAttribute('data-print-mode', mode);
+
+    let styleEl = document.getElementById('dynamic-print-page-style');
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = 'dynamic-print-page-style';
+      if (document.head) document.head.appendChild(styleEl);
+    }
+
+    if (styleEl) {
+      if (mode === 'landscape') {
+        styleEl.innerHTML = `
+          @page {
+            size: A4 landscape !important;
+            margin: 5mm 6mm !important;
+          }
+        `;
+      } else {
+        styleEl.innerHTML = `
+          @page {
+            size: A4 portrait !important;
+            margin: 6mm 8mm !important;
+          }
+        `;
+      }
+    }
+  }
+}
+
+function printDocument(orientation = null) {
+  applyPrintOrientation(orientation);
+  setTimeout(() => {
+    window.print();
+  }, 60);
+}
+
+// Hook browser native print trigger (Ctrl + P or Browser Menu -> Print)
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('beforeprint', () => {
+    applyPrintOrientation();
+  });
+}
+
+/* ==========================================================================
+   UTILITY HELPERS
+   ========================================================================== */
+
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+function showToast(message, type = 'info') {
+  let container = document.getElementById('toast-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'toast-container';
+    container.className = 'toast-container';
+    document.body.appendChild(container);
+  }
+
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `<span>${type === 'success' ? '✅' : type === 'error' ? '❌' : '⚠️'}</span><span>${message}</span>`;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateY(10px)';
+    setTimeout(() => toast.remove(), 300);
+  }, 3500);
+}
+
+// Window load trigger
+window.addEventListener('DOMContentLoaded', () => {
+  initApp();
+});

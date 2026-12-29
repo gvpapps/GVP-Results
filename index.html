@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>शाळा निकाल सॉफ्टवेअर (इयत्ता १ ली ते ८ वी) - निर्माता गणेश पष्टे</title>
+  
+  <!-- Google Fonts for Devanagari -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="styles.css">
+  <style id="dynamic-print-page-style"></style>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎓</text></svg>">
+</head>
+<body>
+
+  <!-- Multi-School Secure Login / Register Overlay -->
+  <div id="auth-overlay" class="auth-overlay no-print">
+    <div class="auth-card">
+      <div class="auth-card-header">
+        <div class="auth-emblem">🏫</div>
+        <h2>शाळा निकाल सॉफ्टवेअर</h2>
+        <p>इयत्ता १ ली ते ८ वी | मल्टी-स्कूल सुरक्षित क्लाउड प्रणाली</p>
+        <div class="creator-badge auth-creator-badge">
+          ⭐ निर्माता: श्री. गणेश विलास पष्टे
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" id="auth-tab-login" class="auth-tab active" onclick="switchAuthTab('login')">
+          🔑 लॉगिन (Login)
+        </button>
+        <button type="button" id="auth-tab-register" class="auth-tab" onclick="switchAuthTab('register')">
+          🆕 नवीन शाळा नोंदणी
+        </button>
+      </div>
+
+      <div id="auth-error-box" class="auth-error-box" style="display:none;"></div>
+
+      <!-- Login Form -->
+      <form id="auth-login-form" onsubmit="handleAuthLogin(event)">
+        <div class="form-group">
+          <label for="login-udise">शाळेचा UDISE कोड (११ अंकी):</label>
+          <input type="text" id="login-udise" class="form-control" maxlength="11" inputmode="numeric" pattern="[0-9]{11}" placeholder="उदा. 27240219201" required autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label for="login-password">पासवर्ड (Password):</label>
+          <div class="password-input-wrap">
+            <input type="password" id="login-password" class="form-control" placeholder="तुमचा पासवर्ड टाका" required autocomplete="current-password">
+            <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('login-password', this)" title="पासवर्ड पहा/लपवा">👁️</button>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+          <label class="udise-inline-check" style="font-size:0.84rem;">
+            <input type="checkbox" id="login-remember" checked>
+            लॉगिन लक्षात ठेवा (Remember me)
+          </label>
+        </div>
+        <button type="submit" id="auth-login-btn" class="btn btn-primary" style="width:100%; padding:0.7rem; font-size:0.98rem;">
+          🔓 शाळेत लॉगिन करा
+        </button>
+      </form>
+
+      <!-- Register New School Form -->
+      <form id="auth-register-form" style="display:none;" onsubmit="handleAuthRegister(event)">
+        <div class="form-group">
+          <label for="reg-udise">शाळेचा UDISE कोड (११ अंकी):</label>
+          <input type="text" id="reg-udise" class="form-control" maxlength="11" inputmode="numeric" pattern="[0-9]{11}" placeholder="उदा. 27240219201" required>
+        </div>
+        <div class="form-group">
+          <label for="reg-school-name">शाळेचे पूर्ण नाव:</label>
+          <input type="text" id="reg-school-name" class="form-control" placeholder="उदा. जि. प. शाळा मोहपाडा" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="reg-taluka">तालुका:</label>
+            <input type="text" id="reg-taluka" class="form-control" placeholder="उदा. कर्जत">
+          </div>
+          <div class="form-group">
+            <label for="reg-district">जिल्हा:</label>
+            <input type="text" id="reg-district" class="form-control" placeholder="उदा. रायगड">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="reg-password">नवीन पासवर्ड (किमान ६ अक्षरे):</label>
+            <div class="password-input-wrap">
+              <input type="password" id="reg-password" class="form-control" minlength="6" placeholder="किमान ६ अक्षरे" required autocomplete="new-password">
+              <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('reg-password', this)" title="पासवर्ड पहा/लपवा">👁️</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="reg-password-confirm">पासवर्ड पुन्हा टाका:</label>
+            <input type="password" id="reg-password-confirm" class="form-control" minlength="6" placeholder="पासवर्ड पुष्टी" required autocomplete="new-password">
+          </div>
+        </div>
+        <button type="submit" id="auth-register-btn" class="btn btn-success" style="width:100%; padding:0.7rem; font-size:0.98rem;">
+          ✅ नवीन शाळा नोंदणी करून सुरू करा
+        </button>
+      </form>
+
+      <div class="auth-footer-note">
+        🔒 प्रत्येक शाळेचा डेटा तिच्या UDISE कोडनुसार सुरक्षित व वेगळा ठेवला जातो.
+        <br>निर्माता: <strong>श्री. गणेश विलास पष्टे (Ganesh Pashte)</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- Remote Real-Time Update Banner (shown when typing during incoming update) -->
+  <div id="remote-update-banner" class="remote-update-banner no-print" style="display:none;">
+    <span>☁️ दुसऱ्या डिव्हाइसवरून नवीन निकाल डेटा आला आहे!</span>
+    <div style="display:flex; gap:0.4rem;">
+      <button class="btn btn-warning btn-sm" onclick="applyPendingRemoteUpdate()">🔄 आता अपडेट करा</button>
+      <button class="btn btn-secondary btn-sm" onclick="dismissRemoteUpdateBanner()">✕</button>
+    </div>
+  </div>
+
+  <!-- Top Application Header -->
+  <header class="app-header">
+    <div class="header-top">
+      <div class="header-school-info">
+        <div class="school-emblem">🏫</div>
+        <div class="school-titles">
+          <h1 id="header-school-name">रायगड जिल्हा परिषद शाळा - मोहपाडा</h1>
+          <div class="school-meta">
+            <span>तालुका: <strong id="header-taluka">कर्जत</strong></span>
+            <span>जिल्हा: <strong id="header-district">रायगड</strong></span>
+            <span>युडायझ कोड: <strong id="header-udise">27240219201</strong></span>
+            <span>शैक्षणिक वर्ष: <strong id="header-session">2024-25</strong></span>
+            <span>शाळेतील वर्ग: <strong id="header-classes-text">इयत्ता १ ली ते ८ वी</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Creator Badge -->
+      <div class="header-actions">
+        <div class="creator-badge" title="सॉफ्टवेअर निर्मिती: श्री. गणेश विलास पष्टे">
+          ⭐ निर्माता: <span id="header-creator-name">श्री. गणेश विलास पष्टे</span>
+        </div>
+        <button id="sync-status-btn" class="sync-status-pill offline no-print" onclick="triggerManualSync()" title="क्लाउड सिंक स्थिती — आता सिंक करण्यासाठी क्लिक करा">
+          ⚪ ऑफलाइन
+        </button>
+        <button class="btn btn-warning btn-sm" onclick="exportFullExcel()" title="Excel फाइल डाउनलोड करा">
+          📥 Excel बॅकअप
+        </button>
+        <button class="btn btn-secondary btn-sm" onclick="downloadJsonBackup()" title="JSON बॅकअप घ्या">
+          💾 डेटा सेव्ह
+        </button>
+        <button class="btn btn-secondary btn-sm" onclick="triggerImportBackup()" title="बॅकअप फाईल लोड करा">
+          📂 बॅकअप लोड
+        </button>
+        <button id="logout-btn" class="btn btn-danger btn-sm no-print" onclick="handleLogoutClick()" title="लॉगआउट करा">
+          🚪 लॉगआउट
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navigation Menu Bar -->
+  <nav class="main-nav">
+    <button class="nav-tab active" data-tab="dashboard">
+      🏠 डॅशबोर्ड (मुख्य पृष्ठ)
+    </button>
+    <button class="nav-tab" data-tab="students">
+      👥 विद्यार्थी यादी व नोंदणी
+    </button>
+    <button class="nav-tab" data-tab="udise-import">
+      📥 Import from UDISE
+    </button>
+    <button class="nav-tab" data-tab="marksheet">
+      ✍️ गुण नोंदणी (निकालपत्रक)
+    </button>
+    <button class="nav-tab" data-tab="annual-register">
+      📋 वार्षिक निकालपत्रक नमुना २
+    </button>
+    <button class="nav-tab" data-tab="class-ghoshwara">
+      📊 विषयनिहाय श्रेणी गोषवारा (G1-G8)
+    </button>
+    <button class="nav-tab" data-tab="school-ghoshwara">
+      🏛️ शाळा इयत्तानिहाय गोषवारा
+    </button>
+    <button class="nav-tab" data-tab="report-card">
+      🎖️ विद्यार्थी प्रगती पुस्तक (Report Card)
+    </button>
+    <button class="nav-tab" data-tab="settings">
+      ⚙️ शाळा व शिक्षक माहिती
+    </button>
+    <button class="nav-tab" data-tab="info">
+      ℹ️ माहिती व वापर सूचना
+    </button>
+  </nav>
+
+  <!-- Main View Container -->
+  <main class="main-content">
+    <div id="tab-container">
+      <!-- Dynamic Views rendered via app.js -->
+    </div>
+  </main>
+
+  <!-- Add Student Modal Dialog -->
+  <div id="add-student-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>➕ नवीन विद्यार्थी नोंदणी - <span id="modal-student-class">इयत्ता</span></h3>
+        <button class="btn btn-sm btn-secondary" onclick="closeAddStudentModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label>अनुक्रमांक / हजेरी क्र. (Roll No):</label>
+            <input type="number" id="modal-student-roll" class="form-control" min="1" title="अनुक्रमांक आपोआप १..N क्रमाने लावला जातो">
+            <small style="color:var(--text-muted); font-size:0.75rem; display:block; margin-top:0.2rem;">* आपोआप पुढील अनुक्रमांक येतो</small>
+          </div>
+          <div class="form-group">
+            <label>लिंग (Gender):</label>
+            <select id="modal-student-gender" class="form-control">
+              <option value="मुलगा">मुलगा</option>
+              <option value="मुलगी">मुलगी</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>विद्यार्थ्याचे पूर्ण नाव (Student Full Name):</label>
+          <input type="text" id="modal-student-name" class="form-control" placeholder="उदा. दक्ष गुरुनाथ चिमटे">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>PEN ID (Student PEN):</label>
+            <input type="text" id="modal-student-pen" class="form-control" maxlength="20" placeholder="उदा. 23796434781">
+          </div>
+          <div class="form-group">
+            <label>हजर दिवस (Present Days):</label>
+            <input type="number" id="modal-student-days" class="form-control" value="0" min="0" max="300">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>वडिलांचे नाव (Father Name):</label>
+            <input type="text" id="modal-student-father" class="form-control" placeholder="ऐच्छिक">
+          </div>
+          <div class="form-group">
+            <label>आईचे नाव (Mother Name):</label>
+            <input type="text" id="modal-student-mother" class="form-control" placeholder="ऐच्छिक">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>तुकडी (Section):</label>
+            <input type="text" id="modal-student-section" class="form-control" value="A" maxlength="5" placeholder="उदा. A">
+          </div>
+          <div class="form-group">
+            <label>सामाजिक प्रवर्ग (Social Category):</label>
+            <input type="text" id="modal-student-category" class="form-control" placeholder="उदा. 3-ST">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeAddStudentModal()">रद्द करा</button>
+        <button class="btn btn-primary" onclick="submitNewStudent()">विद्यार्थी जोडा</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bulk Add Students Modal Dialog -->
+  <div id="bulk-add-student-modal" class="modal-backdrop">
+    <div class="modal" style="max-width: 650px;">
+      <div class="modal-header">
+        <h3>📋 एकाच वेळी अनेक विद्यार्थी नोंदणी - <span id="bulk-modal-class-title">इयत्ता</span></h3>
+        <button class="btn btn-sm btn-secondary" onclick="closeBulkAddModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 0.75rem;">
+          प्रत्येक ओळीवर एका विद्यार्थ्याचे नाव लिहा किंवा एक्सेल/वर्ड मधून नावे कॉपी करून खाली पेस्ट करा:
+        </p>
+        <div class="form-row" style="margin-bottom: 0.75rem;">
+          <div class="form-group">
+            <label>सुरुवातीचा हजेरी क्रमांक:</label>
+            <input type="number" id="bulk-start-roll" class="form-control" value="1" min="1">
+          </div>
+          <div class="form-group">
+            <label>सर्वसाधारण लिंग (Default Gender):</label>
+            <select id="bulk-default-gender" class="form-control">
+              <option value="मुलगा">मुलगा</option>
+              <option value="मुलगी">मुलगी</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>विद्यार्थ्यांची नावे (प्रति ओळ १ नाव):</label>
+          <textarea id="bulk-names-textarea" class="form-control" rows="8" placeholder="उदा.
+आरव सचिन पाटील
+अनुष्का राहुल देशमुख, मुलगी
+वेदांत संतोष पवार
+रिया गणेश सावंत, मुलगी"></textarea>
+          <small style="color: var(--text-muted); display: block; margin-top: 0.3rem;">
+            * टीप: नावापुढे स्वल्पविराम देऊन <code>मुलगी</code> किंवा <code>मुलगा</code> लिहिल्यास लिंग आपोआप निवडले जाईल.
+          </small>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeBulkAddModal()">रद्द करा</button>
+        <button class="btn btn-success" onclick="submitBulkStudents()">सर्व विद्यार्थी जोडा</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Student Modal Dialog -->
+  <div id="edit-student-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>✏️ विद्यार्थी माहिती संपादन - <span id="edit-modal-class-title">इयत्ता</span></h3>
+        <button class="btn btn-sm btn-secondary" onclick="closeEditStudentModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="edit-original-roll">
+        <div class="form-row">
+          <div class="form-group">
+            <label>अनुक्रमांक / हजेरी क्र. (Roll No):</label>
+            <input type="number" id="edit-student-roll" class="form-control" min="1">
+            <small style="color:var(--text-muted); font-size:0.75rem; display:block; margin-top:0.2rem;">* अनुक्रमांक बदलल्यास यादी १, २, ३.. क्रमाने आपोआप जुळवली जाते</small>
+          </div>
+          <div class="form-group">
+            <label>लिंग (Gender):</label>
+            <select id="edit-student-gender" class="form-control">
+              <option value="मुलगा">मुलगा</option>
+              <option value="मुलगी">मुलगी</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>विद्यार्थ्याचे पूर्ण नाव (Student Full Name):</label>
+          <input type="text" id="edit-student-name" class="form-control">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>PEN ID (Student PEN):</label>
+            <input type="text" id="edit-student-pen" class="form-control" maxlength="20" placeholder="उदा. 23796434781">
+          </div>
+          <div class="form-group">
+            <label>हजर दिवस (Present Days):</label>
+            <input type="number" id="edit-student-days" class="form-control" min="0" max="300">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>वडिलांचे नाव (Father Name):</label>
+            <input type="text" id="edit-student-father" class="form-control" placeholder="ऐच्छिक">
+          </div>
+          <div class="form-group">
+            <label>आईचे नाव (Mother Name):</label>
+            <input type="text" id="edit-student-mother" class="form-control" placeholder="ऐच्छिक">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>तुकडी (Section):</label>
+            <input type="text" id="edit-student-section" class="form-control" maxlength="5" placeholder="उदा. A">
+          </div>
+          <div class="form-group">
+            <label>सामाजिक प्रवर्ग (Social Category):</label>
+            <input type="text" id="edit-student-category" class="form-control" placeholder="उदा. 3-ST">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>स्टेट / सरल कोड (State Code):</label>
+            <input type="text" id="edit-student-state-code" class="form-control" placeholder="ऐच्छिक">
+          </div>
+          <div class="form-group">
+            <label>APAAR ID:</label>
+            <input type="text" id="edit-student-apaar" class="form-control" placeholder="ऐच्छिक">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeEditStudentModal()">रद्द करा</button>
+        <button class="btn btn-primary" onclick="submitEditStudent()">बदल सेव्ह करा</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Application Footer -->
+  <footer class="app-footer">
+    <div>
+      सातत्यपूर्ण सर्वंकष मूल्यमापन (CCE) निकाल प्रणाली | इयत्ता १ ली ते ८ वी
+    </div>
+    <div style="margin-top: 0.35rem; font-size: 0.95rem;">
+      सॉफ्टवेअर संकल्पना व निर्मिती: <strong>श्री. गणेश विलास पष्टे (Ganesh Pashte)</strong>
+    </div>
+    <div style="font-size: 0.8rem; color: #94a3b8; margin-top: 0.2rem;">
+      रायगड जिल्हा परिषद शाळा मोहपाडा, ता. कर्जत, जि. रायगड
+    </div>
+  </footer>
+
+  <!-- SheetJS Library for offline Excel handling -->
+  <script src="lib/xlsx.full.min.js"></script>
+  <!-- Firebase Auth & Real-Time Sync Engine -->
+  <script src="firebase-sync.js"></script>
+  <!-- Application Logic -->
+  <script src="app.js"></script>
+</body>
+</html>
