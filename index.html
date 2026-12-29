@@ -393,6 +393,69 @@
   <!-- Toast Notification Container -->
   <div id="toast-container" class="toast-container"></div>
 
+  <!-- Mobile Bottom Navigation Bar (Visible ONLY on <=768px screens, hidden on PC & Print) -->
+  <nav id="mobile-bottom-nav" class="mobile-bottom-nav no-print" aria-label="मोबाईल नेव्हिगेशन">
+    <button type="button" class="mob-nav-btn active" data-mtab="dashboard" onclick="switchTab('dashboard')">
+      <span class="mob-nav-icon">🏠</span>
+      <span class="mob-nav-label">डॅशबोर्ड</span>
+    </button>
+    <button type="button" class="mob-nav-btn" data-mtab="students" onclick="switchTab('students')">
+      <span class="mob-nav-icon">👥</span>
+      <span class="mob-nav-label">विद्यार्थी</span>
+    </button>
+    <button type="button" class="mob-nav-btn" data-mtab="marksheet" onclick="switchTab('marksheet')">
+      <span class="mob-nav-icon">✍️</span>
+      <span class="mob-nav-label">गुण भरा</span>
+    </button>
+    <button type="button" class="mob-nav-btn" data-mtab="annual-register" onclick="switchTab('annual-register')">
+      <span class="mob-nav-icon">📋</span>
+      <span class="mob-nav-label">निकाल</span>
+    </button>
+    <button type="button" class="mob-nav-btn" data-mtab="more" onclick="openMobileMoreSheet()">
+      <span class="mob-nav-icon">☰</span>
+      <span class="mob-nav-label">अधिक</span>
+    </button>
+  </nav>
+
+  <!-- Mobile "More" Bottom Sheet Drawer (Visible ONLY on <=768px screens) -->
+  <div id="mobile-more-backdrop" class="mobile-more-backdrop no-print" onclick="closeMobileMoreSheet()"></div>
+  <div id="mobile-more-sheet" class="mobile-more-sheet no-print" role="dialog" aria-label="अधिक पर्याय">
+    <div class="mob-sheet-handle"></div>
+    <div class="mob-sheet-header">
+      <strong>अधिक मेनू (More Options)</strong>
+      <button type="button" class="btn btn-sm btn-secondary" onclick="closeMobileMoreSheet()">✕</button>
+    </div>
+    <div class="mob-sheet-list">
+      <button type="button" class="mob-sheet-item" onclick="mobileNavigateFromSheet('udise-import')">
+        <span>📥</span> <span>Import from UDISE (Excel/CSV)</span>
+      </button>
+      <button type="button" class="mob-sheet-item" onclick="mobileNavigateFromSheet('class-ghoshwara')">
+        <span>📊</span> <span>विषयनिहाय श्रेणी गोषवारा (G1–G8)</span>
+      </button>
+      <button type="button" class="mob-sheet-item" onclick="mobileNavigateFromSheet('school-ghoshwara')">
+        <span>🏛️</span> <span>शाळा इयत्तानिहाय गोषवारा</span>
+      </button>
+      <button type="button" class="mob-sheet-item" onclick="mobileNavigateFromSheet('report-card')">
+        <span>🎖️</span> <span>विद्यार्थी प्रगती पुस्तक (Report Card)</span>
+      </button>
+      <button type="button" class="mob-sheet-item" onclick="mobileNavigateFromSheet('settings')">
+        <span>⚙️</span> <span>शाळा व शिक्षक माहिती / पासवर्ड</span>
+      </button>
+      <button type="button" class="mob-sheet-item" onclick="mobileNavigateFromSheet('info')">
+        <span>ℹ️</span> <span>माहिती व वापर सूचना</span>
+      </button>
+      <button type="button" class="mob-sheet-item" onclick="closeMobileMoreSheet(); exportFullExcel();">
+        <span>📥</span> <span>Excel बॅकअप डाउनलोड</span>
+      </button>
+      <button type="button" class="mob-sheet-item" onclick="closeMobileMoreSheet(); downloadJsonBackup();">
+        <span>💾</span> <span>JSON डेटा सेव्ह</span>
+      </button>
+      <button type="button" class="mob-sheet-item mob-sheet-danger" onclick="closeMobileMoreSheet(); handleLogoutClick();">
+        <span>🚪</span> <span>लॉगआउट (Logout)</span>
+      </button>
+    </div>
+  </div>
+
   <!-- Application Footer -->
   <footer class="app-footer">
     <div>

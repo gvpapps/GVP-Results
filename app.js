@@ -197,6 +197,10 @@ let currentTab = 'dashboard';
 let currentSelectedClass = 4; // default view class 4 which has rich data
 let currentSelectedStudentRoll = null;
 
+// Mobile-only Card View State (zero effect on PC/Desktop layout)
+let mobileMarkStudentIdx = 0;
+let mobileMarkSem = 1;
+
 // UDISE Import State
 let udiseImportState = {
   workbook: null,
@@ -915,6 +919,438 @@ function renderCurrentTab() {
 
   // Ensure print styles & orientation match the active view
   applyPrintOrientation();
+  // Sync mobile bottom navigation active highlight
+  syncMobileBottomNav();
+}
+
+/* ==========================================================================
+   MOBILE APP-LIKE CARD VIEW HELPERS (Strictly hidden on PC & Print via CSS)
+   ========================================================================== */
+
+function syncMobileBottomNav() {
+  if (typeof document === 'undefined') return;
+  const primaryTabs = ['dashboard', 'students', 'marksheet', 'annual-register'];
+  const activeKey = primaryTabs.includes(currentTab) ? currentTab : 'more';
+  document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-mtab') === activeKey);
+  });
+}
+
+function openMobileMoreSheet() {
+  const bd = document.getElementById('mobile-more-backdrop');
+  const sh = document.getElementById('mobile-more-sheet');
+  if (bd) bd.classList.add('active');
+  if (sh) sh.classList.add('active');
+}
+
+function closeMobileMoreSheet() {
+  const bd = document.getElementById('mobile-more-backdrop');
+  const sh = document.getElementById('mobile-more-sheet');
+  if (bd) bd.classList.remove('active');
+  if (sh) sh.classList.remove('active');
+}
+
+function mobileNavigateFromSheet(tabName) {
+  closeMobileMoreSheet();
+  switchTab(tabName);
+}
+
+function buildMobileStudentsCardsHtml(cls) {
+  const students = cls.students || [];
+  let out = `<div class="mobile-cards-list no-print" id="mobile-roster-cards">`;
+  if (students.length === 0) {
+    out += `
+      <div class="mob-card" style="text-align:center; padding:1.5rem 1rem;">
+        <div style="color:var(--text-muted); margin-bottom:0.75rem;">या वर्गात सध्या एकही विद्यार्थी नोंदवलेला नाही.</div>
+        <div style="display:flex; flex-direction:column; gap:0.5rem;">
+          <button class="btn btn-primary" onclick="openAddStudentModal()">➕ नवीन विद्यार्थी जोडा</button>
+          <button class="btn btn-warning" onclick="switchTab('udise-import')">📥 UDISE Excel मधून इम्पोर्ट करा</button>
+          <button class="btn btn-success" onclick="openBulkAddModal()">📋 अनेक विद्यार्थी जोडा</button>
+        </div>
+      </div>
+    `;
+  } else {
+    students.forEach((st, idx) => {
+      const attPct = cls.workingDays > 0 ? Math.round(((st.presentDays || 0) / cls.workingDays) * 100) : 0;
+      let s1Count = 0;
+      let s2Count = 0;
+      cls.subjects.forEach(subj => {
+        if (st.sem1Marks && st.sem1Marks[subj] !== null && st.sem1Marks[subj] !== undefined && st.sem1Marks[subj] !== '') s1Count++;
+        if (st.sem2Marks && st.sem2Marks[subj] !== null && st.sem2Marks[subj] !== undefined && st.sem2Marks[subj] !== '') s2Count++;
+      });
+      const totalExpected = cls.subjects.length * 2;
+      const totalEntered = s1Count + s2Count;
+      const statusText = totalEntered === totalExpected
+        ? '✅ गुण पूर्ण'
+        : (totalEntered > 0 ? `⚠️ ${totalEntered}/${totalExpected} गुण` : '⚪ गुण बाकी');
+      const statusCls = totalEntered === totalExpected
+        ? 'mob-chip-green'
+        : (totalEntered > 0 ? 'mob-chip-amber' : 'mob-chip-muted');
+
+      const searchAttr = escapeHtml(`${st.roll} ${st.name} ${st.pen || ''}`.toLowerCase());
+      out += `
+        <div class="mob-card mob-student-card" data-mob-search="${searchAttr}">
+          <div class="mob-card-top">
+            <div class="mob-card-identity">
+              <div class="mob-roll-circle">${st.roll}</div>
+              <div style="min-width:0;">
+                <div class="mob-student-title">${escapeHtml(st.name)}</div>
+                ${st.pen ? `<div class="mob-pen-line">PEN: ${escapeHtml(st.pen)}</div>` : ''}
+              </div>
+            </div>
+            <span class="mob-gender-pill ${st.gender === 'मुलगी' ? 'girl' : 'boy'}">${st.gender}</span>
+          </div>
+          <div class="mob-chips-row">
+            ${st.motherName ? `<span class="mob-chip">आई: ${escapeHtml(st.motherName)}</span>` : ''}
+            ${st.socialCategory ? `<span class="mob-chip">${escapeHtml(st.socialCategory)}</span>` : ''}
+            ${st.section ? `<span class="mob-chip">तुकडी: ${escapeHtml(st.section)}</span>` : ''}
+            <span class="mob-chip ${attPct >= 75 ? 'mob-chip-green' : 'mob-chip-red'}">हजर: ${st.presentDays || 0} (${attPct}%)</span>
+            <span class="mob-chip ${statusCls}">${statusText}</span>
+          </div>
+          <div class="mob-card-actions">
+            <button class="btn btn-secondary btn-sm" onclick="openEditStudentModal(${currentSelectedClass}, ${st.roll})">✏️ संपादन</button>
+            <button class="btn btn-primary btn-sm" onclick="openMobileMarksheetForStudent(${currentSelectedClass}, ${idx})">✍️ गुण भरा</button>
+            <button class="btn btn-warning btn-sm" onclick="openStudentReportCard(${currentSelectedClass}, ${st.roll})">📄 पत्रक</button>
+          </div>
+          <div class="mob-card-subactions">
+            <button class="btn btn-secondary btn-sm" onclick="moveStudentUp(${currentSelectedClass}, ${st.roll})" ${idx === 0 ? 'disabled' : ''}>⬆️ वर</button>
+            <button class="btn btn-secondary btn-sm" onclick="moveStudentDown(${currentSelectedClass}, ${st.roll})" ${idx === students.length - 1 ? 'disabled' : ''}>⬇️ खाली</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteStudent(${currentSelectedClass}, ${st.roll})">🗑️ हटवा</button>
+          </div>
+        </div>
+      `;
+    });
+  }
+  out += `</div>`;
+  return out;
+}
+
+function openMobileMarksheetForStudent(classNum, studentIdx) {
+  currentSelectedClass = Number(classNum);
+  mobileMarkStudentIdx = Number(studentIdx) || 0;
+  switchTab('marksheet', classNum);
+}
+
+function setMobileMarkSem(sem) {
+  mobileMarkSem = Number(sem) === 2 ? 2 : 1;
+  renderCurrentTab();
+}
+
+function mobilePrevStudent() {
+  if (mobileMarkStudentIdx > 0) {
+    mobileMarkStudentIdx--;
+    renderCurrentTab();
+  }
+}
+
+function mobileNextStudent() {
+  const cls = appData.classesData[currentSelectedClass];
+  if (cls && cls.students && mobileMarkStudentIdx < cls.students.length - 1) {
+    mobileMarkStudentIdx++;
+    renderCurrentTab();
+  }
+}
+
+function jumpToMobileStudent(idx) {
+  mobileMarkStudentIdx = Number(idx) || 0;
+  renderCurrentTab();
+}
+
+function updateMobileStudentMark(classNum, roll, sem, subject, val) {
+  const cls = appData.classesData[classNum];
+  if (!cls) return;
+  const st = cls.students.find(s => s.roll === roll);
+  if (!st) return;
+
+  const markVal = val === '' ? null : Number(val);
+  if (sem === 1) {
+    if (!st.sem1Marks) st.sem1Marks = {};
+    st.sem1Marks[subject] = markVal;
+  } else {
+    if (!st.sem2Marks) st.sem2Marks = {};
+    st.sem2Marks[subject] = markVal;
+  }
+
+  saveDataToStorage();
+
+  // Live DOM update without re-rendering input (prevents mobile keyboard/focus loss)
+  const g = markVal !== null && !isNaN(markVal) ? calculateGrade(markVal) : '-';
+  const gradeEl = document.getElementById(`mob-grade-${encodeURIComponent(subject)}`);
+  if (gradeEl) {
+    gradeEl.textContent = g;
+    gradeEl.className = `mob-grade-pill ${g !== '-' ? getGradeBadgeClass(g) : ''}`;
+  }
+
+  const res = calculateStudentResults(st, cls.subjects);
+  const sumBar = document.getElementById('mob-mark-summary-bar');
+  if (sumBar) {
+    const semTotal = sem === 1 ? res.s1Total : res.s2Total;
+    sumBar.innerHTML = `
+      <div><small>${sem === 1 ? 'प्रथम' : 'द्वितीय'} सत्र एकूण</small><strong>${semTotal} / ${cls.maxMarks}</strong></div>
+      <div><small>वार्षिक %</small><strong>${res.percentage}%</strong></div>
+      <div><small>अंतिम श्रेणी</small><span class="mob-summary-grade">${res.overallGrade || '-'}</span></div>
+    `;
+  }
+}
+
+function updateMobileStudentAttendance(classNum, roll, val) {
+  const cls = appData.classesData[classNum];
+  if (!cls) return;
+  const st = cls.students.find(s => s.roll === roll);
+  if (!st) return;
+  st.presentDays = Number(val) || 0;
+  saveDataToStorage();
+}
+
+function buildMobileMarksheetCardHtml(cls) {
+  const students = cls.students || [];
+  let out = `<div class="mobile-marksheet-cards no-print" id="mobile-marksheet-view">`;
+  if (students.length === 0) {
+    out += `
+      <div class="mob-card" style="text-align:center; padding:1.5rem 1rem;">
+        <div style="color:var(--text-muted); margin-bottom:0.75rem;">या वर्गात गुण भरण्यासाठी विद्यार्थी नाहीत.</div>
+        <button class="btn btn-primary" onclick="openAddStudentModal()">➕ विद्यार्थी जोडा</button>
+      </div>
+    </div>`;
+    return out;
+  }
+
+  if (mobileMarkStudentIdx >= students.length) mobileMarkStudentIdx = 0;
+  if (mobileMarkStudentIdx < 0) mobileMarkStudentIdx = 0;
+
+  const st = students[mobileMarkStudentIdx];
+  const res = calculateStudentResults(st, cls.subjects);
+  const sem = mobileMarkSem === 2 ? 2 : 1;
+  const semTotal = sem === 1 ? res.s1Total : res.s2Total;
+
+  out += `
+    <div class="mob-card mob-student-switcher">
+      <button type="button" class="btn btn-secondary btn-sm" onclick="mobilePrevStudent()" ${mobileMarkStudentIdx === 0 ? 'disabled' : ''}>← मागील</button>
+      <select class="form-control mob-student-select" onchange="jumpToMobileStudent(this.value)">
+        ${students.map((s, i) => `<option value="${i}" ${i === mobileMarkStudentIdx ? 'selected' : ''}>${s.roll}. ${escapeHtml(s.name)}</option>`).join('')}
+      </select>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="mobileNextStudent()" ${mobileMarkStudentIdx >= students.length - 1 ? 'disabled' : ''}>पुढील →</button>
+    </div>
+
+    <div class="mob-card" style="padding:0.75rem;">
+      <div class="mob-card-top" style="margin-bottom:0.6rem;">
+        <div class="mob-card-identity">
+          <div class="mob-roll-circle">${st.roll}</div>
+          <div style="min-width:0;">
+            <div class="mob-student-title">${escapeHtml(st.name)}</div>
+            <div class="mob-pen-line">${mobileMarkStudentIdx + 1} / ${students.length} | ${st.gender}${st.pen ? ` | PEN: ${escapeHtml(st.pen)}` : ''}</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-warning btn-sm" onclick="openStudentReportCard(${currentSelectedClass}, ${st.roll})">📄</button>
+      </div>
+
+      <div class="mob-attendance-row">
+        <label>हजर दिवस (${cls.workingDays} पैकी):</label>
+        <input type="number" inputmode="numeric" min="0" max="${cls.workingDays}" class="form-control mob-att-input" value="${st.presentDays || ''}" placeholder="0" onchange="updateMobileStudentAttendance(${currentSelectedClass}, ${st.roll}, this.value)">
+      </div>
+
+      <div class="mob-sem-toggle">
+        <button type="button" class="${sem === 1 ? 'active' : ''}" onclick="setMobileMarkSem(1)">प्रथम सत्र (${res.s1Total})</button>
+        <button type="button" class="${sem === 2 ? 'active' : ''}" onclick="setMobileMarkSem(2)">द्वितीय सत्र (${res.s2Total})</button>
+      </div>
+
+      <div class="mob-subjects-list">
+        ${cls.subjects.map(subj => {
+          const marksObj = sem === 1 ? st.sem1Marks : st.sem2Marks;
+          const m = marksObj && marksObj[subj] !== undefined && marksObj[subj] !== null ? marksObj[subj] : '';
+          const g = m !== '' ? calculateGrade(m) : '-';
+          return `
+            <div class="mob-subject-row">
+              <span class="mob-subject-name">${escapeHtml(subj)}</span>
+              <div class="mob-subject-input-wrap">
+                <input
+                  type="number"
+                  inputmode="numeric"
+                  min="0"
+                  max="100"
+                  class="mob-mark-input"
+                  value="${m}"
+                  placeholder="0-100"
+                  oninput="updateMobileStudentMark(${currentSelectedClass}, ${st.roll}, ${sem}, '${escapeHtml(subj)}', this.value)"
+                >
+                <span id="mob-grade-${encodeURIComponent(subj)}" class="mob-grade-pill ${g !== '-' ? getGradeBadgeClass(g) : ''}">${g}</span>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+
+      <div id="mob-mark-summary-bar" class="mob-mark-summary-bar">
+        <div><small>${sem === 1 ? 'प्रथम' : 'द्वितीय'} सत्र एकूण</small><strong>${semTotal} / ${cls.maxMarks}</strong></div>
+        <div><small>वार्षिक %</small><strong>${res.percentage}%</strong></div>
+        <div><small>अंतिम श्रेणी</small><span class="mob-summary-grade">${res.overallGrade || '-'}</span></div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; margin-top:0.65rem;">
+        <button type="button" class="btn btn-success" onclick="saveAllMarks()">💾 सेव्ह करा</button>
+        <button type="button" class="btn btn-primary" onclick="mobileNextStudent()" ${mobileMarkStudentIdx >= students.length - 1 ? 'disabled' : ''}>पुढील विद्यार्थी →</button>
+      </div>
+    </div>
+  </div>`;
+  return out;
+}
+
+function buildMobileAnnualRegisterCardsHtml(cls) {
+  const students = cls.students || [];
+  let out = `<div class="mobile-cards-list no-print">`;
+  if (students.length === 0) {
+    out += `<div class="mob-card" style="text-align:center; padding:1.5rem; color:var(--text-muted);">या वर्गात विद्यार्थी उपलब्ध नाहीत.</div>`;
+  } else {
+    students.forEach(st => {
+      const res = calculateStudentResults(st, cls.subjects);
+      const attPct = cls.workingDays > 0 && st.presentDays ? ((st.presentDays / cls.workingDays) * 100).toFixed(1) : '0';
+      out += `
+        <div class="mob-card">
+          <div class="mob-card-top">
+            <div class="mob-card-identity">
+              <div class="mob-roll-circle">${st.roll}</div>
+              <div>
+                <div class="mob-student-title">${escapeHtml(st.name)}</div>
+                <div class="mob-pen-line">${st.gender} | हजर: ${st.presentDays || 0} दिवस (${attPct}%)</div>
+              </div>
+            </div>
+            <span class="${getGradeBadgeClass(res.overallGrade)}" style="font-size:0.85rem; padding:0.2rem 0.55rem;">${res.overallGrade || '-'}</span>
+          </div>
+          <div class="mob-stat-triple">
+            <div><small>सत्र १</small><strong>${res.s1Total}</strong></div>
+            <div><small>सत्र २</small><strong>${res.s2Total}</strong></div>
+            <div><small>सरासरी / %</small><strong style="color:var(--primary);">${res.annualAvg} (${res.percentage}%)</strong></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.5rem; font-size:0.8rem;">
+            <span style="font-weight:700; color:#166534;">${res.resultStatus}</span>
+            <button type="button" class="btn btn-warning btn-sm" onclick="openStudentReportCard(${currentSelectedClass}, ${st.roll})">📄 प्रगती पुस्तक</button>
+          </div>
+        </div>
+      `;
+    });
+  }
+  out += `</div>`;
+  return out;
+}
+
+function buildMobileClassGhoshwaraCardsHtml(cls, summary) {
+  let out = `<div class="mobile-cards-list no-print">`;
+  out += `
+    <div class="mob-card">
+      <div class="mob-student-title" style="color:var(--primary); margin-bottom:0.5rem;">📊 निकाल गोषवारा विवरण</div>
+      <div class="mob-stat-triple">
+        <div><small>एकूण पट</small><strong>${summary.totalEnrolled}</strong><div class="mob-mini">मु:${summary.boys} | मुली:${summary.girls}</div></div>
+        <div><small>परीक्षेस हजर</small><strong style="color:#166534;">${summary.appearedTotal}</strong><div class="mob-mini">मु:${summary.appearedBoys} | मुली:${summary.appearedGirls}</div></div>
+        <div><small>गैरहजर</small><strong style="color:#dc2626;">${summary.absentTotal}</strong><div class="mob-mini">मु:${summary.absentBoys} | मुली:${summary.absentGirls}</div></div>
+      </div>
+    </div>
+  `;
+  cls.subjects.forEach(subj => {
+    const sd = summary.subjectGrades[subj];
+    const s1GradesSummary = summary.gradesList
+      .map(g => ({ g, n: sd.s1[g].boys + sd.s1[g].girls }))
+      .filter(x => x.n > 0)
+      .map(x => `<span class="mob-chip">${x.g}: <strong>${x.n}</strong></span>`).join('');
+    const s2GradesSummary = summary.gradesList
+      .map(g => ({ g, n: sd.s2[g].boys + sd.s2[g].girls }))
+      .filter(x => x.n > 0)
+      .map(x => `<span class="mob-chip">${x.g}: <strong>${x.n}</strong></span>`).join('');
+    out += `
+      <div class="mob-card">
+        <div class="mob-student-title" style="color:var(--primary); margin-bottom:0.4rem;">${escapeHtml(subj)}</div>
+        <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:0.2rem;">प्रथम सत्र श्रेणी:</div>
+        <div class="mob-chips-row">${s1GradesSummary || '<span class="mob-chip mob-chip-muted">नोंद बाकी</span>'}</div>
+        <div style="font-size:0.78rem; color:var(--text-muted); margin:0.4rem 0 0.2rem;">द्वितीय सत्र श्रेणी:</div>
+        <div class="mob-chips-row">${s2GradesSummary || '<span class="mob-chip mob-chip-muted">नोंद बाकी</span>'}</div>
+      </div>
+    `;
+  });
+  out += `</div>`;
+  return out;
+}
+
+function buildMobileSchoolGhoshwaraCardsHtml(activeClasses) {
+  let gB = 0, gG = 0, gT = 0, aB = 0, aG = 0, aT = 0;
+  let cards = '';
+  activeClasses.forEach(c => {
+    const cls = appData.classesData[c];
+    const s = calculateClassSummary(c);
+    const teacher = cls.teacher || appData.schoolInfo.teachers[c] || '-';
+    gB += s.boys; gG += s.girls; gT += s.totalEnrolled;
+    aB += s.appearedBoys; aG += s.appearedGirls; aT += s.appearedTotal;
+    cards += `
+      <div class="mob-card">
+        <div class="mob-card-top">
+          <div>
+            <div class="mob-student-title">${cls.className}</div>
+            <div class="mob-pen-line">शिक्षक: ${escapeHtml(teacher)}</div>
+          </div>
+          <span class="mob-chip mob-chip-green">१००% निकाल</span>
+        </div>
+        <div class="mob-stat-triple">
+          <div><small>एकूण पट</small><strong>${s.totalEnrolled}</strong><div class="mob-mini">मु:${s.boys} | मुली:${s.girls}</div></div>
+          <div><small>हजर</small><strong style="color:#166534;">${s.appearedTotal}</strong><div class="mob-mini">मु:${s.appearedBoys} | मुली:${s.appearedGirls}</div></div>
+          <div><small>गैरहजर</small><strong style="color:#dc2626;">${s.absentTotal}</strong></div>
+        </div>
+      </div>
+    `;
+  });
+  return `
+    <div class="mobile-cards-list no-print">
+      <div class="mob-card" style="background:#eff6ff; border-color:#93c5fd;">
+        <div class="mob-student-title" style="color:var(--primary); margin-bottom:0.4rem;">🏛️ संपूर्ण शाळा एकूण</div>
+        <div class="mob-stat-triple">
+          <div><small>एकूण पट</small><strong>${gT}</strong><div class="mob-mini">मु:${gB} | मुली:${gG}</div></div>
+          <div><small>एकूण हजर</small><strong style="color:#166534;">${aT}</strong><div class="mob-mini">मु:${aB} | मुली:${aG}</div></div>
+          <div><small>निकाल</small><strong style="color:#166534;">१००%</strong></div>
+        </div>
+      </div>
+      ${cards}
+    </div>
+  `;
+}
+
+function buildMobileUdisePreviewCardsHtml(filteredRows, state) {
+  let out = `<div class="mobile-cards-list no-print" id="mobile-udise-cards">`;
+  if (filteredRows.length === 0) {
+    out += `<div class="mob-card" style="text-align:center; padding:1.5rem; color:var(--text-muted);">या फिल्टरनुसार कोणताही विद्यार्थी आढळला नाही.</div>`;
+  } else {
+    filteredRows.forEach(r => {
+      const displayName = formatStudentName(r.rawName, state.options.nameFormat);
+      const displayFather = formatStudentName(r.fatherName, state.options.nameFormat);
+      const displayMother = formatStudentName(r.motherName, state.options.nameFormat);
+      const match = state.options.mode === 'merge' ? matchExistingStudent(r.classNum, r, state.options.nameFormat) : null;
+      const clsDisabled = !state.options.selectedClasses.includes(r.classNum);
+      const searchStr = escapeHtml(`${r.rawName} ${r.pen} ${r.fatherName} ${r.motherName} ${r.socialCategory}`.toLowerCase());
+      const badge = state.options.mode === 'replace'
+        ? '<span class="udise-badge udise-badge-new">🆕 नवीन यादीत</span>'
+        : (match ? '<span class="udise-badge udise-badge-update">🔄 अपडेट</span>' : '<span class="udise-badge udise-badge-new">🆕 नवीन</span>');
+      out += `
+        <div class="mob-card mob-udise-card" data-mob-search="${searchStr}" style="${clsDisabled ? 'opacity:0.5;' : ''}">
+          <div class="mob-card-top">
+            <label style="display:flex; align-items:center; gap:0.55rem; min-width:0; cursor:pointer;">
+              <input type="checkbox" ${r._selected ? 'checked' : ''} ${clsDisabled ? 'disabled' : ''} onchange="toggleUdiseRowSelection(${r._uid}, this.checked)">
+              <div style="min-width:0;">
+                <div class="mob-student-title">${escapeHtml(displayName)}</div>
+                <div class="mob-pen-line">PEN: ${escapeHtml(r.pen || '-')}</div>
+              </div>
+            </label>
+            <span class="mob-gender-pill ${r.gender === 'मुलगी' ? 'girl' : 'boy'}">${r.gender}</span>
+          </div>
+          <div class="mob-chips-row">
+            <span class="mob-chip">इ.${r.classNum}${r.section ? ` (${escapeHtml(r.section)})` : ''}</span>
+            ${displayFather ? `<span class="mob-chip">वडील: ${escapeHtml(displayFather)}</span>` : ''}
+            ${displayMother ? `<span class="mob-chip">आई: ${escapeHtml(displayMother)}</span>` : ''}
+            ${r.socialCategory ? `<span class="mob-chip">${escapeHtml(r.socialCategory)}</span>` : ''}
+            ${badge}
+          </div>
+          ${(r._warnings && r._warnings.length > 0) ? `<div class="udise-warning-text">⚠️ ${escapeHtml(r._warnings.join(', '))}</div>` : ''}
+        </div>
+      `;
+    });
+  }
+  out += `</div>`;
+  return out;
 }
 
 /* ==========================================================================
@@ -1347,7 +1783,7 @@ function renderStudentsView(container) {
     </div>
 
     <!-- Student Roster Table -->
-    <div class="card table-responsive" style="padding:0.5rem;">
+    <div class="card table-responsive desktop-table-wrap" style="padding:0.5rem;">
       <table class="data-table" id="student-roster-table">
         <thead>
           <tr>
@@ -1462,6 +1898,7 @@ function renderStudentsView(container) {
         </tbody>
       </table>
     </div>
+    ${buildMobileStudentsCardsHtml(cls)}
 
     <!-- Signatures for print -->
     <div class="signatures-container">
@@ -1498,6 +1935,10 @@ function filterRosterTable(query) {
     } else {
       r.style.display = 'none';
     }
+  });
+  document.querySelectorAll('#mobile-roster-cards .mob-student-card').forEach(card => {
+    const text = card.getAttribute('data-mob-search') || '';
+    card.style.display = (!query || text.includes(query)) ? '' : 'none';
   });
 }
 
@@ -2042,6 +2483,10 @@ function updateUdiseFilter(key, value) {
       const searchText = tr.getAttribute('data-search') || '';
       tr.style.display = (!q || searchText.includes(q)) ? '' : 'none';
     });
+    document.querySelectorAll('#mobile-udise-cards .mob-udise-card').forEach(card => {
+      const searchText = card.getAttribute('data-mob-search') || '';
+      card.style.display = (!q || searchText.includes(q)) ? '' : 'none';
+    });
   }
 }
 
@@ -2500,7 +2945,7 @@ function renderUdiseImportView(container) {
     </div>
 
     <!-- Preview Table -->
-    <div class="card table-responsive no-print" style="padding:0.5rem;">
+    <div class="card table-responsive desktop-table-wrap no-print" style="padding:0.5rem;">
       <table class="data-table" id="udise-preview-table">
         <thead>
           <tr>
@@ -2571,6 +3016,7 @@ function renderUdiseImportView(container) {
         </tbody>
       </table>
     </div>
+    ${buildMobileUdisePreviewCardsHtml(filteredRows, state)}
   `;
 
   container.innerHTML = html;
@@ -2647,7 +3093,7 @@ function renderMarksheetView(container) {
     </div>
 
     <!-- Marksheet Table -->
-    <div class="table-responsive card" style="padding: 0.5rem;">
+    <div class="table-responsive card desktop-table-wrap" style="padding: 0.5rem;">
       <table class="data-table" id="marksheet-table">
         <thead>
           <tr>
@@ -2796,6 +3242,7 @@ function renderMarksheetView(container) {
     </div>
   `;
 
+  html += buildMobileMarksheetCardHtml(cls);
   container.innerHTML = html;
 }
 
@@ -2928,7 +3375,7 @@ function renderAnnualRegisterView(container) {
         </div>
       </div>
 
-      <div class="table-responsive">
+      <div class="table-responsive desktop-table-wrap">
         <table class="data-table" id="annual-register-table">
           <thead>
             <tr>
@@ -3004,6 +3451,7 @@ function renderAnnualRegisterView(container) {
           </tbody>
         </table>
       </div>
+      ${buildMobileAnnualRegisterCardsHtml(cls)}
 
       <!-- Signatures -->
       <div class="signatures-container">
@@ -3088,7 +3536,7 @@ function renderClassGhoshwaraView(container) {
         </div>
       </div>
 
-      <div class="table-responsive">
+      <div class="table-responsive desktop-table-wrap">
         <table class="data-table" id="class-ghoshwara-table">
           <thead>
             <tr>
@@ -3169,7 +3617,7 @@ function renderClassGhoshwaraView(container) {
     </div>
 
     <!-- Student Attendance Summary Table (निकाल गोषवारा) -->
-    <div style="margin-top: 1.5rem; display: flex; justify-content: flex-start;">
+    <div class="desktop-table-wrap" style="margin-top: 1.5rem; display: flex; justify-content: flex-start;">
       <div style="min-width: 320px; border: 1px solid var(--border); border-radius: 6px; overflow: hidden;">
         <div style="background: #e2e8f0; padding: 0.5rem 1rem; font-weight: 700; color: var(--primary);">
           निकाल गोषवारा विवरण
@@ -3226,6 +3674,7 @@ function renderClassGhoshwaraView(container) {
     </div>
   </div>`;
 
+  html += buildMobileClassGhoshwaraCardsHtml(cls, summary);
   container.innerHTML = html;
 }
 
@@ -3311,7 +3760,7 @@ function renderSchoolGhoshwaraView(container) {
         </div>
       </div>
 
-      <div class="table-responsive">
+      <div class="table-responsive desktop-table-wrap">
         <table class="data-table" id="school-ghoshwara-table" style="font-size: 0.95rem;">
           <thead>
             <tr>
@@ -3372,6 +3821,7 @@ function renderSchoolGhoshwaraView(container) {
     </div>
   `;
 
+  html += buildMobileSchoolGhoshwaraCardsHtml(activeClasses);
   container.innerHTML = html;
 }
 
