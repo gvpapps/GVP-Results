@@ -200,6 +200,12 @@ let currentSelectedStudentRoll = null;
 // Mobile-only Card View State (zero effect on PC/Desktop layout)
 let mobileMarkStudentIdx = 0;
 let mobileMarkSem = 1;
+let mobileCceSem = 1;
+let cceSelectedStudentIdx = 0;
+let cceViewMode = 'easy';      // 'easy' (default big font) | 'subject' (fast bulk) | 'print' (Image-2 preview)
+let cceActiveSem = 1;          // 1 | 2
+let cceSelectedSubject = '';
+let cceLockMaxMarks = false;   // Lock inline 'गुण पैकी' while rapidly typing marks
 
 // UDISE Import State
 let udiseImportState = {
@@ -895,6 +901,9 @@ function renderCurrentTab() {
     case 'marksheet':
       renderMarksheetView(container);
       break;
+    case 'cce-entry':
+      renderCceEntryView(container);
+      break;
     case 'annual-register':
       renderAnnualRegisterView(container);
       break;
@@ -1004,8 +1013,13 @@ function buildMobileStudentsCardsHtml(cls) {
             ${st.motherName ? `<span class="mob-chip">आई: ${escapeHtml(st.motherName)}</span>` : ''}
             ${st.socialCategory ? `<span class="mob-chip">${escapeHtml(st.socialCategory)}</span>` : ''}
             ${st.section ? `<span class="mob-chip">तुकडी: ${escapeHtml(st.section)}</span>` : ''}
+            ${st.grNo ? `<span class="mob-chip">ज.रजि: ${escapeHtml(st.grNo)}</span>` : ''}
             <span class="mob-chip ${attPct >= 75 ? 'mob-chip-green' : 'mob-chip-red'}">हजर: ${st.presentDays || 0} (${attPct}%)</span>
             <span class="mob-chip ${statusCls}">${statusText}</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:0.4rem; margin-top:0.45rem; font-size:0.78rem;">
+            <label style="font-weight:700; color:#475569; white-space:nowrap;">🎂 जन्म दिनांक:</label>
+            <input type="date" class="form-control" style="padding:0.25rem 0.45rem; font-size:0.8rem;" value="${escapeHtml(st.dob || '')}" onchange="updateStudentField(${currentSelectedClass}, ${st.roll}, 'dob', this.value)">
           </div>
           <div class="mob-card-actions">
             <button class="btn btn-secondary btn-sm" onclick="openEditStudentModal(${currentSelectedClass}, ${st.roll})">✏️ संपादन</button>
@@ -1367,7 +1381,7 @@ function calculateGrade(marks) {
   if (m >= 61) return 'ब-२';
   if (m >= 51) return 'क-१';
   if (m >= 41) return 'क-२';
-  if (m >= 33) return 'ड';
+  if (m >= 31) return 'ड';
   if (m >= 21) return 'ई-१';
   return 'ई-२';
 }
@@ -1432,7 +1446,7 @@ function calculateStudentResults(student, subjects, maxMarksPerSubject = 100) {
     s1Grades,
     s2Grades,
     hasMarks,
-    resultStatus: hasMarks ? (percentage >= 33 ? 'पुढील इयत्तेत प्रवेश पात्र (उत्तीर्ण)' : 'प्रगत करणे आवश्यक') : '-'
+    resultStatus: hasMarks ? (percentage >= 31 ? 'पुढील इयत्तेत प्रवेश पात्र (उत्तीर्ण)' : 'पूरक मार्गदर्शन आवश्यक (पुढील इयत्तेत पात्र)') : '-'
   };
 }
 
@@ -1787,14 +1801,15 @@ function renderStudentsView(container) {
       <table class="data-table" id="student-roster-table">
         <thead>
           <tr>
-            <th style="width: 62px;">अनुक्रमांक<br><small>(हजेरी क्र.)</small></th>
-            <th style="width: 120px;">PEN ID</th>
-            <th class="text-left" style="min-width: 190px;">विद्यार्थ्यांचे पूर्ण नाव</th>
-            <th style="width: 80px;">लिंग</th>
-            <th style="width: 105px;">हजर दिवस<br><small>(${cls.workingDays} पैकी)</small></th>
-            <th style="width: 80px;">हजेरी प्रमाण</th>
-            <th style="width: 125px;">गुण नोंदणी स्थिती</th>
-            <th class="no-print" style="width: 220px;">कृती (Actions)</th>
+            <th style="width: 56px;">अनुक्रमांक<br><small>(हजेरी क्र.)</small></th>
+            <th style="width: 112px;">PEN ID</th>
+            <th class="text-left" style="min-width: 175px;">विद्यार्थ्यांचे पूर्ण नाव</th>
+            <th style="width: 132px;">जन्म दिनांक<br><small>(DOB)</small></th>
+            <th style="width: 72px;">लिंग</th>
+            <th style="width: 96px;">हजर दिवस<br><small>(${cls.workingDays} पैकी)</small></th>
+            <th style="width: 74px;">हजेरी प्रमाण</th>
+            <th style="width: 118px;">गुण नोंदणी स्थिती</th>
+            <th class="no-print" style="width: 215px;">कृती (Actions)</th>
           </tr>
         </thead>
         <tbody id="roster-table-body">
@@ -1803,7 +1818,7 @@ function renderStudentsView(container) {
   if (students.length === 0) {
     html += `
       <tr>
-        <td colspan="8" style="padding: 3rem 1rem; color: var(--text-muted); font-size: 1rem;">
+        <td colspan="9" style="padding: 3rem 1rem; color: var(--text-muted); font-size: 1rem;">
           या वर्गात सध्या एकही विद्यार्थी नोंदवलेला नाही.<br>
           <div style="margin-top:0.75rem;">
             <button class="btn btn-primary btn-sm" onclick="openAddStudentModal()">➕ नवीन विद्यार्थी जोडा</button>
@@ -1841,6 +1856,7 @@ function renderStudentsView(container) {
       if (st.motherName) profileBits.push(`आई: ${escapeHtml(st.motherName)}`);
       if (st.socialCategory) profileBits.push(`${escapeHtml(st.socialCategory)}`);
       if (st.section) profileBits.push(`तुकडी: ${escapeHtml(st.section)}`);
+      if (st.grNo) profileBits.push(`ज.रजि: ${escapeHtml(st.grNo)}`);
       const profileSubline = profileBits.length > 0
         ? `<div class="student-profile-subline">${profileBits.join(' | ')}</div>`
         : '';
@@ -1852,6 +1868,10 @@ function renderStudentsView(container) {
           <td class="text-left student-name" style="font-size:0.95rem;">
             <div>${escapeHtml(st.name)}</div>
             ${profileSubline}
+          </td>
+          <td>
+            <input type="date" class="form-control roster-dob-input no-print" style="padding:0.2rem 0.3rem; font-size:0.78rem;" value="${escapeHtml(st.dob || '')}" onchange="updateStudentField(${currentSelectedClass}, ${st.roll}, 'dob', this.value)" title="जन्म दिनांक निवडा">
+            <span class="print-only-dob">${st.dob ? escapeHtml(formatDobDisplay(st.dob)) : '-'}</span>
           </td>
           <td>
             <span class="badge" style="background:${st.gender === 'मुलगी' ? '#fce7f3' : '#dbeafe'}; color:${st.gender === 'मुलगी' ? '#be185d' : '#1d4ed8'}; padding:0.2rem 0.5rem; border-radius:4px; font-weight:700;">
@@ -2066,6 +2086,19 @@ function findColumnIndex(headerKeys, candidates) {
   return -1;
 }
 
+function normalizeDateToIso(rawVal) {
+  const s = cleanUdiseValue(rawVal);
+  if (!s) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const m = s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
+  if (m) {
+    const dd = m[1].padStart(2, '0');
+    const mm = m[2].padStart(2, '0');
+    return `${m[3]}-${mm}-${dd}`;
+  }
+  return '';
+}
+
 function parseUdiseRowsArray(rows) {
   if (!Array.isArray(rows) || rows.length === 0) {
     throw new Error('फाईलमध्ये कोणताही डेटा आढळला नाही.');
@@ -2090,6 +2123,8 @@ function parseUdiseRowsArray(rows) {
     motherName: findColumnIndex(headerKeys, ['mothername', 'mothersname']),
     socialCategory: findColumnIndex(headerKeys, ['socialcategory', 'category', 'caste']),
     apaarId: findColumnIndex(headerKeys, ['apaarid', 'apaar']),
+    dob: findColumnIndex(headerKeys, ['dob', 'dateofbirth', 'birthdate']),
+    grNo: findColumnIndex(headerKeys, ['grno', 'generalregisterno', 'admissionno']),
     suspectedDuplicate: findColumnIndex(headerKeys, ['suspectedduplicate', 'duplicate']),
     entryStatus: findColumnIndex(headerKeys, ['entrystatus', 'status'])
   };
@@ -2124,6 +2159,8 @@ function parseUdiseRowsArray(rows) {
     const motherName = colMap.motherName >= 0 ? cleanUdiseValue(row[colMap.motherName]) : '';
     const socialCategory = colMap.socialCategory >= 0 ? cleanUdiseValue(row[colMap.socialCategory]) : '';
     const apaarId = colMap.apaarId >= 0 ? cleanUdiseValue(row[colMap.apaarId]) : '';
+    const dob = colMap.dob >= 0 ? normalizeDateToIso(row[colMap.dob]) : '';
+    const grNo = colMap.grNo >= 0 ? cleanUdiseValue(row[colMap.grNo]) : '';
     const suspectedDuplicate = colMap.suspectedDuplicate >= 0 ? cleanUdiseValue(row[colMap.suspectedDuplicate]) : '';
     const entryStatus = colMap.entryStatus >= 0 ? cleanUdiseValue(row[colMap.entryStatus]) : '';
 
@@ -2153,6 +2190,8 @@ function parseUdiseRowsArray(rows) {
       motherName,
       socialCategory,
       apaarId,
+      dob,
+      grNo,
       suspectedDuplicate,
       entryStatus
     });
@@ -2587,6 +2626,8 @@ function executeUdiseImport(overrideOpts = null) {
           if (parsed.socialCategory) match.student.socialCategory = parsed.socialCategory;
           if (parsed.stateCode) match.student.stateCode = parsed.stateCode;
           if (parsed.apaarId) match.student.apaarId = parsed.apaarId;
+          if (parsed.dob) match.student.dob = parsed.dob;
+          if (parsed.grNo) match.student.grNo = parsed.grNo;
           clsUpdated++;
           stats.updated++;
           stats.totalProcessed++;
@@ -2606,6 +2647,8 @@ function executeUdiseImport(overrideOpts = null) {
         socialCategory: parsed.socialCategory || '',
         stateCode: parsed.stateCode || '',
         apaarId: parsed.apaarId || '',
+        grNo: parsed.grNo || '',
+        dob: parsed.dob || '',
         presentDays: 0,
         sem1Marks: {},
         sem2Marks: {}
@@ -3049,6 +3092,9 @@ function renderMarksheetView(container) {
           </div>
         </div>
         <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+          <button class="btn btn-warning" onclick="switchTab('cce-entry', ${currentSelectedClass})" title="आकारिक (८ साधने) व संकलित गुण नोंदणी">
+            📝 आकारिक व संकलित (CCE)
+          </button>
           <button class="btn btn-success" onclick="saveAllMarks()">
             💾 बदल सेव्ह करा
           </button>
@@ -3306,6 +3352,1354 @@ function refreshTableRowCalculations(classNum, roll) {
 function saveAllMarks() {
   saveDataToStorage();
   showToast('सर्व गुण व माहिती यशस्वीरीत्या सेव्ह केली!', 'success');
+}
+
+/* ==========================================================================
+   VIEW 2.5: सातत्यपूर्ण सर्वंकष मूल्यमापन — आकारिक (८ साधने) व संकलित (CCE)
+   शासन निर्णय क्र. पीआरई / २०१० / (प्र.क्र. १३६) / प्राशि-५, दि. २० ऑगस्ट २०१० — प्रपत्र अ
+   ========================================================================== */
+
+const CCE_FORMATIVE_TOOLS = [
+  { key: 'obs', num: 1, mr: 'दैनंदिन निरीक्षण', en: 'Daily Observation' },
+  { key: 'oral', num: 2, mr: 'तोंडीकाम', en: 'Oral Work' },
+  { key: 'prac', num: 3, mr: 'प्रात्यक्षिक / प्रयोग', en: 'Practical / Expe.' },
+  { key: 'act', num: 4, mr: 'उपक्रम / कृती', en: 'Activity / Action' },
+  { key: 'proj', num: 5, mr: 'प्रकल्प', en: 'Project' },
+  { key: 'test', num: 6, mr: 'चाचणी / लेखी', en: 'Test (Written)' },
+  { key: 'hw', num: 7, mr: 'स्वाध्याय / वर्गकार्य', en: 'H.W. / Class Work' },
+  { key: 'other', num: 8, mr: 'इतर', en: 'Others' }
+];
+
+function isCoCurricularSubject(subj) {
+  const s = String(subj || '').trim();
+  return s === 'कला' || s === 'कार्या' || s === 'कार्यानुभव' || s === 'शाशि' || s.includes('शारीरिक') || s.includes('कला');
+}
+
+function getCceSchemeForClass(classNum, subject) {
+  const c = Number(classNum) || 1;
+  if (isCoCurricularSubject(subject)) {
+    return {
+      isCoCurricular: true,
+      formativeMax: 100,
+      summativeOralPracMax: 0,
+      summativeWrittenMax: 0,
+      summativeMax: 0,
+      termMax: 100,
+      annualMax: 200
+    };
+  }
+  if (c <= 2) {
+    return { isCoCurricular: false, formativeMax: 70, summativeOralPracMax: 10, summativeWrittenMax: 20, summativeMax: 30, termMax: 100, annualMax: 200 };
+  }
+  if (c <= 4) {
+    return { isCoCurricular: false, formativeMax: 60, summativeOralPracMax: 10, summativeWrittenMax: 30, summativeMax: 40, termMax: 100, annualMax: 200 };
+  }
+  if (c <= 6) {
+    return { isCoCurricular: false, formativeMax: 50, summativeOralPracMax: 10, summativeWrittenMax: 40, summativeMax: 50, termMax: 100, annualMax: 200 };
+  }
+  return { isCoCurricular: false, formativeMax: 40, summativeOralPracMax: 10, summativeWrittenMax: 50, summativeMax: 60, termMax: 100, annualMax: 200 };
+}
+
+function getDefaultCceToolConfig(classNum, subject) {
+  const c = Number(classNum) || 1;
+  const scheme = getCceSchemeForClass(c, subject);
+  // Note: 'obs' (दैनंदिन निरीक्षण) defaults to 0 per updated evaluation method; teacher can edit anytime inline.
+  if (scheme.isCoCurricular) {
+    return {
+      tools: { obs: 0, oral: 0, prac: 40, act: 30, proj: 30, test: 0, hw: 0, other: 0 },
+      sumOral: 0,
+      sumPrac: 0,
+      sumWritten: 0
+    };
+  }
+  if (c <= 2) {
+    return {
+      tools: { obs: 0, oral: 15, prac: 10, act: 15, proj: 10, test: 15, hw: 5, other: 0 },
+      sumOral: 5, sumPrac: 5, sumWritten: 20
+    };
+  }
+  if (c <= 4) {
+    return {
+      tools: { obs: 0, oral: 15, prac: 0, act: 15, proj: 10, test: 20, hw: 0, other: 0 },
+      sumOral: 5, sumPrac: 5, sumWritten: 30
+    };
+  }
+  if (c <= 6) {
+    return {
+      tools: { obs: 0, oral: 10, prac: 0, act: 10, proj: 10, test: 15, hw: 5, other: 0 },
+      sumOral: 5, sumPrac: 5, sumWritten: 40
+    };
+  }
+  return {
+    tools: { obs: 0, oral: 10, prac: 0, act: 10, proj: 10, test: 10, hw: 0, other: 0 },
+    sumOral: 5, sumPrac: 5, sumWritten: 50
+  };
+}
+
+function getEffectiveCceToolConfig(classNum, subject) {
+  const c = Number(classNum) || 1;
+  const def = getDefaultCceToolConfig(c, subject);
+
+  // 1. Highest priority: independent per-subject config (appData.cceSubjectConfigs[classNum][subject])
+  const subjBucket = appData && appData.cceSubjectConfigs && appData.cceSubjectConfigs[c]
+    ? appData.cceSubjectConfigs[c][subject]
+    : null;
+  if (subjBucket && subjBucket.tools) {
+    return {
+      tools: Object.assign({}, def.tools, subjBucket.tools),
+      sumOral: subjBucket.sumOral !== undefined ? Number(subjBucket.sumOral) : def.sumOral,
+      sumPrac: subjBucket.sumPrac !== undefined ? Number(subjBucket.sumPrac) : def.sumPrac,
+      sumWritten: subjBucket.sumWritten !== undefined ? Number(subjBucket.sumWritten) : def.sumWritten
+    };
+  }
+
+  // 2. Legacy backward-compatibility fallback: shared class bucket (cceToolConfigs)
+  const customAll = appData && appData.cceToolConfigs ? appData.cceToolConfigs[c] : null;
+  if (!customAll) return def;
+  const bucket = isCoCurricularSubject(subject) ? customAll.co : customAll.main;
+  if (!bucket || !bucket.tools) return def;
+  return {
+    tools: Object.assign({}, def.tools, bucket.tools),
+    sumOral: bucket.sumOral !== undefined ? Number(bucket.sumOral) : def.sumOral,
+    sumPrac: bucket.sumPrac !== undefined ? Number(bucket.sumPrac) : def.sumPrac,
+    sumWritten: bucket.sumWritten !== undefined ? Number(bucket.sumWritten) : def.sumWritten
+  };
+}
+
+function updateCceSubjectMax(classNum, subject, section, fieldKey, rawVal) {
+  const c = Number(classNum);
+  const cls = appData.classesData[c];
+  if (!cls) return;
+
+  if (!appData.cceSubjectConfigs) appData.cceSubjectConfigs = {};
+  if (!appData.cceSubjectConfigs[c]) appData.cceSubjectConfigs[c] = {};
+  if (!appData.cceSubjectConfigs[c][subject]) {
+    const cur = getEffectiveCceToolConfig(c, subject);
+    appData.cceSubjectConfigs[c][subject] = {
+      tools: Object.assign({}, cur.tools),
+      sumOral: cur.sumOral,
+      sumPrac: cur.sumPrac,
+      sumWritten: cur.sumWritten
+    };
+  }
+
+  const val = Math.max(0, Number(rawVal) || 0);
+  const cfg = appData.cceSubjectConfigs[c][subject];
+  if (section === 'f') {
+    cfg.tools[fieldKey] = val;
+  } else if (fieldKey === 'oral') {
+    cfg.sumOral = val;
+  } else if (fieldKey === 'prac') {
+    cfg.sumPrac = val;
+  } else if (fieldKey === 'written') {
+    cfg.sumWritten = val;
+  }
+
+  // Re-sync sem1Marks / sem2Marks for all students in this class for this subject
+  (cls.students || []).forEach(st => {
+    [1, 2].forEach(sem => {
+      const calc = calculateCceSubjectTerm(st, c, sem, subject);
+      if (sem === 1 && st.cceMarks && st.cceMarks.s1 && st.cceMarks.s1[subject]) {
+        if (!st.sem1Marks) st.sem1Marks = {};
+        st.sem1Marks[subject] = calc.hasAny ? calc.totalNum : null;
+      } else if (sem === 2 && st.cceMarks && st.cceMarks.s2 && st.cceMarks.s2[subject]) {
+        if (!st.sem2Marks) st.sem2Marks = {};
+        st.sem2Marks[subject] = calc.hasAny ? calc.totalNum : null;
+      }
+    });
+  });
+
+  saveDataToStorage();
+  renderCurrentTab();
+}
+
+function toggleCceMaxLock() {
+  cceLockMaxMarks = !cceLockMaxMarks;
+  renderCurrentTab();
+  showToast(cceLockMaxMarks ? 'गुण पैकी लॉक केले (चुकून बदल होणार नाहीत).' : 'गुण पैकी एडिट सुरू केले.', 'info');
+}
+
+function resetClassCceSubjectConfigs(classNum) {
+  const c = Number(classNum);
+  if (!confirm(`इयत्ता ${c} मधील सर्व विषयांचे "गुण पैकी" शासकीय डिफॉल्टवर (निरीक्षण = 0) पूर्ववत करायचे आहेत का?`)) return;
+  if (appData.cceSubjectConfigs && appData.cceSubjectConfigs[c]) delete appData.cceSubjectConfigs[c];
+  if (appData.cceToolConfigs && appData.cceToolConfigs[c]) delete appData.cceToolConfigs[c];
+  saveDataToStorage();
+  renderCurrentTab();
+  showToast('सर्व विषयांचे गुण पैकी डिफॉल्टवर पूर्ववत झाले!', 'success');
+}
+
+function getStudentCceEntry(student, sem, subject) {
+  const semKey = sem === 1 ? 's1' : 's2';
+  const entry = student && student.cceMarks && student.cceMarks[semKey] && student.cceMarks[semKey][subject];
+  return entry || { f: {}, s: {} };
+}
+
+function calculateCceSubjectTerm(student, classNum, sem, subject) {
+  const scheme = getCceSchemeForClass(classNum, subject);
+  const cfg = getEffectiveCceToolConfig(classNum, subject);
+  const entry = getStudentCceEntry(student, sem, subject);
+  const f = entry.f || {};
+  const s = entry.s || {};
+
+  let fTotal = 0;
+  let hasAny = false;
+  CCE_FORMATIVE_TOOLS.forEach(t => {
+    const maxVal = Number(cfg.tools[t.key]) || 0;
+    if (maxVal <= 0) return; // Ignore disabled tools!
+    const v = f[t.key];
+    if (v !== null && v !== undefined && v !== '' && !isNaN(v)) {
+      fTotal += Number(v);
+      hasAny = true;
+    }
+  });
+
+  let sTotal = 0;
+  if (!scheme.isCoCurricular) {
+    const maxMap = { oral: Number(cfg.sumOral) || 0, prac: Number(cfg.sumPrac) || 0, written: Number(cfg.sumWritten) || 0 };
+    ['oral', 'prac', 'written'].forEach(k => {
+      if (maxMap[k] <= 0) return; // Ignore disabled summative sub-part!
+      const v = s[k];
+      if (v !== null && v !== undefined && v !== '' && !isNaN(v)) {
+        sTotal += Number(v);
+        hasAny = true;
+      }
+    });
+  }
+
+  const total = fTotal + sTotal;
+  const grade = hasAny ? calculateGrade(total) : '';
+  return {
+    fTotal: hasAny ? fTotal : '',
+    sTotal: hasAny ? (scheme.isCoCurricular ? '' : sTotal) : '',
+    total: hasAny ? total : '',
+    totalNum: total,
+    hasAny,
+    grade,
+    scheme
+  };
+}
+
+function updateCceMark(classNum, roll, sem, subject, section, fieldKey, rawVal, inputEl = null, maxAllowed = null) {
+  const cls = appData.classesData[classNum];
+  if (!cls) return;
+  const st = cls.students.find(s => s.roll === roll);
+  if (!st) return;
+
+  if (!st.cceMarks) st.cceMarks = {};
+  const semKey = sem === 1 ? 's1' : 's2';
+  if (!st.cceMarks[semKey]) st.cceMarks[semKey] = {};
+  if (!st.cceMarks[semKey][subject]) st.cceMarks[semKey][subject] = { f: {}, s: {} };
+  if (!st.cceMarks[semKey][subject].f) st.cceMarks[semKey][subject].f = {};
+  if (!st.cceMarks[semKey][subject].s) st.cceMarks[semKey][subject].s = {};
+
+  const numVal = rawVal === '' ? null : Number(rawVal);
+  if (section === 'f') {
+    st.cceMarks[semKey][subject].f[fieldKey] = numVal;
+  } else {
+    st.cceMarks[semKey][subject].s[fieldKey] = numVal;
+  }
+
+  // Visual validation highlight if user types more than allowed max marks
+  if (inputEl && inputEl.classList) {
+    const isOver = maxAllowed !== null && numVal !== null && !isNaN(numVal) && (numVal > Number(maxAllowed) || numVal < 0);
+    inputEl.classList.toggle('cce-over-max', isOver);
+    if (isOver) {
+      inputEl.title = `कमाल ${maxAllowed} गुणांपेक्षा जास्त आहे!`;
+    } else {
+      inputEl.title = '';
+    }
+  }
+
+  // Auto-sync computed term total directly into sem1Marks / sem2Marks (single source of truth!)
+  const calc = calculateCceSubjectTerm(st, classNum, sem, subject);
+  if (sem === 1) {
+    if (!st.sem1Marks) st.sem1Marks = {};
+    st.sem1Marks[subject] = calc.hasAny ? calc.totalNum : null;
+  } else {
+    if (!st.sem2Marks) st.sem2Marks = {};
+    st.sem2Marks[subject] = calc.hasAny ? calc.totalNum : null;
+  }
+
+  saveDataToStorage();
+
+  // Live DOM updates for Student-wise & Print views (zero focus loss while typing!)
+  const domKey = `${sem}-${encodeURIComponent(subject)}`;
+  const fEl = document.getElementById(`cce-ftot-${domKey}`);
+  if (fEl) fEl.textContent = calc.fTotal;
+  const sEl = document.getElementById(`cce-stot-${domKey}`);
+  if (sEl) sEl.textContent = calc.sTotal;
+  const tEl = document.getElementById(`cce-tot-${domKey}`);
+  if (tEl) tEl.textContent = calc.total;
+  const gEl = document.getElementById(`cce-grd-${domKey}`);
+  if (gEl) {
+    gEl.textContent = calc.grade || '-';
+    gEl.className = calc.grade ? getGradeBadgeClass(calc.grade) : '';
+  }
+
+  // Live DOM updates for Subject-wise bulk entry view
+  const swF = document.getElementById(`cce-sw-ftot-${roll}`);
+  if (swF) swF.textContent = calc.fTotal;
+  const swS = document.getElementById(`cce-sw-stot-${roll}`);
+  if (swS) swS.textContent = calc.sTotal;
+  const swT = document.getElementById(`cce-sw-tot-${roll}`);
+  if (swT) swT.textContent = calc.total;
+  const swG = document.getElementById(`cce-sw-grd-${roll}`);
+  if (swG) {
+    swG.textContent = calc.grade || '-';
+    swG.className = calc.grade ? getGradeBadgeClass(calc.grade) : '';
+  }
+
+  // Live DOM updates for Mobile cards
+  const mfEl = document.getElementById(`mob-cce-ftot-${domKey}`);
+  if (mfEl) mfEl.textContent = calc.hasAny ? calc.fTotal : 0;
+  const msEl = document.getElementById(`mob-cce-stot-${domKey}`);
+  if (msEl) msEl.textContent = calc.hasAny ? (calc.scheme.isCoCurricular ? 0 : calc.sTotal) : 0;
+  const mtEl = document.getElementById(`mob-cce-tot-${domKey}`);
+  if (mtEl) mtEl.textContent = calc.hasAny ? calc.totalNum : 0;
+  const mgEl = document.getElementById(`mob-cce-grd-${domKey}`);
+  if (mgEl) {
+    mgEl.textContent = calc.grade || '-';
+    mgEl.className = `mob-grade-pill ${calc.grade ? getGradeBadgeClass(calc.grade) : ''}`;
+  }
+}
+
+// Excel-like Enter / Arrow-key navigation inside Easy & Subject-wise CCE tables
+function handleCceKeyNav(event) {
+  const key = event.key;
+  if (!['Enter', 'ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(key)) return;
+  const input = event.target;
+  if (!input || !input.classList || !input.classList.contains('cce-easy-input')) return;
+  const table = input.closest('table');
+  if (!table) return;
+
+  const allInputs = Array.from(table.querySelectorAll('input.cce-easy-input'));
+  const curIdx = allInputs.indexOf(input);
+  if (curIdx === -1) return;
+
+  if (key === 'Enter' || key === 'ArrowRight') {
+    event.preventDefault();
+    const next = allInputs[curIdx + 1];
+    if (next) { next.focus(); next.select(); }
+  } else if (key === 'ArrowLeft') {
+    const prev = allInputs[curIdx - 1];
+    if (prev && (input.selectionStart === 0 || key === 'ArrowLeft')) {
+      event.preventDefault();
+      prev.focus(); prev.select();
+    }
+  } else if (key === 'ArrowDown' || key === 'ArrowUp') {
+    event.preventDefault();
+    const td = input.closest('td');
+    const tr = input.closest('tr');
+    if (!td || !tr) return;
+    const colIdx = td.cellIndex;
+    const targetRow = key === 'ArrowDown' ? tr.nextElementSibling : tr.previousElementSibling;
+    if (targetRow && targetRow.cells[colIdx]) {
+      const targetInput = targetRow.cells[colIdx].querySelector('input.cce-easy-input');
+      if (targetInput) { targetInput.focus(); targetInput.select(); }
+    }
+  }
+}
+
+function setCceViewMode(mode) {
+  cceViewMode = ['easy', 'subject', 'print'].includes(mode) ? mode : 'easy';
+  renderCurrentTab();
+}
+
+function setCceActiveSem(sem) {
+  cceActiveSem = Number(sem) === 2 ? 2 : 1;
+  renderCurrentTab();
+}
+
+function setCceSelectedSubject(subj) {
+  cceSelectedSubject = subj;
+  renderCurrentTab();
+}
+
+const CCE_SHORT_LABELS = {
+  obs: 'निरीक्षण',
+  oral: 'तोंडी',
+  prac: 'प्रात्य.',
+  act: 'उपक्रम',
+  proj: 'प्रकल्प',
+  test: 'चाचणी',
+  hw: 'स्वाध्याय',
+  other: 'इतर'
+};
+
+function buildEasyCceEntryHtml(cls, student) {
+  const sem = cceActiveSem === 2 ? 2 : 1;
+  const mainScheme = getCceSchemeForClass(cls.classNum, 'मराठी');
+
+  let enteredSubjects = 0;
+  let rowsHtml = '';
+
+  cls.subjects.forEach(subj => {
+    const cfg = getEffectiveCceToolConfig(cls.classNum, subj);
+    const scheme = getCceSchemeForClass(cls.classNum, subj);
+    const entry = getStudentCceEntry(student, sem, subj);
+    const calc = calculateCceSubjectTerm(student, cls.classNum, sem, subj);
+    if (calc.hasAny) enteredSubjects++;
+
+    const domKey = `${sem}-${encodeURIComponent(subj)}`;
+    const escSubj = escapeHtml(subj);
+
+    // Compute per-subject configured max sums for live green/red check
+    const fMaxSum = CCE_FORMATIVE_TOOLS.reduce((a, t) => a + (Number(cfg.tools[t.key]) || 0), 0);
+    const sMaxSum = scheme.isCoCurricular ? 0 : ((Number(cfg.sumOral) || 0) + (Number(cfg.sumPrac) || 0) + (Number(cfg.sumWritten) || 0));
+    const fOk = fMaxSum === scheme.formativeMax;
+    const sOk = scheme.isCoCurricular || sMaxSum === scheme.summativeMax;
+
+    // Row 1: प्राप्त गुण (Marks Obtained) — active tools get big white boxes, 0 tools get shaded "—"
+    const fObtCells = CCE_FORMATIVE_TOOLS.map(t => {
+      const maxVal = Number(cfg.tools[t.key]) || 0;
+      if (maxVal <= 0) {
+        return `<td class="cce-obt-off">—</td>`;
+      }
+      const val = entry.f && entry.f[t.key] !== undefined && entry.f[t.key] !== null ? entry.f[t.key] : '';
+      const isOver = val !== '' && (Number(val) > maxVal || Number(val) < 0);
+      return `
+        <td>
+          <input type="number" inputmode="numeric" min="0" max="${maxVal}"
+            class="cce-easy-input ${isOver ? 'cce-over-max' : ''}"
+            value="${val}" placeholder="-"
+            onkeydown="handleCceKeyNav(event)"
+            oninput="updateCceMark(${cls.classNum}, ${student.roll}, ${sem}, '${escSubj}', 'f', '${t.key}', this.value, this, ${maxVal})">
+        </td>
+      `;
+    }).join('');
+
+    // Row 2: गुण पैकी (Inline editable PER SUBJECT right on the page!)
+    const fMaxCells = CCE_FORMATIVE_TOOLS.map(t => {
+      const maxVal = Number(cfg.tools[t.key]) || 0;
+      return `
+        <td class="cce-max-inline-cell">
+          <input type="number" inputmode="numeric" min="0" max="100"
+            class="cce-max-inline-input ${maxVal > 0 ? 'has-val' : 'zero-val'}"
+            value="${maxVal > 0 ? maxVal : ''}" placeholder="0"
+            ${cceLockMaxMarks ? 'disabled' : ''}
+            onchange="updateCceSubjectMax(${cls.classNum}, '${escSubj}', 'f', '${t.key}', this.value)">
+        </td>
+      `;
+    }).join('');
+
+    let sObtCells = '';
+    let sMaxCells = '';
+    if (scheme.isCoCurricular) {
+      sObtCells = `<td colspan="4" rowspan="2" class="cce-easy-disabled">फक्त आकारिक १००<br><small>(संकलित नाही)</small></td>`;
+    } else {
+      const sMeta = [
+        { key: 'oral', max: Number(cfg.sumOral) || 0 },
+        { key: 'prac', max: Number(cfg.sumPrac) || 0 },
+        { key: 'written', max: Number(cfg.sumWritten) || 0 }
+      ];
+      sObtCells = sMeta.map(m => {
+        if (m.max <= 0) return `<td class="cce-obt-off">—</td>`;
+        const val = entry.s && entry.s[m.key] !== undefined && entry.s[m.key] !== null ? entry.s[m.key] : '';
+        const isOver = val !== '' && (Number(val) > m.max || Number(val) < 0);
+        return `
+          <td class="cce-zone-sum">
+            <input type="number" inputmode="numeric" min="0" max="${m.max}"
+              class="cce-easy-input ${isOver ? 'cce-over-max' : ''}"
+              value="${val}" placeholder="-"
+              onkeydown="handleCceKeyNav(event)"
+              oninput="updateCceMark(${cls.classNum}, ${student.roll}, ${sem}, '${escSubj}', 's', '${m.key}', this.value, this, ${m.max})">
+          </td>
+        `;
+      }).join('') + `<td class="cce-easy-sum-tot" id="cce-stot-${domKey}">${calc.sTotal}</td>`;
+
+      sMaxCells = sMeta.map(m => `
+        <td class="cce-max-inline-cell cce-zone-sum">
+          <input type="number" inputmode="numeric" min="0" max="100"
+            class="cce-max-inline-input sum-zone ${m.max > 0 ? 'has-val' : 'zero-val'}"
+            value="${m.max > 0 ? m.max : ''}" placeholder="0"
+            ${cceLockMaxMarks ? 'disabled' : ''}
+            onchange="updateCceSubjectMax(${cls.classNum}, '${escSubj}', 's', '${m.key}', this.value)">
+        </td>
+      `).join('') + `<td class="cce-max-sum-cell ${sOk ? 'cce-sum-ok' : 'cce-sum-bad'}" title="संकलित लक्ष्य: ${scheme.summativeMax}">${sMaxSum}/${scheme.summativeMax}</td>`;
+    }
+
+    rowsHtml += `
+      <tr class="cce-obt-row">
+        <td rowspan="2" class="cce-easy-subj">${escSubj}</td>
+        <td class="cce-obt-label">प्राप्त गुण</td>
+        ${fObtCells}
+        <td class="cce-easy-form-tot" id="cce-ftot-${domKey}">${calc.fTotal}</td>
+        ${sObtCells}
+        <td rowspan="2" class="cce-easy-grand" id="cce-tot-${domKey}">${calc.total}</td>
+        <td rowspan="2" class="cce-easy-grade"><span id="cce-grd-${domKey}" class="${calc.grade ? getGradeBadgeClass(calc.grade) : ''}">${calc.grade || '-'}</span></td>
+      </tr>
+      <tr class="cce-max-inline-row">
+        <td class="cce-max-label">गुण पैकी</td>
+        ${fMaxCells}
+        <td class="cce-max-sum-cell ${fOk ? 'cce-sum-ok' : 'cce-sum-bad'}" title="आकारिक लक्ष्य: ${scheme.formativeMax}">${fMaxSum}/${scheme.formativeMax}</td>
+        ${sMaxCells}
+      </tr>
+    `;
+  });
+
+  return `
+    <div class="card cce-easy-card no-print desktop-table-wrap cce-screen-only">
+      <div class="cce-easy-topbar">
+        <div class="cce-easy-student-info">
+          <span class="cce-roll-badge">${student.roll}</span>
+          <div>
+            <div style="font-size:1.1rem; font-weight:800; color:var(--primary);">${escapeHtml(student.name)}</div>
+            <div style="font-size:0.82rem; color:var(--text-muted);">
+              ${cls.className}${student.section ? ` (${escapeHtml(student.section)})` : ''} | ${student.gender}
+              ${student.pen ? ` | PEN: ${escapeHtml(student.pen)}` : ''}
+              | नोंदी पूर्ण: <strong>${enteredSubjects}/${cls.subjects.length}</strong> विषय
+            </div>
+            <div style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap; margin-top:0.35rem; font-size:0.8rem;">
+              <label style="display:inline-flex; align-items:center; gap:0.3rem; font-weight:700; color:#334155;">
+                🎂 जन्म दिनांक:
+                <input type="date" class="form-control" style="width:auto; padding:0.2rem 0.45rem; font-size:0.8rem;" value="${escapeHtml(student.dob || '')}" onchange="updateStudentField(${cls.classNum}, ${student.roll}, 'dob', this.value)">
+              </label>
+              <label style="display:inline-flex; align-items:center; gap:0.3rem; font-weight:700; color:#334155;">
+                ज.रजि.क्र.:
+                <input type="text" class="form-control" style="width:95px; padding:0.2rem 0.45rem; font-size:0.8rem;" placeholder="उदा. 145" value="${escapeHtml(student.grNo || '')}" onchange="updateStudentField(${cls.classNum}, ${student.roll}, 'grNo', this.value)">
+              </label>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">
+          <button type="button" class="btn ${cceLockMaxMarks ? 'btn-warning' : 'btn-secondary'} btn-sm" onclick="toggleCceMaxLock()">
+            ${cceLockMaxMarks ? '🔒 गुण पैकी लॉक (एडिटसाठी क्लिक करा)' : '🔓 गुण पैकी एडिट चालू'}
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="resetClassCceSubjectConfigs(${cls.classNum})" title="निरीक्षण=0 सह डिफॉल्ट गुण पैकी">
+            ↩️ डिफॉल्ट
+          </button>
+          <div class="cce-sem-pills">
+            <button type="button" class="${sem === 1 ? 'active' : ''}" onclick="setCceActiveSem(1)">प्रथम सत्र (Term I)</button>
+            <button type="button" class="${sem === 2 ? 'active' : ''}" onclick="setCceActiveSem(2)">द्वितीय सत्र (Term II)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-responsive" style="margin-top:0.65rem;">
+        <table class="cce-easy-table">
+          <thead>
+            <tr>
+              <th rowspan="2" class="cce-eh-subj">विषय</th>
+              <th rowspan="2" class="cce-eh-detail">तपशील</th>
+              <th colspan="8" class="cce-eh-form">(अ) आकारिक साधने — प्रत्येक विषयाखाली स्वतंत्र "गुण पैकी" सेट करा (मुख्य विषय: ${mainScheme.formativeMax})</th>
+              <th rowspan="2" class="cce-eh-form-tot">अ<br>एकूण</th>
+              <th colspan="3" class="cce-eh-sum">(ब) संकलित (${mainScheme.summativeMax})</th>
+              <th rowspan="2" class="cce-eh-sum-tot">ब<br>एकूण</th>
+              <th rowspan="2" class="cce-eh-grand">एकूण<br>(100)</th>
+              <th rowspan="2" class="cce-eh-grand">श्रेणी</th>
+            </tr>
+            <tr>
+              ${CCE_FORMATIVE_TOOLS.map(t => `<th class="cce-eh-tool ${t.key === 'obs' ? 'cce-eh-obs' : ''}" title="${t.num}. ${t.mr} (${t.en})">${CCE_SHORT_LABELS[t.key]}</th>`).join('')}
+              <th class="cce-eh-stool">तोंडी</th>
+              <th class="cce-eh-stool">प्रात्य.</th>
+              <th class="cce-eh-stool">लेखी</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="cce-easy-hint">
+        <span>💡 वरची <strong>पांढरी ओळ = प्राप्त गुण</strong> | खालची <strong>निळी/राखाडी ओळ = गुण पैकी (थेट एडिटेबल — १ वेळा सेट करा, संपूर्ण वर्गाला लागू!)</strong> | <code>0</code> किंवा रिकामे = साधन बंद.</span>
+        <div style="display:flex; gap:0.4rem;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="ccePrevStudent()" ${cceSelectedStudentIdx === 0 ? 'disabled' : ''}>← मागील विद्यार्थी</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="cceNextStudent()" ${cceSelectedStudentIdx >= cls.students.length - 1 ? 'disabled' : ''}>पुढील विद्यार्थी →</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function buildSubjectWiseCceEntryHtml(cls) {
+  const sem = cceActiveSem === 2 ? 2 : 1;
+  if (!cceSelectedSubject || !cls.subjects.includes(cceSelectedSubject)) {
+    cceSelectedSubject = cls.subjects[0] || '';
+  }
+  const subj = cceSelectedSubject;
+  const escSubj = escapeHtml(subj);
+  const cfg = getEffectiveCceToolConfig(cls.classNum, subj);
+  const scheme = getCceSchemeForClass(cls.classNum, subj);
+
+  const fMaxSum = CCE_FORMATIVE_TOOLS.reduce((a, t) => a + (Number(cfg.tools[t.key]) || 0), 0);
+  const sMaxSum = scheme.isCoCurricular ? 0 : ((Number(cfg.sumOral) || 0) + (Number(cfg.sumPrac) || 0) + (Number(cfg.sumWritten) || 0));
+  const fOk = fMaxSum === scheme.formativeMax;
+  const sOk = scheme.isCoCurricular || sMaxSum === scheme.summativeMax;
+
+  let rowsHtml = '';
+  // Top editable 'गुण पैकी' row for the selected subject!
+  rowsHtml += `
+    <tr class="cce-max-inline-row">
+      <td style="text-align:center; font-weight:800; font-size:0.78rem;">—</td>
+      <td class="cce-max-label" style="text-align:left !important; padding-left:10px !important;"><strong>${escSubj}</strong> — गुण पैकी</td>
+      ${CCE_FORMATIVE_TOOLS.map(t => {
+        const m = Number(cfg.tools[t.key]) || 0;
+        return `<td class="cce-max-inline-cell"><input type="number" min="0" max="100" class="cce-max-inline-input ${m > 0 ? 'has-val' : 'zero-val'}" value="${m > 0 ? m : ''}" placeholder="0" ${cceLockMaxMarks ? 'disabled' : ''} onchange="updateCceSubjectMax(${cls.classNum}, '${escSubj}', 'f', '${t.key}', this.value)"></td>`;
+      }).join('')}
+      <td class="cce-max-sum-cell ${fOk ? 'cce-sum-ok' : 'cce-sum-bad'}">${fMaxSum}/${scheme.formativeMax}</td>
+      ${scheme.isCoCurricular
+        ? `<td colspan="4" class="cce-easy-disabled">फक्त आकारिक १००</td>`
+        : ['oral', 'prac', 'written'].map(k => {
+            const m = k === 'oral' ? Number(cfg.sumOral) || 0 : (k === 'prac' ? Number(cfg.sumPrac) || 0 : Number(cfg.sumWritten) || 0);
+            return `<td class="cce-max-inline-cell cce-zone-sum"><input type="number" min="0" max="100" class="cce-max-inline-input sum-zone ${m > 0 ? 'has-val' : 'zero-val'}" value="${m > 0 ? m : ''}" placeholder="0" ${cceLockMaxMarks ? 'disabled' : ''} onchange="updateCceSubjectMax(${cls.classNum}, '${escSubj}', 's', '${k}', this.value)"></td>`;
+          }).join('') + `<td class="cce-max-sum-cell ${sOk ? 'cce-sum-ok' : 'cce-sum-bad'}">${sMaxSum}/${scheme.summativeMax}</td>`}
+      <td class="cce-max-sum-cell cce-sum-ok">100</td>
+      <td class="cce-max-sum-cell">-</td>
+    </tr>
+  `;
+
+  (cls.students || []).forEach(st => {
+    const entry = getStudentCceEntry(st, sem, subj);
+    const calc = calculateCceSubjectTerm(st, cls.classNum, sem, subj);
+    const fCells = CCE_FORMATIVE_TOOLS.map(t => {
+      const maxVal = Number(cfg.tools[t.key]) || 0;
+      if (maxVal <= 0) return `<td class="cce-obt-off">—</td>`;
+      const val = entry.f && entry.f[t.key] !== undefined && entry.f[t.key] !== null ? entry.f[t.key] : '';
+      const isOver = val !== '' && (Number(val) > maxVal || Number(val) < 0);
+      return `
+        <td>
+          <input type="number" inputmode="numeric" min="0" max="${maxVal}"
+            class="cce-easy-input ${isOver ? 'cce-over-max' : ''}"
+            value="${val}" placeholder="-"
+            onkeydown="handleCceKeyNav(event)"
+            oninput="updateCceMark(${cls.classNum}, ${st.roll}, ${sem}, '${escSubj}', 'f', '${t.key}', this.value, this, ${maxVal})">
+        </td>
+      `;
+    }).join('');
+
+    let sCells = '';
+    if (scheme.isCoCurricular) {
+      sCells = `<td colspan="4" class="cce-easy-disabled">फक्त आकारिक १००</td>`;
+    } else {
+      const sMeta = [
+        { key: 'oral', max: Number(cfg.sumOral) || 0 },
+        { key: 'prac', max: Number(cfg.sumPrac) || 0 },
+        { key: 'written', max: Number(cfg.sumWritten) || 0 }
+      ];
+      sCells = sMeta.map(m => {
+        if (m.max <= 0) return `<td class="cce-obt-off">—</td>`;
+        const val = entry.s && entry.s[m.key] !== undefined && entry.s[m.key] !== null ? entry.s[m.key] : '';
+        return `<td class="cce-zone-sum"><input type="number" inputmode="numeric" min="0" max="${m.max}" class="cce-easy-input ${val !== '' && Number(val) > m.max ? 'cce-over-max' : ''}" value="${val}" placeholder="-" onkeydown="handleCceKeyNav(event)" oninput="updateCceMark(${cls.classNum}, ${st.roll}, ${sem}, '${escSubj}', 's', '${m.key}', this.value, this, ${m.max})"></td>`;
+      }).join('') + `<td class="cce-easy-sum-tot" id="cce-sw-stot-${st.roll}">${calc.sTotal}</td>`;
+    }
+
+    rowsHtml += `
+      <tr>
+        <td style="text-align:center; font-weight:800;">${st.roll}</td>
+        <td class="cce-easy-subj">${escapeHtml(st.name)}</td>
+        ${fCells}
+        <td class="cce-easy-form-tot" id="cce-sw-ftot-${st.roll}">${calc.fTotal}</td>
+        ${sCells}
+        <td class="cce-easy-grand" id="cce-sw-tot-${st.roll}">${calc.total}</td>
+        <td class="cce-easy-grade"><span id="cce-sw-grd-${st.roll}" class="${calc.grade ? getGradeBadgeClass(calc.grade) : ''}">${calc.grade || '-'}</span></td>
+      </tr>
+    `;
+  });
+
+  return `
+    <div class="card cce-easy-card no-print desktop-table-wrap cce-screen-only">
+      <div class="cce-easy-topbar">
+        <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+          <strong style="color:var(--primary);">📚 विषय निवडा:</strong>
+          ${cls.subjects.map(s => `
+            <button type="button" class="class-pill ${s === subj ? 'active' : ''}" style="margin:0; padding:0.35rem 0.75rem;" onclick="setCceSelectedSubject('${escapeHtml(s)}')">
+              ${escapeHtml(s)}
+            </button>
+          `).join('')}
+        </div>
+        <div style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">
+          <button type="button" class="btn ${cceLockMaxMarks ? 'btn-warning' : 'btn-secondary'} btn-sm" onclick="toggleCceMaxLock()">
+            ${cceLockMaxMarks ? '🔒 गुण पैकी लॉक' : '🔓 गुण पैकी एडिट'}
+          </button>
+          <div class="cce-sem-pills">
+            <button type="button" class="${sem === 1 ? 'active' : ''}" onclick="setCceActiveSem(1)">प्रथम सत्र (Term I)</button>
+            <button type="button" class="${sem === 2 ? 'active' : ''}" onclick="setCceActiveSem(2)">द्वितीय सत्र (Term II)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-responsive" style="margin-top:0.65rem;">
+        <table class="cce-easy-table">
+          <thead>
+            <tr>
+              <th rowspan="2" style="width:45px; background:#e2e8f0;">अ.क्र.</th>
+              <th rowspan="2" class="cce-eh-subj" style="min-width:170px;">विद्यार्थ्याचे नाव</th>
+              <th colspan="8" class="cce-eh-form">(अ) आकारिक — ${escSubj} (कमाल ${scheme.formativeMax})</th>
+              <th rowspan="2" class="cce-eh-form-tot">अ<br>एकूण</th>
+              <th colspan="3" class="cce-eh-sum">(ब) संकलित (${scheme.isCoCurricular ? 'लागू नाही' : `कमाल ${scheme.summativeMax}`})</th>
+              <th rowspan="2" class="cce-eh-sum-tot">ब<br>एकूण</th>
+              <th rowspan="2" class="cce-eh-grand">एकूण<br>(100)</th>
+              <th rowspan="2" class="cce-eh-grand">श्रेणी</th>
+            </tr>
+            <tr>
+              ${CCE_FORMATIVE_TOOLS.map(t => `<th class="cce-eh-tool ${t.key === 'obs' ? 'cce-eh-obs' : ''}">${CCE_SHORT_LABELS[t.key]}</th>`).join('')}
+              <th class="cce-eh-stool">तोंडी</th>
+              <th class="cce-eh-stool">प्रात्य.</th>
+              <th class="cce-eh-stool">लेखी</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+          </tbody>
+        </table>
+      </div>
+      <div class="cce-easy-hint">
+        <span>💡 पहिल्या ओळीत <strong>${escSubj}</strong> साठी स्वतंत्र <strong>गुण पैकी</strong> सेट करा; <code>0</code> किंवा रिकामे ठेवलेले साधन बंद होईल.</span>
+      </div>
+    </div>
+  `;
+}
+
+function formatDobDisplay(dobStr) {
+  if (!dobStr) return '___ / ___ / ____';
+  const parts = String(dobStr).split('-');
+  if (parts.length === 3) return `${parts[2]} / ${parts[1]} / ${parts[0]}`;
+  return dobStr;
+}
+
+function generateSingleCceSheetHtml(cls, student, isEditable = false) {
+  const teacherName = cls.teacher || appData.schoolInfo.teachers[cls.classNum] || '';
+  const dobText = formatDobDisplay(student.dob);
+
+  function buildTermHeaderHtml(semLabel) {
+    return `
+      <th colspan="9" class="cce-term-group">(अ) आकारिक मूल्यमापन Formative Evaluation (A)</th>
+      <th colspan="4" class="cce-term-group">(ब) संकलित मूल्यमापन Summative Evaluation (B)</th>
+      <th rowspan="2" class="cce-narrow">एकूण<br>(अ+ब)<br>Total</th>
+      <th rowspan="2" class="cce-narrow">श्रेणी<br>Grade</th>
+    `;
+  }
+
+  function buildToolSubHeadersHtml() {
+    return `
+      ${CCE_FORMATIVE_TOOLS.map(t => `<th class="cce-tool-th"><div class="cce-rot-text">${t.num}. ${t.mr}</div></th>`).join('')}
+      <th class="cce-sum-th">एकूण<br>Total</th>
+      <th class="cce-tool-th"><div class="cce-rot-text">तोंडी Oral</div></th>
+      <th class="cce-tool-th"><div class="cce-rot-text">प्रात्य. Prac.</div></th>
+      <th class="cce-tool-th"><div class="cce-rot-text">लेखी Written</div></th>
+      <th class="cce-sum-th">एकूण<br>Total</th>
+    `;
+  }
+
+  function buildSubjectTermCells(sem, subj) {
+    const cfg = getEffectiveCceToolConfig(cls.classNum, subj);
+    const scheme = getCceSchemeForClass(cls.classNum, subj);
+    const entry = getStudentCceEntry(student, sem, subj);
+    const calc = calculateCceSubjectTerm(student, cls.classNum, sem, subj);
+    const domKey = `${sem}-${encodeURIComponent(subj)}`;
+    const escSubj = escapeHtml(subj);
+
+    // Row 1: प्राप्त गुण (Marks Obtained) — show "—" & grey shading for disabled tools (max = 0)
+    let rowObt = '';
+    CCE_FORMATIVE_TOOLS.forEach(t => {
+      const val = entry.f && entry.f[t.key] !== undefined && entry.f[t.key] !== null ? entry.f[t.key] : '';
+      const maxVal = Number(cfg.tools[t.key]) || 0;
+      if (maxVal <= 0) {
+        rowObt += `<td class="cce-tool-off">—</td>`;
+      } else if (isEditable) {
+        rowObt += `<td><input type="number" min="0" max="${maxVal}" class="cce-input" value="${val}" oninput="updateCceMark(${cls.classNum}, ${student.roll}, ${sem}, '${escSubj}', 'f', '${t.key}', this.value, this, ${maxVal})"></td>`;
+      } else {
+        rowObt += `<td>${val !== '' ? val : ''}</td>`;
+      }
+    });
+    rowObt += `<td class="cce-total-cell" id="cce-ftot-${domKey}">${calc.fTotal}</td>`;
+
+    if (scheme.isCoCurricular) {
+      rowObt += `<td colspan="4" rowspan="2" class="cce-disabled-cell" title="कला/कार्या/शाशि साठी फक्त आकारिक १०० गुण">लागू नाही</td>`;
+    } else {
+      const sOral = entry.s && entry.s.oral !== undefined && entry.s.oral !== null ? entry.s.oral : '';
+      const sPrac = entry.s && entry.s.prac !== undefined && entry.s.prac !== null ? entry.s.prac : '';
+      const sWri = entry.s && entry.s.written !== undefined && entry.s.written !== null ? entry.s.written : '';
+      if (cfg.sumOral <= 0) {
+        rowObt += `<td class="cce-tool-off">—</td>`;
+      } else if (isEditable) {
+        rowObt += `<td><input type="number" min="0" max="${cfg.sumOral}" class="cce-input" value="${sOral}" oninput="updateCceMark(${cls.classNum}, ${student.roll}, ${sem}, '${escSubj}', 's', 'oral', this.value, this, ${cfg.sumOral})"></td>`;
+      } else {
+        rowObt += `<td>${sOral}</td>`;
+      }
+      if (cfg.sumPrac <= 0) {
+        rowObt += `<td class="cce-tool-off">—</td>`;
+      } else if (isEditable) {
+        rowObt += `<td><input type="number" min="0" max="${cfg.sumPrac}" class="cce-input" value="${sPrac}" oninput="updateCceMark(${cls.classNum}, ${student.roll}, ${sem}, '${escSubj}', 's', 'prac', this.value, this, ${cfg.sumPrac})"></td>`;
+      } else {
+        rowObt += `<td>${sPrac}</td>`;
+      }
+      if (isEditable) {
+        rowObt += `<td><input type="number" min="0" max="${cfg.sumWritten}" class="cce-input" value="${sWri}" oninput="updateCceMark(${cls.classNum}, ${student.roll}, ${sem}, '${escSubj}', 's', 'written', this.value, this, ${cfg.sumWritten})"></td>`;
+      } else {
+        rowObt += `<td>${sWri}</td>`;
+      }
+      rowObt += `<td class="cce-total-cell" id="cce-stot-${domKey}">${calc.sTotal}</td>`;
+    }
+
+    rowObt += `<td class="cce-grand-cell" rowspan="2" id="cce-tot-${domKey}">${calc.total}</td>`;
+    rowObt += `<td class="cce-grade-cell" rowspan="2"><span id="cce-grd-${domKey}" class="${calc.grade ? getGradeBadgeClass(calc.grade) : ''}">${calc.grade || '-'}</span></td>`;
+
+    // Row 2: गुण पैकी (Total Max Marks)
+    let rowMax = '';
+    CCE_FORMATIVE_TOOLS.forEach(t => {
+      const mVal = Number(cfg.tools[t.key]) || 0;
+      rowMax += mVal > 0 ? `<td class="cce-max-cell">${mVal}</td>` : `<td class="cce-max-cell cce-tool-off">—</td>`;
+    });
+    rowMax += `<td class="cce-max-cell cce-total-cell">${scheme.formativeMax}</td>`;
+    if (!scheme.isCoCurricular) {
+      rowMax += Number(cfg.sumOral) > 0 ? `<td class="cce-max-cell">${cfg.sumOral}</td>` : `<td class="cce-max-cell cce-tool-off">—</td>`;
+      rowMax += Number(cfg.sumPrac) > 0 ? `<td class="cce-max-cell">${cfg.sumPrac}</td>` : `<td class="cce-max-cell cce-tool-off">—</td>`;
+      rowMax += `<td class="cce-max-cell">${cfg.sumWritten}</td>`;
+      rowMax += `<td class="cce-max-cell cce-total-cell">${scheme.summativeMax}</td>`;
+    }
+
+    return { rowObt, rowMax };
+  }
+
+  let bodyRows = '';
+  cls.subjects.forEach(subj => {
+    const t1 = buildSubjectTermCells(1, subj);
+    const t2 = buildSubjectTermCells(2, subj);
+    bodyRows += `
+      <tr>
+        <td rowspan="2" class="cce-subj-cell"><strong>${escapeHtml(subj)}</strong></td>
+        <td class="cce-sublabel">प्राप्त गुण</td>
+        ${t1.rowObt}
+        ${t2.rowObt}
+      </tr>
+      <tr class="cce-max-row">
+        <td class="cce-sublabel">गुण पैकी</td>
+        ${t1.rowMax}
+        ${t2.rowMax}
+      </tr>
+    `;
+  });
+
+  return `
+    <div class="cce-sheet-container ${isEditable ? 'desktop-table-wrap' : ''}">
+      <div class="cce-sheet-header">
+        <div class="cce-sheet-title">
+          सातत्यपूर्ण सर्वंकष मूल्यमापन (आकारिक व संकलित) — Continuous Comprehensive Evaluation
+        </div>
+        <div class="cce-sheet-subtitle">
+          ${escapeHtml(appData.schoolInfo.schoolName)} | शासन निर्णय दि. २० ऑगस्ट २०१० (प्रपत्र अ)
+        </div>
+        <div class="cce-student-meta">
+          <div><strong>विद्यार्थ्याचे नाव:</strong> ${escapeHtml(student.name)}</div>
+          <div><strong>ह.क्र. (R.No.):</strong> ${student.roll}</div>
+          <div><strong>इयत्ता व तुकडी:</strong> ${cls.className}${student.section ? ` (${escapeHtml(student.section)})` : ''}</div>
+          <div><strong>ज.रजि.क्र. (G.R.No.):</strong> ${escapeHtml(student.grNo || '-')}</div>
+          <div><strong>जन्म दिनांक:</strong> ${escapeHtml(dobText)}</div>
+          <div><strong>वर्ष:</strong> ${escapeHtml(appData.schoolInfo.session)}</div>
+        </div>
+      </div>
+
+      <div class="table-responsive cce-table-fill-wrap">
+        <table class="data-table cce-matrix-table">
+          <colgroup>
+            <col style="width:9.2%">
+            <col style="width:5.4%">
+            <!-- Term 1 (15 cols = 42.7%) -->
+            <col style="width:2.65%"><col style="width:2.65%"><col style="width:2.65%"><col style="width:2.65%">
+            <col style="width:2.65%"><col style="width:2.65%"><col style="width:2.65%"><col style="width:2.65%">
+            <col style="width:3.1%">
+            <col style="width:2.8%"><col style="width:2.8%"><col style="width:2.9%"><col style="width:3.1%">
+            <col style="width:3.4%"><col style="width:3.4%">
+            <!-- Term 2 (15 cols = 42.7%) -->
+            <col style="width:2.65%"><col style="width:2.65%"><col style="width:2.65%"><col style="width:2.65%">
+            <col style="width:2.65%"><col style="width:2.65%"><col style="width:2.65%"><col style="width:2.65%">
+            <col style="width:3.1%">
+            <col style="width:2.8%"><col style="width:2.8%"><col style="width:2.9%"><col style="width:3.1%">
+            <col style="width:3.4%"><col style="width:3.4%">
+          </colgroup>
+          <thead>
+            <tr>
+              <th rowspan="3" class="cce-subj-th">विषय<br>Subject</th>
+              <th rowspan="3" class="cce-sublabel-th">तपशील</th>
+              <th colspan="15" class="cce-term-title">प्रथम सत्र / I Term</th>
+              <th colspan="15" class="cce-term-title">द्वितीय सत्र / II Term</th>
+            </tr>
+            <tr>
+              ${buildTermHeaderHtml('प्रथम सत्र')}
+              ${buildTermHeaderHtml('द्वितीय सत्र')}
+            </tr>
+            <tr>
+              ${buildToolSubHeadersHtml()}
+              ${buildToolSubHeadersHtml()}
+            </tr>
+          </thead>
+          <tbody>
+            ${bodyRows}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="cce-footer-block">
+        <div class="cce-sheet-note">
+          श्रेणी: अ-१ (९१–१००) | अ-२ (८१–९०) | ब-१ (७१–८०) | ब-२ (६१–७०) | क-१ (५१–६०) | क-२ (४१–५०) | ड (३१–४०) | ई-१ (२१–३०) | ई-२ (२० व कमी)
+          &nbsp;•&nbsp; कला, कार्यानुभव व शाशि साठी फक्त आकारिक १०० गुण लागू.
+        </div>
+
+        <div class="cce-signatures">
+          <div class="cce-sig-box">वर्गशिक्षक स्वाक्षरी (प्रथम सत्र)${teacherName && teacherName.trim() ? `<br><small>(${escapeHtml(teacherName.trim())})</small>` : ''}</div>
+          <div class="cce-sig-box">मुख्याध्यापक स्वाक्षरी (प्रथम सत्र)</div>
+          <div class="cce-sig-box">वर्गशिक्षक स्वाक्षरी (द्वितीय सत्र)${teacherName && teacherName.trim() ? `<br><small>(${escapeHtml(teacherName.trim())})</small>` : ''}</div>
+          <div class="cce-sig-box">मुख्याध्यापक स्वाक्षरी (द्वितीय सत्र)</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function buildMobileCceCardsHtml(cls, student) {
+  const sem = mobileCceSem === 2 ? 2 : 1;
+  let cards = '';
+  cls.subjects.forEach(subj => {
+    const cfg = getEffectiveCceToolConfig(cls.classNum, subj);
+    const scheme = getCceSchemeForClass(cls.classNum, subj);
+    const entry = getStudentCceEntry(student, sem, subj);
+    const calc = calculateCceSubjectTerm(student, cls.classNum, sem, subj);
+    const domKey = `${sem}-${encodeURIComponent(subj)}`;
+    const escSubj = escapeHtml(subj);
+
+    const activeTools = CCE_FORMATIVE_TOOLS.filter(t => (Number(cfg.tools[t.key]) || 0) > 0);
+    const fInputs = activeTools.map(t => {
+      const val = entry.f && entry.f[t.key] !== undefined && entry.f[t.key] !== null ? entry.f[t.key] : '';
+      const maxVal = Number(cfg.tools[t.key]) || 0;
+      return `
+        <div class="mob-cce-field">
+          <label>${t.num}. ${t.mr} <small>(/${maxVal})</small></label>
+          <input type="number" inputmode="numeric" min="0" max="${maxVal}" class="mob-mark-input" value="${val}" placeholder="0" oninput="updateCceMark(${cls.classNum}, ${student.roll}, ${sem}, '${escSubj}', 'f', '${t.key}', this.value, this, ${maxVal})">
+        </div>
+      `;
+    }).join('');
+
+    let sBlock = '';
+    if (scheme.isCoCurricular) {
+      sBlock = `<div style="font-size:0.78rem; color:#64748b; background:#f1f5f9; padding:0.4rem 0.6rem; border-radius:6px; margin-top:0.5rem;">कला/कार्या/शाशि साठी संकलित लागू नाही (फक्त आकारिक १०० गुण).</div>`;
+    } else {
+      const sOral = entry.s && entry.s.oral !== undefined && entry.s.oral !== null ? entry.s.oral : '';
+      const sPrac = entry.s && entry.s.prac !== undefined && entry.s.prac !== null ? entry.s.prac : '';
+      const sWri = entry.s && entry.s.written !== undefined && entry.s.written !== null ? entry.s.written : '';
+      sBlock = `
+        <div class="mob-cce-subhead">(ब) संकलित मूल्यमापन (एकूण /${scheme.summativeMax})</div>
+        <div class="mob-cce-grid">
+          ${cfg.sumOral > 0 ? `<div class="mob-cce-field"><label>तोंडी <small>(/${cfg.sumOral})</small></label><input type="number" inputmode="numeric" min="0" max="${cfg.sumOral}" class="mob-mark-input" value="${sOral}" placeholder="0" oninput="updateCceMark(${cls.classNum}, ${student.roll}, ${sem}, '${escSubj}', 's', 'oral', this.value, this, ${cfg.sumOral})"></div>` : ''}
+          ${cfg.sumPrac > 0 ? `<div class="mob-cce-field"><label>प्रात्य. <small>(/${cfg.sumPrac})</small></label><input type="number" inputmode="numeric" min="0" max="${cfg.sumPrac}" class="mob-mark-input" value="${sPrac}" placeholder="0" oninput="updateCceMark(${cls.classNum}, ${student.roll}, ${sem}, '${escSubj}', 's', 'prac', this.value, this, ${cfg.sumPrac})"></div>` : ''}
+          <div class="mob-cce-field">
+            <label>लेखी <small>(/${cfg.sumWritten})</small></label>
+            <input type="number" inputmode="numeric" min="0" max="${cfg.sumWritten}" class="mob-mark-input" value="${sWri}" placeholder="0" oninput="updateCceMark(${cls.classNum}, ${student.roll}, ${sem}, '${escSubj}', 's', 'written', this.value, this, ${cfg.sumWritten})">
+          </div>
+        </div>
+      `;
+    }
+
+    cards += `
+      <details class="mob-card mob-cce-details">
+        <summary class="mob-cce-summary">
+          <div>
+            <div class="mob-student-title">${escapeHtml(subj)}</div>
+            <div class="mob-pen-line">
+              अ: <strong id="mob-cce-ftot-${domKey}">${calc.hasAny ? calc.fTotal : 0}</strong>/${scheme.formativeMax}
+              ${!scheme.isCoCurricular ? ` | ब: <strong id="mob-cce-stot-${domKey}">${calc.hasAny ? calc.sTotal : 0}</strong>/${scheme.summativeMax}` : ''}
+              | एकूण: <strong id="mob-cce-tot-${domKey}">${calc.hasAny ? calc.totalNum : 0}</strong>/100
+            </div>
+          </div>
+          <span id="mob-cce-grd-${domKey}" class="mob-grade-pill ${calc.grade ? getGradeBadgeClass(calc.grade) : ''}">${calc.grade || '-'}</span>
+        </summary>
+        <div style="margin-top:0.55rem; padding-top:0.5rem; border-top:1px solid #e2e8f0;">
+          <div class="mob-cce-subhead">(अ) आकारिक मूल्यमापन — निवडलेली ${activeTools.length} साधने (/${scheme.formativeMax})</div>
+          <div class="mob-cce-grid">${fInputs || '<div style="color:#64748b; font-size:0.8rem;">कोणतेही साधन निवडलेले नाही.</div>'}</div>
+          ${sBlock}
+        </div>
+      </details>
+    `;
+  });
+
+  return `
+    <div class="mobile-cards-list no-print">
+      <div class="mob-sem-toggle">
+        <button type="button" class="${sem === 1 ? 'active' : ''}" onclick="setMobileCceSem(1)">प्रथम सत्र (Term I)</button>
+        <button type="button" class="${sem === 2 ? 'active' : ''}" onclick="setMobileCceSem(2)">द्वितीय सत्र (Term II)</button>
+      </div>
+      ${cards}
+    </div>
+  `;
+}
+
+function setMobileCceSem(sem) {
+  mobileCceSem = Number(sem) === 2 ? 2 : 1;
+  renderCurrentTab();
+}
+
+function selectClassForCce(classNum) {
+  currentSelectedClass = Number(classNum);
+  cceSelectedStudentIdx = 0;
+  renderCurrentTab();
+}
+
+function changeCceStudent(idx) {
+  cceSelectedStudentIdx = Number(idx) || 0;
+  renderCurrentTab();
+}
+
+function ccePrevStudent() {
+  if (cceSelectedStudentIdx > 0) {
+    cceSelectedStudentIdx--;
+    renderCurrentTab();
+  }
+}
+
+function cceNextStudent() {
+  const cls = appData.classesData[currentSelectedClass];
+  if (cls && cls.students && cceSelectedStudentIdx < cls.students.length - 1) {
+    cceSelectedStudentIdx++;
+    renderCurrentTab();
+  }
+}
+
+function renderCceEntryView(container) {
+  const activeClasses = getActiveClasses();
+  if (!activeClasses.includes(currentSelectedClass)) {
+    currentSelectedClass = activeClasses[0] || 1;
+  }
+  const cls = appData.classesData[currentSelectedClass];
+  if (!cls) return;
+
+  const students = cls.students || [];
+  if (cceSelectedStudentIdx >= students.length) cceSelectedStudentIdx = 0;
+  if (cceSelectedStudentIdx < 0) cceSelectedStudentIdx = 0;
+
+  const schemeMain = getCceSchemeForClass(currentSelectedClass, 'मराठी');
+
+  let html = `
+    <div class="card no-print">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.85rem;">
+        <div>
+          <h2 style="font-size:1.3rem; font-weight:800; color:var(--primary);">
+            📝 आकारिक व संकलित मूल्यमापन (CCE नमुना) - ${cls.className}
+          </h2>
+          <div style="font-size:0.84rem; color:var(--text-muted);">
+            मुख्य विषय विभागणी: आकारिक <strong>${schemeMain.formativeMax}</strong> + संकलित तोंडी/प्रात्य. <strong>${schemeMain.summativeOralPracMax}</strong> + लेखी <strong>${schemeMain.summativeWrittenMax}</strong> = <strong>१००</strong> | कला/कार्या/शाशि: फक्त आकारिक <strong>१००</strong>
+          </div>
+        </div>
+        <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+          <button class="btn btn-secondary btn-sm" onclick="switchTab('marksheet', ${currentSelectedClass})">
+            ✍️ थेट १०० गुण मोड
+          </button>
+          <button class="btn btn-success btn-sm" onclick="saveAllMarks()">
+            💾 बदल सेव्ह करा
+          </button>
+          <button class="btn btn-primary btn-sm" onclick="printCurrentCceSheet()">
+            🖨️ हे पत्रक प्रिंट (A4)
+          </button>
+          <button class="btn btn-warning btn-sm" onclick="bulkPrintAllCceSheets(${currentSelectedClass})">
+            🖨️ सर्व वर्गाची पत्रके प्रिंट
+          </button>
+        </div>
+      </div>
+
+      <div class="class-pills">
+        ${activeClasses.map(c => `
+          <button class="class-pill ${c === currentSelectedClass ? 'active' : ''}" onclick="selectClassForCce(${c})">
+            इयत्ता ${c} (${appData.classesData[c].students.length})
+          </button>
+        `).join('')}
+      </div>
+
+      ${students.length > 0 ? `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.65rem;">
+          <div class="cce-mode-switcher">
+            <button type="button" class="${cceViewMode === 'easy' ? 'active' : ''}" onclick="setCceViewMode('easy')">🖥️ सोपा एंट्री (मोठे फॉन्ट)</button>
+            <button type="button" class="${cceViewMode === 'subject' ? 'active' : ''}" onclick="setCceViewMode('subject')">📚 विषयनिहाय वेगवान एंट्री</button>
+            <button type="button" class="${cceViewMode === 'print' ? 'active' : ''}" onclick="setCceViewMode('print')">📄 प्रिंट नमुना (प्रतिमा २)</button>
+          </div>
+          ${cceViewMode !== 'subject' ? `
+            <div style="display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap;">
+              <button class="btn btn-secondary btn-sm" onclick="ccePrevStudent()" ${cceSelectedStudentIdx === 0 ? 'disabled' : ''}>← मागील</button>
+              <select class="form-control" style="width:auto; min-width:200px; font-weight:700; padding:0.35rem 0.6rem;" onchange="changeCceStudent(this.value)">
+                ${students.map((s, i) => `<option value="${i}" ${i === cceSelectedStudentIdx ? 'selected' : ''}>${s.roll}. ${escapeHtml(s.name)} (${s.gender})</option>`).join('')}
+              </select>
+              <button class="btn btn-secondary btn-sm" onclick="cceNextStudent()" ${cceSelectedStudentIdx >= students.length - 1 ? 'disabled' : ''}>पुढील →</button>
+            </div>
+          ` : ''}
+        </div>
+      ` : ''}
+    </div>
+  `;
+
+  if (students.length === 0) {
+    html += `
+      <div class="card" style="text-align:center; padding:2.5rem;">
+        <h3>या वर्गात कोणतेही विद्यार्थी नाहीत.</h3>
+        <button class="btn btn-primary" style="margin-top:0.75rem;" onclick="switchTab('students', ${currentSelectedClass})">👥 विद्यार्थी जोडा</button>
+      </div>
+    `;
+    container.innerHTML = html;
+    return;
+  }
+
+  const student = students[cceSelectedStudentIdx];
+  if (cceViewMode === 'easy') {
+    html += buildEasyCceEntryHtml(cls, student);
+    // Hidden official Image-2 dual-term sheet used automatically when printing A4 Landscape
+    html += `<div class="cce-print-only">${generateSingleCceSheetHtml(cls, student, false)}</div>`;
+  } else if (cceViewMode === 'subject') {
+    html += buildSubjectWiseCceEntryHtml(cls);
+    html += `<div class="cce-print-only">${generateSingleCceSheetHtml(cls, student, false)}</div>`;
+  } else {
+    html += generateSingleCceSheetHtml(cls, student, true);
+  }
+  html += buildMobileCceCardsHtml(cls, student);
+  container.innerHTML = html;
+}
+
+function printCurrentCceSheet() {
+  const cls = appData.classesData[currentSelectedClass];
+  if (cls && cls.students && cls.students[cceSelectedStudentIdx]) {
+    const printWrap = document.querySelector('.cce-print-only');
+    if (printWrap) {
+      printWrap.innerHTML = generateSingleCceSheetHtml(cls, cls.students[cceSelectedStudentIdx], false);
+    }
+  }
+  printDocument('landscape');
+}
+
+function bulkPrintAllCceSheets(classNum) {
+  const cls = appData.classesData[classNum];
+  if (!cls || cls.students.length === 0) {
+    showToast('या वर्गात विद्यार्थी नाहीत!', 'warning');
+    return;
+  }
+  const container = document.getElementById('tab-container');
+  let html = `
+    <div class="no-print" style="margin-bottom:1rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+      <button class="btn btn-secondary" onclick="renderCceEntryView(document.getElementById('tab-container'))">⬅️ मागे जा</button>
+      <button class="btn btn-primary" onclick="printDocument('landscape')">🖨️ सर्व ${cls.students.length} CCE पत्रके प्रिंट करा (A4 Landscape)</button>
+    </div>
+  `;
+  cls.students.forEach(st => {
+    html += generateSingleCceSheetHtml(cls, st, false);
+  });
+  container.innerHTML = html;
+  applyPrintOrientation('landscape');
+}
+
+function buildCfgToolCard(bucket, t, val) {
+  const isOn = Number(val) > 0;
+  return `
+    <div id="cce-cfg-card-${bucket}-${t.key}" class="cce-cfg-card ${isOn ? 'active' : 'off'}">
+      <label class="cce-cfg-toggle">
+        <input type="checkbox" id="cce-cfg-chk-${bucket}-${t.key}" ${isOn ? 'checked' : ''} onchange="toggleCceConfigTool('${bucket}', '${t.key}', this.checked)">
+        <span>${t.num}. ${t.mr}</span>
+      </label>
+      <input type="number" min="0" max="100" class="form-control cce-cfg-num" id="cce-cfg-${bucket}-${t.key}" value="${val || 0}" ${isOn ? '' : 'disabled'} oninput="updateCceConfigLiveSum()">
+    </div>
+  `;
+}
+
+function toggleCceConfigTool(bucket, key, isChecked) {
+  const inp = document.getElementById(`cce-cfg-${bucket}-${key}`);
+  const card = document.getElementById(`cce-cfg-card-${bucket}-${key}`);
+  if (inp) {
+    inp.disabled = !isChecked;
+    if (!isChecked) inp.value = 0;
+    else if (Number(inp.value) === 0) inp.value = 10;
+  }
+  if (card) {
+    card.classList.toggle('active', !!isChecked);
+    card.classList.toggle('off', !isChecked);
+  }
+  updateCceConfigLiveSum();
+}
+
+function applyCceToolPreset(bucket, preset) {
+  const classNum = Number(document.getElementById('cce-cfg-classnum').value) || 1;
+  const scheme = getCceSchemeForClass(classNum, bucket === 'co' ? 'कला' : 'मराठी');
+  let vals = {};
+
+  if (preset === '0') {
+    vals = {};
+  } else if (preset === '8') {
+    vals = getDefaultCceToolConfig(classNum, bucket === 'co' ? 'कला' : 'मराठी').tools;
+  } else if (preset === '5') {
+    const f = scheme.formativeMax;
+    const base = Math.floor(f / 5);
+    const rem = f - base * 5;
+    vals = { obs: base, oral: base, act: base + rem, proj: base, test: base };
+  } else if (preset === '3') {
+    if (bucket === 'co') {
+      vals = { obs: 30, prac: 40, act: 30 };
+    } else {
+      const f = scheme.formativeMax;
+      const base = Math.floor(f / 3);
+      const rem = f - base * 3;
+      vals = { obs: base, oral: base, test: base + rem };
+    }
+  }
+
+  CCE_FORMATIVE_TOOLS.forEach(t => {
+    const v = vals[t.key] || 0;
+    const chk = document.getElementById(`cce-cfg-chk-${bucket}-${t.key}`);
+    const inp = document.getElementById(`cce-cfg-${bucket}-${t.key}`);
+    const card = document.getElementById(`cce-cfg-card-${bucket}-${t.key}`);
+    if (chk) chk.checked = v > 0;
+    if (inp) { inp.value = v; inp.disabled = v <= 0; }
+    if (card) { card.classList.toggle('active', v > 0); card.classList.toggle('off', v <= 0); }
+  });
+
+  updateCceConfigLiveSum();
+}
+
+function updateCceConfigLiveSum() {
+  const classNum = Number(document.getElementById('cce-cfg-classnum')?.value) || 1;
+  const mainTarget = getCceSchemeForClass(classNum, 'मराठी').formativeMax;
+  let mainSum = 0, mainCount = 0;
+  let coSum = 0, coCount = 0;
+  CCE_FORMATIVE_TOOLS.forEach(t => {
+    const mv = Number(document.getElementById(`cce-cfg-main-${t.key}`)?.value) || 0;
+    if (mv > 0) { mainSum += mv; mainCount++; }
+    const cv = Number(document.getElementById(`cce-cfg-co-${t.key}`)?.value) || 0;
+    if (cv > 0) { coSum += cv; coCount++; }
+  });
+
+  const mainBar = document.getElementById('cce-cfg-sum-main');
+  if (mainBar) {
+    const ok = mainSum === mainTarget;
+    mainBar.className = `cce-cfg-sum-bar ${ok ? 'ok' : 'warn'}`;
+    mainBar.innerHTML = `<span>वापरलेली साधने: <strong>${mainCount} / 8</strong></span><span>बेरीज: <strong>${mainSum} / ${mainTarget}</strong> ${ok ? '✅ अचूक!' : '⚠️ जुळवून घ्या'}</span>`;
+  }
+
+  const coBar = document.getElementById('cce-cfg-sum-co');
+  if (coBar) {
+    const ok = coSum === 100;
+    coBar.className = `cce-cfg-sum-bar ${ok ? 'ok' : 'warn'}`;
+    coBar.innerHTML = `<span>वापरलेली साधने: <strong>${coCount} / 8</strong></span><span>बेरीज: <strong>${coSum} / 100</strong> ${ok ? '✅ अचूक!' : '⚠️ जुळवून घ्या'}</span>`;
+  }
+}
+
+function openCceConfigModal(classNum) {
+  classNum = Number(classNum) || currentSelectedClass;
+  const cls = appData.classesData[classNum];
+  if (!cls) return;
+  const mainScheme = getCceSchemeForClass(classNum, 'मराठी');
+  const mainCfg = getEffectiveCceToolConfig(classNum, 'मराठी');
+  const coCfg = getEffectiveCceToolConfig(classNum, 'कला');
+
+  document.getElementById('cce-config-class-title').textContent = cls.className;
+  document.getElementById('cce-config-modal-body').innerHTML = `
+    <input type="hidden" id="cce-cfg-classnum" value="${classNum}">
+    <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:0.75rem;">
+      ज्या साधनांचा वापर करायचा आहे <strong>फक्त तीच टिक (✓) करून त्यांचे गुण लिहा</strong>. न निवडलेली साधने एंट्री स्क्रीनवरून आपोआप लपवली जातील!
+    </p>
+
+    <div class="cce-cfg-section-head">
+      <h4>अ) मुख्य विषय (लक्ष्य: ${mainScheme.formativeMax})</h4>
+      <div class="cce-cfg-presets">
+        <button type="button" class="preset-btn" onclick="applyCceToolPreset('main', '5')">⚡ ५ साधने</button>
+        <button type="button" class="preset-btn" onclick="applyCceToolPreset('main', '3')">⚡ ३ साधने</button>
+        <button type="button" class="preset-btn" onclick="applyCceToolPreset('main', '8')">सर्व ८</button>
+        <button type="button" class="preset-btn" onclick="applyCceToolPreset('main', '0')">० करा</button>
+      </div>
+    </div>
+    <div class="cce-cfg-grid">
+      ${CCE_FORMATIVE_TOOLS.map(t => buildCfgToolCard('main', t, mainCfg.tools[t.key] || 0)).join('')}
+    </div>
+    <div id="cce-cfg-sum-main" class="cce-cfg-sum-bar"></div>
+
+    <div class="form-row" style="grid-template-columns:repeat(3, 1fr); margin:0.75rem 0 1rem 0;">
+      <div class="form-group" style="margin-bottom:0;">
+        <label style="font-size:0.78rem;">संकलित तोंडी:</label>
+        <input type="number" min="0" max="10" class="form-control" id="cce-cfg-sum-oral" value="${mainCfg.sumOral}">
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label style="font-size:0.78rem;">संकलित प्रात्य.:</label>
+        <input type="number" min="0" max="10" class="form-control" id="cce-cfg-sum-prac" value="${mainCfg.sumPrac}">
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label style="font-size:0.78rem;">संकलित लेखी:</label>
+        <input type="number" min="0" max="100" class="form-control" id="cce-cfg-sum-written" value="${mainCfg.sumWritten}" readonly style="background:#f1f5f9;">
+      </div>
+    </div>
+
+    <div class="cce-cfg-section-head">
+      <h4>ब) कला, कार्यानुभव व शाशि (लक्ष्य: १००)</h4>
+      <div class="cce-cfg-presets">
+        <button type="button" class="preset-btn" onclick="applyCceToolPreset('co', '3')">⚡ ३ साधने</button>
+        <button type="button" class="preset-btn" onclick="applyCceToolPreset('co', '5')">⚡ ५ साधने</button>
+        <button type="button" class="preset-btn" onclick="applyCceToolPreset('co', '8')">सर्व ८</button>
+        <button type="button" class="preset-btn" onclick="applyCceToolPreset('co', '0')">० करा</button>
+      </div>
+    </div>
+    <div class="cce-cfg-grid">
+      ${CCE_FORMATIVE_TOOLS.map(t => buildCfgToolCard('co', t, coCfg.tools[t.key] || 0)).join('')}
+    </div>
+    <div id="cce-cfg-sum-co" class="cce-cfg-sum-bar"></div>
+  `;
+  document.getElementById('cce-config-modal').classList.add('active');
+  updateCceConfigLiveSum();
+}
+
+function closeCceConfigModal() {
+  document.getElementById('cce-config-modal').classList.remove('active');
+}
+
+function saveCceConfigModal() {
+  const classNum = Number(document.getElementById('cce-cfg-classnum').value);
+  const mainScheme = getCceSchemeForClass(classNum, 'मराठी');
+
+  const mainTools = {};
+  let mainSum = 0;
+  CCE_FORMATIVE_TOOLS.forEach(t => {
+    const v = Number(document.getElementById(`cce-cfg-main-${t.key}`).value) || 0;
+    mainTools[t.key] = v;
+    mainSum += v;
+  });
+
+  const sumOral = Number(document.getElementById('cce-cfg-sum-oral').value) || 0;
+  const sumPrac = Number(document.getElementById('cce-cfg-sum-prac').value) || 0;
+  const sumWritten = mainScheme.summativeWrittenMax;
+
+  const coTools = {};
+  let coSum = 0;
+  CCE_FORMATIVE_TOOLS.forEach(t => {
+    const v = Number(document.getElementById(`cce-cfg-co-${t.key}`).value) || 0;
+    coTools[t.key] = v;
+    coSum += v;
+  });
+
+  if (mainSum !== mainScheme.formativeMax) {
+    showToast(`मुख्य विषयांच्या आकारिक साधनांची बेरीज ${mainScheme.formativeMax} असणे आवश्यक आहे! (सध्या: ${mainSum})`, 'warning');
+    return;
+  }
+  if (sumOral + sumPrac !== mainScheme.summativeOralPracMax) {
+    showToast(`संकलित तोंडी + प्रात्य. यांची बेरीज ${mainScheme.summativeOralPracMax} असावी! (सध्या: ${sumOral + sumPrac})`, 'warning');
+    return;
+  }
+  if (coSum !== 100) {
+    showToast(`कला/कार्या/शाशि आकारिक बेरीज १०० असणे आवश्यक आहे! (सध्या: ${coSum})`, 'warning');
+    return;
+  }
+
+  if (!appData.cceToolConfigs) appData.cceToolConfigs = {};
+  appData.cceToolConfigs[classNum] = {
+    main: { tools: mainTools, sumOral, sumPrac, sumWritten },
+    co: { tools: coTools, sumOral: 0, sumPrac: 0, sumWritten: 0 }
+  };
+
+  saveDataToStorage();
+  closeCceConfigModal();
+  renderCurrentTab();
+  showToast('गुण विभागणी यशस्वीरीत्या सेव्ह केली!', 'success');
+}
+
+function resetCceConfigToDefault() {
+  const classNum = Number(document.getElementById('cce-cfg-classnum').value);
+  if (appData.cceToolConfigs && appData.cceToolConfigs[classNum]) {
+    delete appData.cceToolConfigs[classNum];
+    saveDataToStorage();
+  }
+  closeCceConfigModal();
+  renderCurrentTab();
+  showToast('शासकीय डिफॉल्ट गुण विभागणी पूर्ववत केली!', 'info');
 }
 
 /* ==========================================================================
@@ -3964,6 +5358,8 @@ function generateSingleReportCardHtml(cls, student) {
         ${student.motherName ? `<div><strong>वर्गशिक्षक:</strong> ${teacherName}</div>` : `<div><strong>एकूण कामाचे दिवस:</strong> ${cls.workingDays}</div>`}
         ${student.motherName ? `<div><strong>एकूण कामाचे दिवस:</strong> ${cls.workingDays}</div>` : `<div><strong>विद्यार्थी हजर दिवस:</strong> ${student.presentDays || 0} (${attPct}%)</div>`}
         ${student.motherName ? `<div><strong>विद्यार्थी हजर दिवस:</strong> ${student.presentDays || 0} (${attPct}%)</div>` : (student.socialCategory ? `<div><strong>प्रवर्ग:</strong> ${escapeHtml(student.socialCategory)}</div>` : '')}
+        ${student.dob ? `<div><strong>जन्म दिनांक:</strong> ${escapeHtml(formatDobDisplay(student.dob))}</div>` : ''}
+        ${student.grNo ? `<div><strong>ज.रजि.क्र. (G.R.No.):</strong> ${escapeHtml(student.grNo)}</div>` : ''}
       </div>
 
       <div class="table-responsive" style="margin-bottom:1rem;">
@@ -4309,7 +5705,7 @@ function renderInfoView(container) {
         </ol>
 
         <div style="background:#fef3c7; border:1px solid #f59e0b; padding:1rem; border-radius:6px; margin-bottom:1.5rem;">
-          <h4 style="color:#92400e; font-weight:700; margin-bottom:0.3rem;">श्रेणी विभागणी निकष (Grading Criteria):</h4>
+          <h4 style="color:#92400e; font-weight:700; margin-bottom:0.3rem;">श्रेणी विभागणी निकष (शासन निर्णय दि. २० ऑगस्ट २०१० — प्रपत्र अ):</h4>
           <div style="display:flex; flex-wrap:wrap; gap:0.5rem; font-size:0.85rem;">
             <span class="grade-badge grade-a1">९१ ते १०० : अ-१</span>
             <span class="grade-badge grade-a2">८१ ते ९० : अ-२</span>
@@ -4317,10 +5713,13 @@ function renderInfoView(container) {
             <span class="grade-badge grade-b2">६१ ते ७० : ब-२</span>
             <span class="grade-badge grade-c1">५१ ते ६० : क-१</span>
             <span class="grade-badge grade-c2">४१ ते ५० : क-२</span>
-            <span class="grade-badge grade-d">३३ ते ४० : ड</span>
-            <span class="grade-badge grade-e1">२१ ते ३२ : ई-१</span>
-            <span class="grade-badge grade-e2">० ते २० : ई-२</span>
+            <span class="grade-badge grade-d">३१ ते ४० : ड</span>
+            <span class="grade-badge grade-e1">२१ ते ३० : ई-१</span>
+            <span class="grade-badge grade-e2">२० व कमी : ई-२</span>
           </div>
+          <p style="font-size:0.8rem; color:#78350f; margin-top:0.45rem;">
+            * ड, ई-१ व ई-२ श्रेणीतील विद्यार्थ्यांना अतिरिक्त पूरक मार्गदर्शन करून किमान क-२ श्रेणीपर्यंत आणणे आवश्यक आहे; कोणत्याही परिस्थितीत त्याच इयत्तेत ठेवता येणार नाही.
+          </p>
         </div>
 
         <div style="border-top:1px solid var(--border); padding-top:1.25rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
@@ -4367,6 +5766,8 @@ function openAddStudentModal() {
   document.getElementById('modal-student-mother').value = '';
   document.getElementById('modal-student-section').value = 'A';
   document.getElementById('modal-student-category').value = '';
+  document.getElementById('modal-student-grno').value = '';
+  document.getElementById('modal-student-dob').value = '';
   document.getElementById('modal-student-days').value = 0;
 
   document.getElementById('add-student-modal').classList.add('active');
@@ -4386,6 +5787,8 @@ function submitNewStudent() {
   const motherName = (document.getElementById('modal-student-mother').value || '').trim();
   const section = (document.getElementById('modal-student-section').value || '').trim();
   const socialCategory = (document.getElementById('modal-student-category').value || '').trim();
+  const grNo = (document.getElementById('modal-student-grno').value || '').trim();
+  const dob = (document.getElementById('modal-student-dob').value || '').trim();
   const days = Number(document.getElementById('modal-student-days').value) || 0;
 
   if (!name) {
@@ -4407,9 +5810,12 @@ function submitNewStudent() {
     socialCategory,
     stateCode: '',
     apaarId: '',
+    grNo,
+    dob,
     presentDays: days,
     sem1Marks: {},
-    sem2Marks: {}
+    sem2Marks: {},
+    cceMarks: {}
   };
 
   // If user specified an existing position (e.g. position 2), insert there
@@ -4591,6 +5997,8 @@ function openEditStudentModal(classNum, roll) {
   document.getElementById('edit-student-category').value = st.socialCategory || '';
   document.getElementById('edit-student-state-code').value = st.stateCode || '';
   document.getElementById('edit-student-apaar').value = st.apaarId || '';
+  document.getElementById('edit-student-grno').value = st.grNo || '';
+  document.getElementById('edit-student-dob').value = st.dob || '';
   document.getElementById('edit-student-days').value = st.presentDays !== undefined ? st.presentDays : 0;
 
   document.getElementById('edit-student-modal').classList.add('active');
@@ -4615,6 +6023,8 @@ function submitEditStudent() {
   const socialCategory = (document.getElementById('edit-student-category').value || '').trim();
   const stateCode = (document.getElementById('edit-student-state-code').value || '').trim();
   const apaarId = (document.getElementById('edit-student-apaar').value || '').trim();
+  const grNo = (document.getElementById('edit-student-grno').value || '').trim();
+  const dob = (document.getElementById('edit-student-dob').value || '').trim();
   const days = Number(document.getElementById('edit-student-days').value) || 0;
 
   if (!name) {
@@ -4638,6 +6048,8 @@ function submitEditStudent() {
   st.socialCategory = socialCategory;
   st.stateCode = stateCode;
   st.apaarId = apaarId;
+  st.grNo = grNo;
+  st.dob = dob;
   st.presentDays = days;
 
   // If user changed roll number, move student to new position in sequence
@@ -4749,7 +6161,7 @@ async function exportStudentsRosterExcel(classNum) {
     [`विद्यार्थी यादी व हजेरी नोंद - ${cls.className}`, `सत्र: ${appData.schoolInfo.session}`, `वर्गशिक्षक: ${teacherName}`],
     [`युडायझ: ${appData.schoolInfo.udise}`, `एकूण विद्यार्थी: ${cls.students.length}`, `कामाचे दिवस: ${cls.workingDays}`],
     [],
-    ['हजेरी क्र.', 'PEN ID', 'तुकडी', 'विद्यार्थ्यांचे पूर्ण नाव', 'लिंग', 'वडिलांचे नाव', 'आईचे नाव', 'सामाजिक प्रवर्ग', 'स्टेट / सरल कोड', 'APAAR ID', 'हजर दिवस', 'एकूण कामाचे दिवस', 'हजेरी टक्केवारी (%)', 'सत्र १ गुण स्थिती', 'सत्र २ गुण स्थिती', 'शेरा']
+    ['हजेरी क्र.', 'PEN ID', 'ज.रजि.क्र.', 'जन्म दिनांक', 'तुकडी', 'विद्यार्थ्यांचे पूर्ण नाव', 'लिंग', 'वडिलांचे नाव', 'आईचे नाव', 'सामाजिक प्रवर्ग', 'स्टेट / सरल कोड', 'APAAR ID', 'हजर दिवस', 'एकूण कामाचे दिवस', 'हजेरी टक्केवारी (%)', 'सत्र १ गुण स्थिती', 'सत्र २ गुण स्थिती', 'शेरा']
   ];
 
   cls.students.forEach(st => {
@@ -4767,6 +6179,8 @@ async function exportStudentsRosterExcel(classNum) {
     rows.push([
       st.roll,
       st.pen || '',
+      st.grNo || '',
+      st.dob || '',
       st.section || '',
       st.name,
       st.gender,
@@ -4963,7 +6377,7 @@ function resetToOriginalData() {
 function applyPrintOrientation(preferredMode = null) {
   let mode = preferredMode;
   if (!mode) {
-    if (['annual-register', 'marksheet', 'class-ghoshwara', 'school-ghoshwara'].includes(currentTab)) {
+    if (['annual-register', 'marksheet', 'cce-entry', 'class-ghoshwara', 'school-ghoshwara'].includes(currentTab)) {
       mode = 'landscape';
     } else {
       mode = 'portrait';

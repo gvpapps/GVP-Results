@@ -271,6 +271,12 @@ const FirebaseSync = (function () {
     if (!merged.classSubjectConfigs) {
       merged.classSubjectConfigs = JSON.parse(JSON.stringify(base.classSubjectConfigs || {}));
     }
+    if (!merged.cceToolConfigs || typeof merged.cceToolConfigs !== 'object') {
+      merged.cceToolConfigs = {};
+    }
+    if (!merged.cceSubjectConfigs || typeof merged.cceSubjectConfigs !== 'object') {
+      merged.cceSubjectConfigs = {};
+    }
 
     if (!merged.classesData) merged.classesData = {};
     for (let c = 1; c <= 8; c++) {
@@ -299,9 +305,12 @@ const FirebaseSync = (function () {
         socialCategory: s.socialCategory || '',
         stateCode: s.stateCode || '',
         apaarId: s.apaarId || '',
+        grNo: s.grNo || '',
+        dob: s.dob || '',
         presentDays: Number(s.presentDays) || 0,
         sem1Marks: (s.sem1Marks && typeof s.sem1Marks === 'object' && !Array.isArray(s.sem1Marks)) ? s.sem1Marks : {},
-        sem2Marks: (s.sem2Marks && typeof s.sem2Marks === 'object' && !Array.isArray(s.sem2Marks)) ? s.sem2Marks : {}
+        sem2Marks: (s.sem2Marks && typeof s.sem2Marks === 'object' && !Array.isArray(s.sem2Marks)) ? s.sem2Marks : {},
+        cceMarks: (s.cceMarks && typeof s.cceMarks === 'object' && !Array.isArray(s.cceMarks)) ? s.cceMarks : {}
       }));
       cls.students.sort((a, b) => a.roll - b.roll);
       cls.students.forEach((s, idx) => { s.roll = idx + 1; });

@@ -172,6 +172,9 @@
     <button class="nav-tab" data-tab="marksheet">
       ✍️ गुण नोंदणी (निकालपत्रक)
     </button>
+    <button class="nav-tab" data-tab="cce-entry">
+      📝 आकारिक व संकलित (CCE)
+    </button>
     <button class="nav-tab" data-tab="annual-register">
       📋 वार्षिक निकालपत्रक नमुना २
     </button>
@@ -257,6 +260,17 @@
           <div class="form-group">
             <label>सामाजिक प्रवर्ग (Social Category):</label>
             <input type="text" id="modal-student-category" class="form-control" placeholder="उदा. 3-ST">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>ज.रजि.क्र. (G.R. No.):</label>
+            <input type="text" id="modal-student-grno" class="form-control" placeholder="ऐच्छिक (उदा. 145)">
+          </div>
+          <div class="form-group">
+            <label>जन्म दिनांक (Date of Birth):</label>
+            <input type="date" id="modal-student-dob" class="form-control">
           </div>
         </div>
       </div>
@@ -382,10 +396,39 @@
             <input type="text" id="edit-student-apaar" class="form-control" placeholder="ऐच्छिक">
           </div>
         </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>ज.रजि.क्र. (G.R. No.):</label>
+            <input type="text" id="edit-student-grno" class="form-control" placeholder="ऐच्छिक (उदा. 145)">
+          </div>
+          <div class="form-group">
+            <label>जन्म दिनांक (Date of Birth):</label>
+            <input type="date" id="edit-student-dob" class="form-control">
+          </div>
+        </div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" onclick="closeEditStudentModal()">रद्द करा</button>
         <button class="btn btn-primary" onclick="submitEditStudent()">बदल सेव्ह करा</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CCE Max Marks ("गुण पैकी") Configuration Modal -->
+  <div id="cce-config-modal" class="modal-backdrop">
+    <div class="modal" style="max-width: 720px;">
+      <div class="modal-header">
+        <h3>⚙️ गुण विभागणी सेट करा (गुण पैकी) - <span id="cce-config-class-title">इयत्ता</span></h3>
+        <button class="btn btn-sm btn-secondary" onclick="closeCceConfigModal()">✕</button>
+      </div>
+      <div class="modal-body" id="cce-config-modal-body">
+        <!-- Populated dynamically via app.js -->
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="resetCceConfigToDefault()">↩️ शासकीय डिफॉल्ट</button>
+        <button class="btn btn-secondary" onclick="closeCceConfigModal()">रद्द करा</button>
+        <button class="btn btn-success" onclick="saveCceConfigModal()">💾 गुण विभागणी सेव्ह करा</button>
       </div>
     </div>
   </div>
@@ -426,6 +469,9 @@
       <button type="button" class="btn btn-sm btn-secondary" onclick="closeMobileMoreSheet()">✕</button>
     </div>
     <div class="mob-sheet-list">
+      <button type="button" class="mob-sheet-item" onclick="mobileNavigateFromSheet('cce-entry')">
+        <span>📝</span> <span>आकारिक व संकलित नोंदणी (CCE)</span>
+      </button>
       <button type="button" class="mob-sheet-item" onclick="mobileNavigateFromSheet('udise-import')">
         <span>📥</span> <span>Import from UDISE (Excel/CSV)</span>
       </button>

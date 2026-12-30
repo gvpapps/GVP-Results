@@ -2204,4 +2204,969 @@ body {
     right: 0.75rem !important;
     left: 0.75rem !important;
   }
+
+  /* Mobile CCE Card Styles */
+  .mob-cce-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .mob-cce-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .mob-cce-subhead {
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: var(--primary);
+    margin: 0.45rem 0 0.35rem 0;
+  }
+
+  .mob-cce-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.45rem;
+  }
+
+  .mob-cce-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .mob-cce-field label {
+    font-size: 0.73rem;
+    font-weight: 600;
+    color: #334155;
+  }
+
+  .mob-cce-field label small {
+    color: #64748b;
+  }
+
+  .mob-cce-field .mob-mark-input {
+    width: 100%;
+    padding: 0.38rem;
+    font-size: 0.92rem;
+  }
+}
+
+/* ==========================================================================
+   CCE FORMATIVE & SUMMATIVE MATRIX (Official Image-2 Style + A4 Landscape Fit)
+   ========================================================================== */
+
+.cce-sheet-container {
+  background: #ffffff;
+  border: 2px solid #1e3a8a;
+  border-radius: 8px;
+  padding: 0.85rem;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.cce-sheet-header {
+  text-align: center;
+  margin-bottom: 0.5rem;
+}
+
+.cce-sheet-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #1e3a8a;
+}
+
+.cce-sheet-subtitle {
+  font-size: 0.8rem;
+  color: #475569;
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.cce-student-meta {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.3rem 1rem;
+  text-align: left;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  padding: 0.45rem 0.75rem;
+  margin-top: 0.45rem;
+  font-size: 0.82rem;
+}
+
+.cce-matrix-table {
+  font-size: 0.7rem;
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.cce-matrix-table th,
+.cce-matrix-table td {
+  padding: 2px 1.5px;
+  text-align: center;
+  border: 1px solid #334155;
+  vertical-align: middle;
+}
+
+.cce-term-title {
+  background: #dbeafe !important;
+  color: #1e3a8a !important;
+  font-weight: 800;
+  font-size: 0.78rem;
+}
+
+.cce-term-group {
+  background: #eff6ff !important;
+  color: #1e293b !important;
+  font-weight: 700;
+  font-size: 0.68rem;
+}
+
+.cce-tool-th {
+  height: 76px;
+  width: 28px;
+  padding: 2px 1px !important;
+  vertical-align: bottom !important;
+}
+
+.cce-rot-text {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+  font-size: 0.63rem;
+  font-weight: 700;
+  margin: 0 auto;
+  line-height: 1.05;
+}
+
+.cce-sum-th,
+.cce-narrow {
+  font-size: 0.63rem;
+  font-weight: 800;
+  background: #f1f5f9 !important;
+  width: 30px;
+}
+
+.cce-subj-th,
+.cce-subj-cell {
+  min-width: 68px;
+  text-align: left !important;
+  padding-left: 4px !important;
+  font-size: 0.72rem;
+}
+
+.cce-sublabel-th,
+.cce-sublabel {
+  min-width: 44px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  white-space: nowrap;
+  background: #f8fafc;
+}
+
+.cce-input {
+  width: 28px;
+  padding: 2px 1px;
+  text-align: center;
+  border: 1px solid #cbd5e1;
+  border-radius: 3px;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.cce-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  background: #eff6ff;
+}
+
+.cce-max-cell {
+  background: #f8fafc;
+  color: #475569;
+  font-size: 0.66rem;
+  font-weight: 600;
+}
+
+.cce-total-cell {
+  background: #f1f5f9;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.cce-grand-cell {
+  background: #eff6ff;
+  font-weight: 800;
+  font-size: 0.78rem;
+  color: var(--primary);
+}
+
+.cce-grade-cell {
+  font-weight: 800;
+  min-width: 32px;
+}
+
+.cce-disabled-cell {
+  background: #cbd5e1 !important;
+  color: #475569 !important;
+  font-size: 0.6rem;
+  font-weight: 700;
+  font-style: italic;
+}
+
+.cce-sheet-note {
+  margin-top: 0.45rem;
+  font-size: 0.68rem;
+  color: #475569;
+  text-align: center;
+  font-weight: 600;
+}
+
+.cce-signatures {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.cce-sig-box {
+  border: 1px solid #334155;
+  border-radius: 3px;
+  height: 58px;
+  padding: 4px 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  background: #ffffff;
+}
+
+.cce-signatures .signature-line {
+  width: 110px;
+  margin: 0 auto 3px auto;
+}
+
+@media print {
+  .cce-sheet-container {
+    width: 100% !important;
+    max-width: 285mm !important;
+    height: 196mm !important;
+    box-sizing: border-box !important;
+    padding: 3.5mm 4.5mm !important;
+    margin: 0 auto !important;
+    border: 2px solid #000000 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    page-break-after: always !important;
+    break-after: page !important;
+  }
+
+  .cce-sheet-container:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+
+  .cce-sheet-header {
+    flex-shrink: 0 !important;
+    margin-bottom: 2.5mm !important;
+  }
+
+  .cce-sheet-title {
+    font-size: 13.5pt !important;
+    font-weight: 800 !important;
+    color: #000000 !important;
+    line-height: 1.2 !important;
+  }
+
+  .cce-sheet-subtitle {
+    font-size: 9pt !important;
+    color: #000000 !important;
+    margin-top: 1px !important;
+  }
+
+  .cce-student-meta {
+    font-size: 8.8pt !important;
+    padding: 4px 8px !important;
+    margin-top: 2mm !important;
+    gap: 2px 12px !important;
+    border: 1px solid #000000 !important;
+  }
+
+  .cce-table-fill-wrap {
+    flex: 1 1 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+
+  .cce-matrix-table {
+    table-layout: fixed !important;
+    width: 100% !important;
+    height: 100% !important;
+    font-size: 7.4pt !important;
+    border-collapse: collapse !important;
+  }
+
+  .cce-matrix-table th,
+  .cce-matrix-table td {
+    padding: 1.5px 1px !important;
+    border: 1px solid #000000 !important;
+    line-height: 1.15 !important;
+    overflow: hidden !important;
+  }
+
+  .cce-term-title {
+    font-size: 8.5pt !important;
+    padding: 2.5px 2px !important;
+  }
+
+  .cce-term-group {
+    font-size: 7pt !important;
+    padding: 2px 1px !important;
+  }
+
+  .cce-tool-th {
+    height: 82px !important;
+    width: auto !important;
+    vertical-align: bottom !important;
+    padding-bottom: 3px !important;
+  }
+
+  .cce-rot-text {
+    font-size: 6.7pt !important;
+    font-weight: 700 !important;
+    line-height: 1.05 !important;
+  }
+
+  .cce-sum-th,
+  .cce-narrow {
+    font-size: 6.8pt !important;
+    width: auto !important;
+  }
+
+  .cce-subj-th,
+  .cce-subj-cell {
+    font-size: 8.5pt !important;
+    font-weight: 800 !important;
+    padding-left: 4px !important;
+  }
+
+  .cce-sublabel-th,
+  .cce-sublabel {
+    font-size: 7pt !important;
+    font-weight: 700 !important;
+  }
+
+  .cce-max-cell {
+    font-size: 7.4pt !important;
+    font-weight: 700 !important;
+    color: #111827 !important;
+    background: #f3f4f6 !important;
+  }
+
+  .cce-total-cell {
+    font-size: 7.8pt !important;
+    font-weight: 800 !important;
+    background: #e5e7eb !important;
+  }
+
+  .cce-grand-cell {
+    font-size: 8.8pt !important;
+    font-weight: 800 !important;
+  }
+
+  .cce-grade-cell {
+    font-size: 8pt !important;
+    font-weight: 800 !important;
+  }
+
+  .cce-input {
+    border: none !important;
+    background: transparent !important;
+    width: 100% !important;
+    padding: 0 !important;
+    font-size: 7.8pt !important;
+    font-weight: 700 !important;
+    color: #000000 !important;
+    appearance: none !important;
+    -webkit-appearance: none !important;
+  }
+
+  .cce-disabled-cell {
+    background: #d1d5db !important;
+    color: #1f2937 !important;
+    font-size: 7pt !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .cce-footer-block {
+    flex-shrink: 0 !important;
+    margin-top: 2.5mm !important;
+  }
+
+  .cce-sheet-note {
+    font-size: 7.2pt !important;
+    font-weight: 700 !important;
+    padding: 2.5px 6px !important;
+    border: 1px solid #000000 !important;
+    background: #f3f4f6 !important;
+    color: #000000 !important;
+    margin-top: 0 !important;
+  }
+
+  .cce-signatures {
+    margin-top: 2.5mm !important;
+    gap: 3mm !important;
+    font-size: 7.8pt !important;
+  }
+
+  .cce-sig-box {
+    height: 16mm !important;
+    border: 1px solid #000000 !important;
+    padding-bottom: 1.5mm !important;
+  }
+
+  .cce-signatures .signature-line {
+    width: 90px !important;
+  }
+
+  .cce-screen-only {
+    display: none !important;
+  }
+
+  .cce-print-only {
+    display: block !important;
+  }
+}
+
+/* ==========================================================================
+   EASY USER-FRIENDLY BIG-FONT CCE ENTRY VIEW (Screen Only)
+   ========================================================================== */
+
+.cce-print-only {
+  display: none;
+}
+
+.cce-mode-switcher {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  background: #e2e8f0;
+  padding: 0.25rem;
+  border-radius: 9px;
+}
+
+.cce-mode-switcher button {
+  border: none;
+  background: transparent;
+  padding: 0.42rem 0.85rem;
+  border-radius: 7px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.cce-mode-switcher button.active {
+  background: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 2px 5px rgba(30, 58, 138, 0.25);
+}
+
+.cce-easy-card {
+  padding: 1rem 1.15rem;
+  border: 1.5px solid #cbd5e1;
+}
+
+.cce-easy-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.cce-easy-student-info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.cce-roll-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cce-sem-pills {
+  display: inline-flex;
+  gap: 0.25rem;
+  background: #e2e8f0;
+  padding: 0.25rem;
+  border-radius: 8px;
+}
+
+.cce-sem-pills button {
+  border: none;
+  background: transparent;
+  padding: 0.45rem 0.95rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #475569;
+  cursor: pointer;
+}
+
+.cce-sem-pills button.active {
+  background: #ffffff;
+  color: var(--primary);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+.cce-easy-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.cce-easy-table th,
+.cce-easy-table td {
+  border: 1px solid #cbd5e1;
+  padding: 6px 5px;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.cce-eh-subj {
+  background: #f1f5f9;
+  color: #0f172a;
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-align: left !important;
+  padding-left: 10px !important;
+  min-width: 115px;
+}
+
+.cce-eh-form {
+  background: #dbeafe;
+  color: #1e3a8a;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.cce-eh-tool {
+  background: #eff6ff;
+  color: #1e293b;
+  font-size: 0.84rem;
+  font-weight: 700;
+  min-width: 66px;
+}
+
+.cce-eh-tool span {
+  color: #1d4ed8;
+  font-weight: 800;
+  font-size: 0.8rem;
+}
+
+.cce-eh-form-tot {
+  background: #bfdbfe;
+  color: #1e3a8a;
+  font-size: 0.85rem;
+  font-weight: 800;
+  min-width: 56px;
+}
+
+.cce-eh-sum {
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.cce-eh-stool {
+  background: #fffbeb;
+  color: #78350f;
+  font-size: 0.84rem;
+  font-weight: 700;
+  min-width: 66px;
+}
+
+.cce-eh-stool span {
+  color: #b45309;
+  font-weight: 800;
+  font-size: 0.8rem;
+}
+
+.cce-eh-sum-tot {
+  background: #fde68a;
+  color: #78350f;
+  font-size: 0.85rem;
+  font-weight: 800;
+  min-width: 56px;
+}
+
+.cce-eh-grand {
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 800;
+  min-width: 64px;
+}
+
+.cce-easy-subj {
+  text-align: left !important;
+  padding-left: 10px !important;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+.cce-easy-input {
+  width: 54px;
+  height: 38px;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #0f172a;
+  border: 1.5px solid #94a3b8;
+  border-radius: 7px;
+  background: #f8fafc;
+  transition: all 0.12s ease;
+}
+
+.cce-easy-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  background: #eff6ff;
+  box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.18);
+}
+
+.cce-easy-input.cce-over-max {
+  border-color: #dc2626 !important;
+  background: #fef2f2 !important;
+  color: #b91c1c !important;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18) !important;
+}
+
+.cce-inline-max {
+  font-size: 0.72rem;
+  color: #64748b;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.cce-zone-sum {
+  background: #fffbeb;
+}
+
+.cce-easy-form-tot {
+  background: #dbeafe;
+  color: #1e3a8a;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.cce-easy-sum-tot {
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.cce-easy-grand {
+  background: #eff6ff;
+  color: var(--primary);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.cce-easy-grade {
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.cce-easy-disabled {
+  background: #e2e8f0;
+  color: #475569;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.cce-easy-hint {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.8rem;
+  padding-top: 0.65rem;
+  border-top: 1px dashed #cbd5e1;
+  font-size: 0.84rem;
+  color: #475569;
+}
+
+/* Customizable CCE Tools Config Modal & Inline Co-curricular Tools */
+.cce-tool-off {
+  background: #f1f5f9 !important;
+  color: #94a3b8 !important;
+  font-weight: 700;
+}
+
+.cce-co-row {
+  background: #f8fafc;
+}
+
+.cce-co-inline-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  justify-content: center;
+  align-items: center;
+}
+
+.cce-co-inline-item {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 0.25rem 0.45rem;
+}
+
+.cce-co-inline-item label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #1e293b;
+  white-space: nowrap;
+}
+
+.cce-co-inline-item label span {
+  color: #1d4ed8;
+}
+
+.cce-cfg-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.45rem;
+}
+
+.cce-cfg-section-head h4 {
+  color: var(--primary);
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+.cce-cfg-presets {
+  display: flex;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+
+.cce-cfg-presets .preset-btn {
+  padding: 0.2rem 0.55rem;
+  font-size: 0.76rem;
+}
+
+.cce-cfg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.cce-cfg-card {
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0.45rem 0.55rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  background: #ffffff;
+  transition: all 0.15s ease;
+}
+
+.cce-cfg-card.active {
+  border-color: var(--primary);
+  background: #eff6ff;
+}
+
+.cce-cfg-card.off {
+  opacity: 0.6;
+  background: #f1f5f9;
+}
+
+.cce-cfg-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #1e293b;
+  cursor: pointer;
+}
+
+.cce-cfg-num {
+  padding: 0.25rem 0.4rem !important;
+  text-align: center;
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+
+.cce-cfg-sum-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.4rem 0.7rem;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  border: 1px solid #cbd5e1;
+  margin-bottom: 0.65rem;
+}
+
+.cce-cfg-sum-bar.ok {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #86efac;
+}
+
+.cce-cfg-sum-bar.warn {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fcd34d;
+}
+
+/* Per-Subject Inline Dual-Row ('प्राप्त गुण' + editable 'गुण पैकी') */
+.cce-eh-detail {
+  background: #f1f5f9;
+  color: #0f172a;
+  font-size: 0.84rem;
+  font-weight: 800;
+  min-width: 72px;
+}
+
+.cce-eh-obs {
+  color: #64748b !important;
+}
+
+.cce-obt-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #1e3a8a;
+  background: #ffffff;
+  white-space: nowrap;
+}
+
+.cce-max-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #475569;
+  background: #f1f5f9;
+  white-space: nowrap;
+}
+
+.cce-max-inline-row td {
+  background: #f1f5f9;
+  padding: 4px 3px !important;
+}
+
+.cce-max-inline-input {
+  width: 48px;
+  height: 28px;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 700;
+  border-radius: 5px;
+  border: 1.5px dashed #94a3b8;
+  background: #f8fafc;
+  color: #64748b;
+}
+
+.cce-max-inline-input.has-val {
+  border-style: solid;
+  border-color: #60a5fa;
+  background: #eff6ff;
+  color: #1e3a8a;
+}
+
+.cce-max-inline-input.sum-zone.has-val {
+  border-color: #fbbf24;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.cce-max-inline-input:focus {
+  outline: none;
+  border-style: solid;
+  border-color: var(--primary);
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.cce-max-inline-input:disabled {
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+.cce-obt-off {
+  background: #f1f5f9;
+  color: #94a3b8;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.cce-max-sum-cell {
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.cce-sum-ok {
+  background: #dcfce7 !important;
+  color: #166534 !important;
+}
+
+.cce-sum-bad {
+  background: #fee2e2 !important;
+  color: #b91c1c !important;
+}
+
+.print-only-dob {
+  display: none;
+}
+
+@media print {
+  .print-only-dob {
+    display: inline !important;
+    font-size: 7.5pt !important;
+    font-weight: 600 !important;
+  }
 }
