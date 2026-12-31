@@ -206,6 +206,8 @@ let cceViewMode = 'easy';      // 'easy' (default big font) | 'subject' (fast bu
 let cceActiveSem = 1;          // 1 | 2
 let cceSelectedSubject = '';
 let cceLockMaxMarks = false;   // Lock inline 'गुण पैकी' while rapidly typing marks
+let descSelectedStudentIdx = 0;
+let mobileDescSem = 1;
 
 // UDISE Import State
 let udiseImportState = {
@@ -903,6 +905,9 @@ function renderCurrentTab() {
       break;
     case 'cce-entry':
       renderCceEntryView(container);
+      break;
+    case 'descriptive-records':
+      renderDescriptiveRecordsView(container);
       break;
     case 'annual-register':
       renderAnnualRegisterView(container);
@@ -4703,6 +4708,732 @@ function resetCceConfigToDefault() {
 }
 
 /* ==========================================================================
+   VIEW 2.8: विद्यार्थी दैनिक नोंदी — आकारिक मूल्यमापन वर्णनात्मक नोंदी (Descriptive Record)
+   ========================================================================== */
+
+const DESCRIPTIVE_PERSONAL_ROWS = [
+  { key: 'specialProgress', mr: 'विशेष प्रगती', en: 'Special Progress' },
+  { key: 'hobby', mr: 'आवड, छंद', en: 'Interest / Hobby' },
+  { key: 'improvementNeeded', mr: 'सुधारणा आवश्यक', en: 'Improvement Needed' },
+  { key: 'personalQualities', mr: 'व्यक्तिमत्व गुण-विशेष', en: 'Personal Qualities' }
+];
+
+const DESCRIPTIVE_REMARKS_BANK = {
+  lang1: {
+    high: [
+      'स्पष्ट, अचूक व ओघवते वाचन करते/करतो; सुंदर वळणदार लेखन आहे.',
+      'शब्दसंग्रह उत्तम असून स्वतःचे विचार आत्मविश्वासाने मांडते/मांडतो.',
+      'कविता व गोष्टींचे सादरीकरण प्रभावीपणे करते/करतो; प्रश्नोत्तरात सक्रिय.'
+    ],
+    mid: [
+      'दिलेला मजकूर समजपूर्वक वाचून प्रश्नांची योग्य उत्तरे देते/देतो.',
+      'शुद्धलेखनात चांगली प्रगती असून स्वाध्याय वेळेवर पूर्ण करते/करतो.',
+      'वर्गातील चर्चा व संभाषणात नियमित सहभाग घेते/घेतो.'
+    ],
+    support: [
+      'जोडाक्षरे व सोप्या वाक्यांचा नियमित वाचन सराव केल्यास उत्तम प्रगती होईल.',
+      'शब्दलेखन व शुद्धलेखनासाठी अतिरिक्त पूरक मार्गदर्शनाची आवश्यकता आहे.',
+      'ऐकलेल्या गोष्टीचे स्वतःच्या शब्दांत कथन करण्याचा सराव करावा.'
+    ]
+  },
+  lang2: {
+    high: [
+      'हिंदी भाषेतील पाठ स्पष्ट उच्चारासह अचूक वाचते/वाचतो.',
+      'सोपी वाक्ये व प्रश्नोत्तरे अचूक व सुंदर अक्षरात लिहिते/लिहितो.'
+    ],
+    mid: [
+      'हिंदी शब्दांचे अर्थ समजून घेऊन योग्य उत्तरे देते/देतो.',
+      'वाचन व लेखनात सातत्यपूर्ण प्रगती दिसून येते.'
+    ],
+    support: [
+      'दररोज हिंदी शब्दवाचन व श्रुतलेखनाचा सराव केल्यास सुधारणा होईल.',
+      'मात्रा व अक्षर ओळखीचा नियमित सराव आवश्यक आहे.'
+    ]
+  },
+  lang3: {
+    high: [
+      'इंग्रजी शब्द व छोटी वाक्ये स्पष्ट उच्चारासह अचूक वाचते/वाचतो.',
+      'नवीन इंग्रजी शब्दसंग्रह उत्तम असून संभाषणात उत्साहाने भाग घेते/घेतो.'
+    ],
+    mid: [
+      'परिचित इंग्रजी शब्द ओळखून अर्थ सांगते/सांगतो व लेखन नीटनेटके करते/करतो.',
+      'सोपे संवाद व इंग्रजी गाण्यांत आनंदाने सहभागी होते/होतो.'
+    ],
+    support: [
+      'दररोज सोप्या इंग्रजी शब्दांचे वाचन व स्पेलिंग सराव करावा.',
+      'इंग्रजी उच्चार व लेखन सुधारण्यासाठी पूरक सराव आवश्यक आहे.'
+    ]
+  },
+  math: {
+    high: [
+      'बेरीज, वजाबाकी, गुणाकार व भागाकार या क्रिया अचूक व वेगाने सोडवते/सोडवतो.',
+      'पाढे उत्तम येतात; शाब्दिक उदाहरणे व गणिती कोडी सहज सोडवते/सोडवतो.'
+    ],
+    mid: [
+      'मूलभूत गणिती क्रिया व्यवस्थित सोडवते/सोडवतो; सरावात सातत्य आहे.',
+      'आकृत्या व मापनाची उदाहरणे समजपूर्वक सोडवते/सोडवतो.'
+    ],
+    support: [
+      'पाढे पाठांतर व मूलभूत क्रियांचा नियमित सराव केल्यास प्रगती होईल.',
+      'शाब्दिक उदाहरणे समजून घेण्यासाठी अधिक मार्गदर्शनाची गरज आहे.'
+    ]
+  },
+  evs: {
+    high: [
+      'निसर्ग व परिसराचे सूक्ष्म निरीक्षण करून वैज्ञानिक कारणे सांगते/सांगतो.',
+      'प्रयोग, प्रकल्प व उपक्रमांत अत्यंत सक्रिय व जिज्ञासू सहभाग.'
+    ],
+    mid: [
+      'पाठ्यपुस्तकातील माहिती परिसराशी जोडून समजपूर्वक उत्तरे देते/देतो.',
+      'स्वच्छता, आरोग्य व पर्यावरण रक्षणाबाबत जागरूक आहे.'
+    ],
+    support: [
+      'चित्रे व प्रयोगांच्या मदतीने विषय समजून घेण्याचा सराव करावा.',
+      'मुद्देसूद वाचन व आकृत्या काढण्याचा सराव केल्यास प्रगती होईल.'
+    ]
+  },
+  socsci: {
+    high: [
+      'इतिहास, भूगोल व नागरिकशास्त्रातील संकल्पनांची सखोल समज असून नकाशा वाचन उत्तम आहे.',
+      'ऐतिहासिक घटना, सामाजिक मूल्ये व भौगोलिक माहितीचे प्रभावीपणे वर्णन करते/करतो.'
+    ],
+    mid: [
+      'समाजजीवन, ऐतिहासिक माहिती व दिशा-नकाशांची चांगली ओळख आहे.',
+      'वर्गातील चर्चा व सामाजिक उपक्रमांत नियमित व उत्साही सहभाग घेते/घेतो.'
+    ],
+    support: [
+      'नकाशा वाचन, ऐतिहासिक चित्रे व मुद्देसूद वाचनाचा नियमित सराव केल्यास प्रगती होईल.',
+      'दिशा, ऋतू व नागरिकशास्त्रातील मूलभूत संकल्पना समजण्यासाठी पूरक मार्गदर्शन आवश्यक.'
+    ]
+  },
+  art: {
+    high: [
+      'सुंदर, आकर्षक चित्रे काढते/काढतो; रंगसंगती व कल्पनाशक्ती उत्तम आहे.',
+      'कलाकृती व हस्तकलेत विशेष आवड आणि कौशल्य दिसून येते.'
+    ],
+    mid: [
+      'दिलेल्या विषयावर सुबक चित्र काढून योग्य रंग भरते/भरतो.',
+      'चित्रकला व संगीत उपक्रमांत आनंदाने सहभागी होते/होतो.'
+    ],
+    support: [
+      'रेखाटन व रंगकाम सुधारण्यासाठी नियमित सरावाची गरज आहे.',
+      'स्वतःच्या कल्पना चित्रांतून मांडण्यासाठी प्रोत्साहन आवश्यक आहे.'
+    ]
+  },
+  work: {
+    high: [
+      'कागदकाम, मातीकाम व विविध कृती कौशल्याने आणि स्वच्छतेने पूर्ण करते/करतो.',
+      'गटकार्यात पुढाकार घेते/घेतो; श्रमप्रतिष्ठेचे मूल्य जपते/जपतो.'
+    ],
+    mid: [
+      'विविध उपक्रम व स्वाध्याय वेळेवर आणि नीटनेटके पूर्ण करते/करतो.',
+      'साहित्याचा योग्य व जबाबदारीने वापर करते/करतो.'
+    ],
+    support: [
+      'कृती अधिक सुबक व पूर्ण करण्यासाठी थोडे अधिक लक्ष व सराव आवश्यक आहे.',
+      'गटातील मित्रांसोबत सहकार्याने काम करण्यासाठी प्रोत्साहन द्यावे.'
+    ]
+  },
+  pe: {
+    high: [
+      'मैदानी खेळ, कवायत व योगासनांत अत्यंत उत्साही व सक्रिय सहभाग.',
+      'उत्तम खेळभाव, नेतृत्वगुण आणि वैयक्तिक स्वच्छतेची काळजी घेते/घेतो.'
+    ],
+    mid: [
+      'सर्व शारीरिक कृती व खेळांत नियमित व आनंदाने सहभागी होते/होतो.',
+      'आरोग्य व स्वच्छतेच्या चांगल्या सवयी पाळते/पाळतो.'
+    ],
+    support: [
+      'मैदानी खेळ व व्यायामात अधिक नियमित सहभाग घेतल्यास उत्साह वाढेल.',
+      'नियमित कवायत व आरोग्यविषयक सवयींसाठी प्रोत्साहन द्यावे.'
+    ]
+  },
+  specialProgress: [
+    'वाचन, लेखन आणि गणितात सातत्यपूर्ण व उल्लेखनीय प्रगती.',
+    'चित्रकला, क्रीडा व सांस्कृतिक कार्यक्रमांत विशेष नैपुण्य.',
+    'वर्गातील सर्व उपक्रमांत सक्रिय व जबाबदारीने सहभाग.',
+    'स्पर्धा परीक्षा व प्रकल्प कार्यात उत्कृष्ट कामगिरी.'
+  ],
+  hobby: [
+    'चित्रकला, वाचन, खेळ व गीतगायन.',
+    'क्रीडा, निसर्ग निरीक्षण व हस्तकला.',
+    'गोष्टी वाचणे, सुलेखन व वक्तृत्व.',
+    'संगीत, नृत्य व विविध कलाकृती तयार करणे.'
+  ],
+  improvementNeeded: [
+    'वाचन वेग व शुद्धलेखनासाठी दररोज थोडा सराव करावा.',
+    'इंग्रजी शब्दसंग्रह व गणिती पाढ्यांचा नियमित सराव आवश्यक.',
+    'स्वाध्याय व वही लेखन अधिक नीटनेटके व वेळेवर पूर्ण करावे.',
+    'प्रगती उत्तम आहे; आत्मविश्वासाने उत्तरे देण्याचा सराव सुरू ठेवावा.'
+  ],
+  personalQualities: [
+    'शिस्तप्रिय, नम्र, आज्ञाधारक व मित्रांना मदत करणारी/करणारा.',
+    'नियमित उपस्थिती, स्वच्छताप्रिय व अभ्यासात जिज्ञासू.',
+    'प्रामाणिक, वेळेचे पालन करणारी/करणारा व उत्साही.',
+    'आत्मविश्वासू, सहकार्यशील व खेळभाव जपणारी/जपणारा.'
+  ]
+};
+
+function getSubjectDescriptiveMeta(subj) {
+  const s = String(subj || '').trim();
+  if (s === 'मराठी') return { bucket: 'lang1', mr: 'प्रथम भाषा', en: 'मराठी (1st Lang.)' };
+  if (s === 'हिंदी') return { bucket: 'lang2', mr: 'द्वितीय भाषा', en: 'हिंदी (2nd Lang.)' };
+  if (s === 'इंग्रजी') return { bucket: 'lang3', mr: 'तृतीय भाषा', en: 'इंग्रजी (3rd Lang.)' };
+  if (s === 'गणित') return { bucket: 'math', mr: 'गणित', en: 'Mathematics' };
+  if (s === 'विज्ञान') return { bucket: 'evs', mr: 'सा. विज्ञान', en: 'General Science' };
+  if (s === 'सा.शास्त्र' || s === 'सामाजिक शास्त्र') return { bucket: 'socsci', mr: 'सामाजिक शास्त्र', en: 'Social Science' };
+  if (s.includes('प.अ') || s.includes('पअ')) return { bucket: 'evs', mr: 'परिसर अभ्यास - १ (सा. विज्ञान)', en: 'EVS-I / G.Sci.' };
+  if (s === 'कला') return { bucket: 'art', mr: 'कला', en: 'Art' };
+  if (s.includes('कार्या')) return { bucket: 'work', mr: 'कार्यानुभव', en: 'Work Exp.' };
+  if (s.includes('शाशि') || s.includes('शारीरिक')) return { bucket: 'pe', mr: 'शा.शि. व आरोग्य', en: 'Phy. Edu. Health' };
+  return { bucket: 'work', mr: s, en: '' };
+}
+
+function getDescriptiveRowsForClass(cls) {
+  const subjects = (cls && Array.isArray(cls.subjects)) ? cls.subjects : [];
+  const hasExplicitSocSci = subjects.some(sub => {
+    const t = String(sub || '').trim();
+    return t === 'सा.शास्त्र' || t === 'सामाजिक शास्त्र' || t.includes('सामा.');
+  });
+  const rows = [];
+  subjects.forEach(subj => {
+    const s = String(subj || '').trim();
+    const meta = getSubjectDescriptiveMeta(s);
+    if ((s.includes('प.अ') || s.includes('पअ')) && !hasExplicitSocSci) {
+      rows.push({
+        key: s,
+        marksKey: s,
+        bucket: 'evs',
+        mr: 'सा. विज्ञान / परिसर अभ्यास - १',
+        en: 'G.Sci. / EVS-I'
+      });
+      rows.push({
+        key: 'सामाजिक शास्त्र',
+        marksKey: s,
+        bucket: 'socsci',
+        mr: 'सामाजिक शास्त्र / परिसर अभ्यास - २',
+        en: 'Social Science / EVS-II'
+      });
+    } else {
+      rows.push({
+        key: s,
+        marksKey: s,
+        bucket: meta.bucket,
+        mr: meta.mr,
+        en: meta.en
+      });
+    }
+  });
+  return rows;
+}
+
+function getPresetsForBucket(bucket) {
+  const bank = DESCRIPTIVE_REMARKS_BANK[bucket] || DESCRIPTIVE_REMARKS_BANK.work;
+  return [...(bank.high || []), ...(bank.mid || []), ...(bank.support || [])];
+}
+
+function getPresetsForSubject(subj) {
+  return getPresetsForBucket(getSubjectDescriptiveMeta(subj).bucket);
+}
+
+function getStudentDescriptiveEntry(student, sem) {
+  const semKey = sem === 1 ? 's1' : 's2';
+  const entry = student && student.descriptiveRecords && student.descriptiveRecords[semKey];
+  return {
+    subjects: (entry && entry.subjects && typeof entry.subjects === 'object') ? entry.subjects : {},
+    specialProgress: (entry && entry.specialProgress) || '',
+    hobby: (entry && entry.hobby) || '',
+    improvementNeeded: (entry && entry.improvementNeeded) || '',
+    personalQualities: (entry && entry.personalQualities) || ''
+  };
+}
+
+function getReportCardHobbySummary(student) {
+  const s2 = getStudentDescriptiveEntry(student, 2);
+  const s1 = getStudentDescriptiveEntry(student, 1);
+  const hobby = (s2.hobby || s1.hobby || '').trim();
+  const special = (s2.specialProgress || s1.specialProgress || '').trim();
+  if (hobby && special) return `${special} | छंद: ${hobby}`;
+  if (hobby) return hobby;
+  if (special) return special;
+  return 'चित्रकला, खेळ, सुलेखन व वक्तृत्व';
+}
+
+function updateDescriptiveRecord(classNum, roll, sem, kind, key, val) {
+  const cls = appData.classesData[classNum];
+  if (!cls) return;
+  const st = cls.students.find(s => s.roll === roll);
+  if (!st) return;
+
+  if (!st.descriptiveRecords) st.descriptiveRecords = {};
+  const semKey = sem === 1 ? 's1' : 's2';
+  if (!st.descriptiveRecords[semKey]) st.descriptiveRecords[semKey] = { subjects: {} };
+  if (!st.descriptiveRecords[semKey].subjects) st.descriptiveRecords[semKey].subjects = {};
+
+  if (kind === 'subject') {
+    st.descriptiveRecords[semKey].subjects[key] = val;
+  } else {
+    st.descriptiveRecords[semKey][key] = val;
+  }
+  saveDataToStorage();
+}
+
+function applyQuickRemark(classNum, roll, sem, kind, key, selectEl) {
+  const val = selectEl ? String(selectEl.value || '').trim() : '';
+  if (!val) return;
+
+  const targetId = `desc-in-${sem}-${kind}-${encodeURIComponent(key)}`;
+  const mobId = `mob-desc-in-${sem}-${kind}-${encodeURIComponent(key)}`;
+  const ta = document.getElementById(targetId);
+  const mta = document.getElementById(mobId);
+
+  // Read existing remark (from visible textarea or saved data)
+  let existing = '';
+  if (ta && typeof ta.value === 'string' && ta.value.trim()) {
+    existing = ta.value.trim();
+  } else if (mta && typeof mta.value === 'string' && mta.value.trim()) {
+    existing = mta.value.trim();
+  } else {
+    const cls = appData.classesData[classNum];
+    const st = cls && cls.students ? cls.students.find(s => s.roll === roll) : null;
+    if (st && st.descriptiveRecords) {
+      const semKey = sem === 1 ? 's1' : 's2';
+      const entry = st.descriptiveRecords[semKey];
+      if (entry) {
+        const saved = kind === 'subject' ? (entry.subjects && entry.subjects[key]) : entry[key];
+        if (saved) existing = String(saved).trim();
+      }
+    }
+  }
+
+  // Avoid duplicate exact line if already selected
+  const existingLines = existing ? existing.split(/\r?\n/).map(l => l.trim()).filter(Boolean) : [];
+  if (existingLines.includes(val)) {
+    if (selectEl) selectEl.value = '';
+    if (typeof showToast === 'function') showToast('ही नोंद आधीच जोडलेली आहे!', 'info');
+    return;
+  }
+
+  const newVal = existing ? `${existing}\n${val}` : val;
+  const rowCount = Math.min(8, Math.max(2, newVal.split(/\r?\n/).length));
+
+  updateDescriptiveRecord(classNum, roll, sem, kind, key, newVal);
+  if (ta) {
+    ta.value = newVal;
+    ta.rows = rowCount;
+  }
+  if (mta) {
+    mta.value = newVal;
+    mta.rows = rowCount;
+  }
+  if (selectEl) selectEl.value = '';
+}
+
+function pickGradeRemark(bucket, grade) {
+  const bank = DESCRIPTIVE_REMARKS_BANK[bucket] || DESCRIPTIVE_REMARKS_BANK.work;
+  let tier = bank.mid;
+  if (grade === 'अ-१' || grade === 'अ-२' || grade === 'ब-१') tier = bank.high;
+  else if (grade === 'ड' || grade === 'ई-१' || grade === 'ई-२') tier = bank.support;
+  if (!tier || tier.length === 0) tier = bank.mid || [];
+  return tier[0] || '';
+}
+
+function autoFillStudentDescriptive(classNum, roll, overwrite = false) {
+  const cls = appData.classesData[classNum];
+  if (!cls) return;
+  const st = cls.students.find(s => s.roll === roll);
+  if (!st) return;
+
+  if (!st.descriptiveRecords) st.descriptiveRecords = {};
+  const res = calculateStudentResults(st, cls.subjects);
+
+  [1, 2].forEach(sem => {
+    const semKey = sem === 1 ? 's1' : 's2';
+    const marksObj = sem === 1 ? (st.sem1Marks || {}) : (st.sem2Marks || {});
+    if (!st.descriptiveRecords[semKey]) st.descriptiveRecords[semKey] = { subjects: {} };
+    const rec = st.descriptiveRecords[semKey];
+    if (!rec.subjects) rec.subjects = {};
+
+    let hasAnyWeak = false;
+    const descRows = getDescriptiveRowsForClass(cls);
+    descRows.forEach(row => {
+      if (!overwrite && rec.subjects[row.key] && rec.subjects[row.key].trim()) return;
+      const m = marksObj[row.marksKey];
+      if (m === null || m === undefined || m === '' || isNaN(m)) return;
+      const g = calculateGrade(m);
+      if (g === 'ड' || g === 'ई-१' || g === 'ई-२') hasAnyWeak = true;
+      rec.subjects[row.key] = pickGradeRemark(row.bucket, g);
+    });
+
+    if (overwrite || !rec.specialProgress) {
+      rec.specialProgress = res.hasMarks && res.percentage >= 75
+        ? DESCRIPTIVE_REMARKS_BANK.specialProgress[0]
+        : DESCRIPTIVE_REMARKS_BANK.specialProgress[2];
+    }
+    if (overwrite || !rec.hobby) {
+      rec.hobby = DESCRIPTIVE_REMARKS_BANK.hobby[roll % DESCRIPTIVE_REMARKS_BANK.hobby.length];
+    }
+    if (overwrite || !rec.improvementNeeded) {
+      rec.improvementNeeded = hasAnyWeak
+        ? DESCRIPTIVE_REMARKS_BANK.improvementNeeded[0]
+        : DESCRIPTIVE_REMARKS_BANK.improvementNeeded[3];
+    }
+    if (overwrite || !rec.personalQualities) {
+      rec.personalQualities = DESCRIPTIVE_REMARKS_BANK.personalQualities[roll % DESCRIPTIVE_REMARKS_BANK.personalQualities.length];
+    }
+  });
+
+  saveDataToStorage();
+  renderCurrentTab();
+  showToast(`"${st.name}" साठी गुणांनुसार सकारात्मक वर्णनात्मक नोंदी भरल्या!`, 'success');
+}
+
+function autoFillClassDescriptive(classNum) {
+  const cls = appData.classesData[classNum];
+  if (!cls || !cls.students || cls.students.length === 0) {
+    showToast('या वर्गात विद्यार्थी नाहीत!', 'warning');
+    return;
+  }
+  if (!confirm(`${cls.className} मधील सर्व ${cls.students.length} विद्यार्थ्यांच्या रिकाम्या नोंदी गुणांनुसार स्वयंचलित भरायच्या का?\n\nटीप: आधी लिहिलेल्या नोंदी सुरक्षित राहतील (पुसल्या जाणार नाहीत).`)) return;
+  cls.students.forEach(st => {
+    autoFillStudentDescriptiveSilent(cls, st);
+  });
+  saveDataToStorage();
+  renderCurrentTab();
+  showToast(`सर्व ${cls.students.length} विद्यार्थ्यांच्या रिकाम्या नोंदी भरल्या!`, 'success');
+}
+
+function autoFillStudentDescriptiveSilent(cls, st) {
+  if (!st.descriptiveRecords) st.descriptiveRecords = {};
+  const res = calculateStudentResults(st, cls.subjects);
+  [1, 2].forEach(sem => {
+    const semKey = sem === 1 ? 's1' : 's2';
+    const marksObj = sem === 1 ? (st.sem1Marks || {}) : (st.sem2Marks || {});
+    if (!st.descriptiveRecords[semKey]) st.descriptiveRecords[semKey] = { subjects: {} };
+    const rec = st.descriptiveRecords[semKey];
+    if (!rec.subjects) rec.subjects = {};
+    let hasAnyWeak = false;
+    const descRows = getDescriptiveRowsForClass(cls);
+    descRows.forEach(row => {
+      if (rec.subjects[row.key] && rec.subjects[row.key].trim()) return;
+      const m = marksObj[row.marksKey];
+      if (m === null || m === undefined || m === '' || isNaN(m)) return;
+      const g = calculateGrade(m);
+      if (g === 'ड' || g === 'ई-१' || g === 'ई-२') hasAnyWeak = true;
+      rec.subjects[row.key] = pickGradeRemark(row.bucket, g);
+    });
+    if (!rec.specialProgress) {
+      rec.specialProgress = res.hasMarks && res.percentage >= 75
+        ? DESCRIPTIVE_REMARKS_BANK.specialProgress[0]
+        : DESCRIPTIVE_REMARKS_BANK.specialProgress[2];
+    }
+    if (!rec.hobby) rec.hobby = DESCRIPTIVE_REMARKS_BANK.hobby[st.roll % DESCRIPTIVE_REMARKS_BANK.hobby.length];
+    if (!rec.improvementNeeded) {
+      rec.improvementNeeded = hasAnyWeak
+        ? DESCRIPTIVE_REMARKS_BANK.improvementNeeded[0]
+        : DESCRIPTIVE_REMARKS_BANK.improvementNeeded[3];
+    }
+    if (!rec.personalQualities) rec.personalQualities = DESCRIPTIVE_REMARKS_BANK.personalQualities[st.roll % DESCRIPTIVE_REMARKS_BANK.personalQualities.length];
+  });
+}
+
+function generateSingleDescriptiveSheetHtml(cls, student, isEditable = false) {
+  const s1 = getStudentDescriptiveEntry(student, 1);
+  const s2 = getStudentDescriptiveEntry(student, 2);
+
+  function buildCell(sem, kind, key, value, presets) {
+    const escKey = escapeHtml(key);
+    const idKey = `${sem}-${kind}-${encodeURIComponent(key)}`;
+    if (!isEditable) {
+      return `
+        <td class="desc-print-cell">
+          <div class="desc-dotted-box">${value ? escapeHtml(value) : '&nbsp;'}</div>
+        </td>
+      `;
+    }
+    return `
+      <td class="desc-edit-cell">
+        <div class="desc-cell-inline">
+          <textarea id="desc-in-${idKey}" rows="2" class="desc-textarea" placeholder="वर्णनात्मक नोंद लिहा..."
+            oninput="updateDescriptiveRecord(${cls.classNum}, ${student.roll}, ${sem}, '${kind}', '${escKey}', this.value)">${escapeHtml(value)}</textarea>
+          <select class="desc-quick-select" title="तयार सकारात्मक नोंद निवडा" onchange="applyQuickRemark(${cls.classNum}, ${student.roll}, ${sem}, '${kind}', '${escKey}', this)">
+            <option value="">✨ तयार नोंद ▾</option>
+            ${presets.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('')}
+          </select>
+        </div>
+      </td>
+    `;
+  }
+
+  let bodyRows = '';
+  const descRows = getDescriptiveRowsForClass(cls);
+  descRows.forEach(row => {
+    const presets = getPresetsForBucket(row.bucket);
+    bodyRows += `
+      <tr>
+        <td class="desc-label-cell">
+          <strong>${escapeHtml(row.mr)}</strong>
+          ${row.en ? `<div class="desc-label-en">${escapeHtml(row.en)}</div>` : ''}
+        </td>
+        ${buildCell(1, 'subject', row.key, s1.subjects[row.key] || '', presets)}
+        ${buildCell(2, 'subject', row.key, s2.subjects[row.key] || '', presets)}
+      </tr>
+    `;
+  });
+
+  DESCRIPTIVE_PERSONAL_ROWS.forEach(pr => {
+    const presets = DESCRIPTIVE_REMARKS_BANK[pr.key] || [];
+    bodyRows += `
+      <tr class="desc-personal-row">
+        <td class="desc-label-cell desc-personal-label">
+          <strong>${pr.mr}</strong>
+          <div class="desc-label-en">${pr.en}</div>
+        </td>
+        ${buildCell(1, 'personal', pr.key, s1[pr.key] || '', presets)}
+        ${buildCell(2, 'personal', pr.key, s2[pr.key] || '', presets)}
+      </tr>
+    `;
+  });
+
+  return `
+    <div class="desc-sheet-container ${isEditable ? 'desktop-table-wrap cce-screen-only' : ''}">
+      <div class="desc-sheet-header">
+        <div class="desc-sheet-title">आकारिक मूल्यमापन – वर्णनात्मक नोंदी Formative Evaluation - Descriptive Record</div>
+        <div class="desc-student-box">
+          <div class="desc-box-name"><strong>विद्यार्थ्याचे नांव (Name):</strong> ${escapeHtml(student.name)}</div>
+          <div class="desc-box-roll"><strong>हजेरी क्र. (Roll No.):</strong> ${student.roll}</div>
+          <div class="desc-box-std"><strong>इयत्ता व तुकडी:</strong> ${cls.className}${student.section ? ` (${escapeHtml(student.section)})` : ''}</div>
+        </div>
+      </div>
+
+      <div class="desc-table-wrap">
+        <table class="data-table desc-table">
+          <colgroup>
+            <col style="width:18%;">
+            <col style="width:41%;">
+            <col style="width:41%;">
+          </colgroup>
+          <thead>
+            <tr>
+              <th class="desc-th-subj">विषय / तपशील</th>
+              <th class="desc-th-term">प्रथम सत्र First Term</th>
+              <th class="desc-th-term">द्वितीय सत्र Second Term</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${bodyRows}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function buildMobileDescriptiveCardsHtml(cls, student) {
+  const sem = mobileDescSem === 2 ? 2 : 1;
+  const rec = getStudentDescriptiveEntry(student, sem);
+
+  let cards = '';
+  const descRows = getDescriptiveRowsForClass(cls);
+  descRows.forEach(row => {
+    const presets = getPresetsForBucket(row.bucket);
+    const val = rec.subjects[row.key] || '';
+    const idKey = `${sem}-subject-${encodeURIComponent(row.key)}`;
+    const escSubj = escapeHtml(row.key);
+    cards += `
+      <div class="mob-card">
+        <div class="mob-student-title" style="color:var(--primary); margin-bottom:0.35rem;">${escapeHtml(row.mr)}${row.en ? ` <small style="color:#64748b; font-weight:600;">(${escapeHtml(row.en)})</small>` : ''}</div>
+        <textarea id="mob-desc-in-${idKey}" rows="2" class="form-control" style="font-size:0.86rem;" placeholder="नोंद लिहा..."
+          oninput="updateDescriptiveRecord(${cls.classNum}, ${student.roll}, ${sem}, 'subject', '${escSubj}', this.value)">${escapeHtml(val)}</textarea>
+        <select class="form-control" style="margin-top:0.35rem; font-size:0.8rem; padding:0.3rem;"
+          onchange="applyQuickRemark(${cls.classNum}, ${student.roll}, ${sem}, 'subject', '${escSubj}', this)">
+          <option value="">✨ तयार नोंद निवडा...</option>
+          ${presets.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('')}
+        </select>
+      </div>
+    `;
+  });
+
+  DESCRIPTIVE_PERSONAL_ROWS.forEach(pr => {
+    const presets = DESCRIPTIVE_REMARKS_BANK[pr.key] || [];
+    const val = rec[pr.key] || '';
+    const idKey = `${sem}-personal-${encodeURIComponent(pr.key)}`;
+    cards += `
+      <div class="mob-card" style="background:#fffbeb; border-color:#fcd34d;">
+        <div class="mob-student-title" style="color:#92400e; margin-bottom:0.35rem;">${pr.mr} <small style="font-weight:600;">(${pr.en})</small></div>
+        <textarea id="mob-desc-in-${idKey}" rows="2" class="form-control" style="font-size:0.86rem;" placeholder="नोंद लिहा..."
+          oninput="updateDescriptiveRecord(${cls.classNum}, ${student.roll}, ${sem}, 'personal', '${pr.key}', this.value)">${escapeHtml(val)}</textarea>
+        <select class="form-control" style="margin-top:0.35rem; font-size:0.8rem; padding:0.3rem;"
+          onchange="applyQuickRemark(${cls.classNum}, ${student.roll}, ${sem}, 'personal', '${pr.key}', this)">
+          <option value="">✨ तयार नोंद निवडा...</option>
+          ${presets.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('')}
+        </select>
+      </div>
+    `;
+  });
+
+  return `
+    <div class="mobile-cards-list no-print">
+      <div class="mob-sem-toggle">
+        <button type="button" class="${sem === 1 ? 'active' : ''}" onclick="setMobileDescSem(1)">प्रथम सत्र (First Term)</button>
+        <button type="button" class="${sem === 2 ? 'active' : ''}" onclick="setMobileDescSem(2)">द्वितीय सत्र (Second Term)</button>
+      </div>
+      ${cards}
+    </div>
+  `;
+}
+
+function setMobileDescSem(sem) {
+  mobileDescSem = Number(sem) === 2 ? 2 : 1;
+  renderCurrentTab();
+}
+
+function selectClassForDesc(classNum) {
+  currentSelectedClass = Number(classNum);
+  descSelectedStudentIdx = 0;
+  renderCurrentTab();
+}
+
+function changeDescStudent(idx) {
+  descSelectedStudentIdx = Number(idx) || 0;
+  renderCurrentTab();
+}
+
+function descPrevStudent() {
+  if (descSelectedStudentIdx > 0) {
+    descSelectedStudentIdx--;
+    renderCurrentTab();
+  }
+}
+
+function descNextStudent() {
+  const cls = appData.classesData[currentSelectedClass];
+  if (cls && cls.students && descSelectedStudentIdx < cls.students.length - 1) {
+    descSelectedStudentIdx++;
+    renderCurrentTab();
+  }
+}
+
+function printCurrentDescriptiveSheet() {
+  const cls = appData.classesData[currentSelectedClass];
+  if (cls && cls.students && cls.students[descSelectedStudentIdx]) {
+    const printWrap = document.querySelector('.desc-print-only');
+    if (printWrap) {
+      printWrap.innerHTML = generateSingleDescriptiveSheetHtml(cls, cls.students[descSelectedStudentIdx], false);
+    }
+  }
+  printDocument('portrait');
+}
+
+function bulkPrintAllDescriptiveSheets(classNum) {
+  const cls = appData.classesData[classNum];
+  if (!cls || cls.students.length === 0) {
+    showToast('या वर्गात विद्यार्थी नाहीत!', 'warning');
+    return;
+  }
+  const container = document.getElementById('tab-container');
+  let html = `
+    <div class="no-print" style="margin-bottom:1rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+      <button class="btn btn-secondary" onclick="renderDescriptiveRecordsView(document.getElementById('tab-container'))">⬅️ मागे जा</button>
+      <div style="font-size:0.88rem; color:var(--text-muted); font-weight:600;">
+        A4 Portrait प्रिव्ह्यू — ${cls.className} (एकूण ${cls.students.length} विद्यार्थी)
+      </div>
+      <button class="btn btn-primary" onclick="printDocument('portrait')">🖨️ सर्व ${cls.students.length} नोंदी पत्रके प्रिंट करा (A4 Portrait)</button>
+    </div>
+    <div class="desc-bulk-preview-wrap">
+  `;
+  cls.students.forEach(st => {
+    html += generateSingleDescriptiveSheetHtml(cls, st, false);
+  });
+  html += `</div>`;
+  container.innerHTML = html;
+  applyPrintOrientation('portrait');
+}
+
+function renderDescriptiveRecordsView(container) {
+  const activeClasses = getActiveClasses();
+  if (!activeClasses.includes(currentSelectedClass)) {
+    currentSelectedClass = activeClasses[0] || 1;
+  }
+  const cls = appData.classesData[currentSelectedClass];
+  if (!cls) return;
+
+  const students = cls.students || [];
+  if (descSelectedStudentIdx >= students.length) descSelectedStudentIdx = 0;
+  if (descSelectedStudentIdx < 0) descSelectedStudentIdx = 0;
+
+  let html = `
+    <div class="card no-print">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.85rem;">
+        <div>
+          <h2 style="font-size:1.3rem; font-weight:800; color:var(--primary);">
+            📒 विद्यार्थी दैनिक नोंदी — वर्णनात्मक नोंदी (${cls.className})
+          </h2>
+          <div style="font-size:0.84rem; color:var(--text-muted);">
+            आकारिक मूल्यमापन – प्रथम व द्वितीय सत्र वर्णनात्मक नोंदी (विशेष प्रगती, आवड/छंद, सुधारणा आवश्यक, व्यक्तिमत्व गुण-विशेष)
+          </div>
+        </div>
+        <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+          ${students.length > 0 ? `
+            <button class="btn btn-warning btn-sm" onclick="autoFillStudentDescriptive(${currentSelectedClass}, ${students[descSelectedStudentIdx].roll}, false)">
+              ⚡ गुणांवरून नोंदी भरा
+            </button>
+            <button class="btn btn-secondary btn-sm" onclick="autoFillClassDescriptive(${currentSelectedClass})">
+              ⚡ संपूर्ण वर्गाच्या रिकाम्या नोंदी भरा
+            </button>
+          ` : ''}
+          <button class="btn btn-success btn-sm" onclick="saveAllMarks()">
+            💾 सेव्ह करा
+          </button>
+          <button class="btn btn-primary btn-sm" onclick="printCurrentDescriptiveSheet()">
+            🖨️ हे पत्रक प्रिंट (A4 Portrait)
+          </button>
+          <button class="btn btn-secondary btn-sm" onclick="bulkPrintAllDescriptiveSheets(${currentSelectedClass})">
+            🖨️ सर्व वर्गाची प्रिंट
+          </button>
+        </div>
+      </div>
+
+      <div class="class-pills">
+        ${activeClasses.map(c => `
+          <button class="class-pill ${c === currentSelectedClass ? 'active' : ''}" onclick="selectClassForDesc(${c})">
+            इयत्ता ${c} (${appData.classesData[c].students.length})
+          </button>
+        `).join('')}
+      </div>
+
+      ${students.length > 0 ? `
+        <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; background:#f8fafc; padding:0.55rem 0.8rem; border-radius:6px; border:1px solid var(--border);">
+          <button class="btn btn-secondary btn-sm" onclick="descPrevStudent()" ${descSelectedStudentIdx === 0 ? 'disabled' : ''}>← मागील विद्यार्थी</button>
+          <select class="form-control" style="width:auto; min-width:220px; font-weight:700; padding:0.35rem 0.6rem;" onchange="changeDescStudent(this.value)">
+            ${students.map((s, i) => `<option value="${i}" ${i === descSelectedStudentIdx ? 'selected' : ''}>${s.roll}. ${escapeHtml(s.name)} (${s.gender})</option>`).join('')}
+          </select>
+          <button class="btn btn-secondary btn-sm" onclick="descNextStudent()" ${descSelectedStudentIdx >= students.length - 1 ? 'disabled' : ''}>पुढील विद्यार्थी →</button>
+          <span style="font-size:0.8rem; color:var(--text-muted); margin-left:auto;">विद्यार्थी ${descSelectedStudentIdx + 1} / ${students.length} (भरताच प्रगती पुस्तकातही सिंक होतात)</span>
+        </div>
+      ` : ''}
+    </div>
+  `;
+
+  if (students.length === 0) {
+    html += `
+      <div class="card" style="text-align:center; padding:2.5rem;">
+        <h3>या वर्गात कोणतेही विद्यार्थी नाहीत.</h3>
+        <button class="btn btn-primary" style="margin-top:0.75rem;" onclick="switchTab('students', ${currentSelectedClass})">👥 विद्यार्थी जोडा</button>
+      </div>
+    `;
+    container.innerHTML = html;
+    return;
+  }
+
+  const student = students[descSelectedStudentIdx];
+  html += generateSingleDescriptiveSheetHtml(cls, student, true);
+  html += `<div class="desc-print-only">${generateSingleDescriptiveSheetHtml(cls, student, false)}</div>`;
+  html += buildMobileDescriptiveCardsHtml(cls, student);
+  container.innerHTML = html;
+}
+
+/* ==========================================================================
    VIEW 3: वार्षिक निकालपत्रक नमुना २ (ANNUAL PROGRESS REGISTER)
    ========================================================================== */
 
@@ -5408,7 +6139,7 @@ function generateSingleReportCardHtml(cls, student) {
         </div>
         <div>
           <div><strong>निकाल शेरा:</strong> <span style="font-weight:700; color:#166534;">${res.resultStatus}</span></div>
-          <div style="margin-top:0.2rem;"><strong>विशेष प्रगती / छंद:</strong> चित्रकला, खेळ, सुलेखन व वक्तृत्व</div>
+          <div style="margin-top:0.2rem;"><strong>विशेष प्रगती / छंद:</strong> ${escapeHtml(getReportCardHobbySummary(student))}</div>
         </div>
       </div>
 
@@ -5687,11 +6418,16 @@ function renderInfoView(container) {
       </div>
 
       <div style="font-size:0.95rem; line-height:1.7;">
-        <div style="background:#eff6ff; border-left:4px solid var(--primary); padding:1rem 1.25rem; border-radius:4px; margin-bottom:1.5rem;">
-          <h3 style="color:var(--primary); font-weight:700;">गुरुमाऊलींना सस्नेह नमस्कार</h3>
-          <p style="margin-top:0.3rem;">
-            सदर <strong>निकाल सॉफ्टवेअर (Result Software)</strong> हे प्राथमिक व उच्च प्राथमिक शाळांमधील (इयत्ता १ ली ते ८ वी) प्रथम सत्र व द्वितीय सत्र संकलित मूल्यमापन एकत्र करून परिपूर्ण वार्षिक निकाल तयार करण्यासाठी बनविलेले आहे.
-          </p>
+        <div style="background:#eff6ff; border-left:4px solid var(--primary); padding:1rem 1.25rem; border-radius:4px; margin-bottom:1.5rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+          <div style="flex:1; min-width:240px;">
+            <h3 style="color:var(--primary); font-weight:700;">गुरुमाऊलींना सस्नेह नमस्कार</h3>
+            <p style="margin-top:0.3rem;">
+              सदर <strong>निकाल सॉफ्टवेअर (Result Software)</strong> हे प्राथमिक व उच्च प्राथमिक शाळांमधील (इयत्ता १ ली ते ८ वी) प्रथम सत्र व द्वितीय सत्र संकलित मूल्यमापन एकत्र करून परिपूर्ण वार्षिक निकाल तयार करण्यासाठी बनविलेले आहे.
+            </p>
+          </div>
+          <a href="tutorial.html" target="_blank" class="btn btn-primary" style="text-decoration:none; padding:0.65rem 1.1rem; font-size:0.95rem;">
+            🎬 वापर ट्यूटोरियल पहा (बोलणारा गाइड)
+          </a>
         </div>
 
         <h3 style="color:var(--primary); font-weight:700; margin-bottom:0.75rem;">📋 महत्वाच्या सूचना व कार्यपद्धती:</h3>

@@ -310,7 +310,8 @@ const FirebaseSync = (function () {
         presentDays: Number(s.presentDays) || 0,
         sem1Marks: (s.sem1Marks && typeof s.sem1Marks === 'object' && !Array.isArray(s.sem1Marks)) ? s.sem1Marks : {},
         sem2Marks: (s.sem2Marks && typeof s.sem2Marks === 'object' && !Array.isArray(s.sem2Marks)) ? s.sem2Marks : {},
-        cceMarks: (s.cceMarks && typeof s.cceMarks === 'object' && !Array.isArray(s.cceMarks)) ? s.cceMarks : {}
+        cceMarks: (s.cceMarks && typeof s.cceMarks === 'object' && !Array.isArray(s.cceMarks)) ? s.cceMarks : {},
+        descriptiveRecords: (s.descriptiveRecords && typeof s.descriptiveRecords === 'object' && !Array.isArray(s.descriptiveRecords)) ? s.descriptiveRecords : {}
       }));
       cls.students.sort((a, b) => a.roll - b.roll);
       cls.students.forEach((s, idx) => { s.roll = idx + 1; });

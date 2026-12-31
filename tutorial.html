@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>शाळा निकाल सॉफ्टवेअर — वापर ट्यूटोरियल (व्हिडिओ गाइड) | निर्माता गणेश पष्टे</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎬</text></svg>">
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #dbeafe;
+      --accent: #f59e0b;
+      --success: #16a34a;
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .top-bar {
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2.5px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .brand small {
+      color: #fde68a;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .open-app-btn {
+      background: var(--accent);
+      color: #0f172a;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 0.88rem;
+      padding: 0.5rem 1rem;
+      border-radius: 9999px;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+      transition: transform 0.15s ease;
+    }
+
+    .open-app-btn:hover { transform: translateY(-1px); }
+
+    /* Player Shell */
+    .player-shell {
+      width: 100%;
+      max-width: 980px;
+      background: #ffffff;
+      color: var(--text);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      border: 2px solid rgba(255, 255, 255, 0.15);
+    }
+
+    /* Visual Stage */
+    .stage {
+      position: relative;
+      background: linear-gradient(160deg, #eff6ff 0%, #f8fafc 60%, #fef3c7 100%);
+      padding: 1.5rem 1.75rem;
+      min-height: 360px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-bottom: 1px solid #cbd5e1;
+      overflow: hidden;
+    }
+
+    .stage-badge-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .step-pill {
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.82rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+    }
+
+    .live-dot-pill {
+      background: #dcfce7;
+      color: #166534;
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 0.22rem 0.65rem;
+      border-radius: 9999px;
+      border: 1px solid #86efac;
+    }
+
+    .slide-body {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 1.5rem;
+      align-items: center;
+      animation: fadeSlide 0.38s ease;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .slide-text h2 {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.3;
+      margin-bottom: 0.65rem;
+    }
+
+    .slide-points {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      font-size: 0.95rem;
+      color: #1e293b;
+    }
+
+    .slide-points li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      background: rgba(255, 255, 255, 0.82);
+      padding: 0.45rem 0.7rem;
+      border-radius: 8px;
+      border-left: 3.5px solid var(--primary);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+
+    /* Animated Mockup Visual Card */
+    .visual-box {
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 0.9rem;
+      box-shadow: 0 10px 25px rgba(30, 58, 138, 0.12);
+    }
+
+    .mock-head {
+      background: var(--primary);
+      color: #ffffff;
+      padding: 0.4rem 0.65rem;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.65rem;
+    }
+
+    .mock-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.4rem 0.55rem;
+      border-radius: 6px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      font-size: 0.82rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .mock-row strong { color: var(--primary); }
+
+    .mock-chip {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.15rem 0.5rem;
+      border-radius: 9999px;
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .mock-chip.green { background: #dcfce7; color: #166534; }
+    .mock-chip.amber { background: #fef3c7; color: #92400e; }
+    .mock-chip.pink { background: #fce7f3; color: #be185d; }
+
+    .mock-input {
+      border: 1.5px solid #94a3b8;
+      border-radius: 6px;
+      padding: 0.25rem 0.5rem;
+      font-weight: 700;
+      font-size: 0.82rem;
+      background: #ffffff;
+      color: #0f172a;
+      display: inline-block;
+      min-width: 44px;
+      text-align: center;
+    }
+
+    .mock-input.pulse {
+      border-color: var(--primary);
+      background: #eff6ff;
+      animation: softPulse 1.4s infinite alternate;
+    }
+
+    @keyframes softPulse {
+      from { box-shadow: 0 0 0 0 rgba(30, 58, 138, 0.15); }
+      to { box-shadow: 0 0 0 4px rgba(30, 58, 138, 0.25); }
+    }
+
+    .mock-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.45rem;
+    }
+
+    .mock-stat {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 0.55rem;
+      text-align: center;
+    }
+
+    .mock-stat strong { display: block; font-size: 1.25rem; color: var(--primary); }
+    .mock-stat small { color: var(--muted); font-size: 0.72rem; }
+
+    /* Subtitle / Narration Bar */
+    .caption-bar {
+      background: #0f172a;
+      color: #fef08a;
+      padding: 0.75rem 1.25rem;
+      font-size: 0.96rem;
+      font-weight: 600;
+      text-align: center;
+      line-height: 1.45;
+      min-height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Progress Bar */
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: #334155;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f59e0b, #22c55e);
+      transition: width 0.2s linear;
+    }
+
+    /* Controls Bar */
+    .controls {
+      background: #1e293b;
+      color: #ffffff;
+      padding: 0.75rem 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-btn {
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: #334155;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 0.42rem 0.85rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .ctrl-btn:hover { background: #475569; }
+    .ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .ctrl-btn.primary { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    .ctrl-btn.primary:hover { filter: brightness(1.06); }
+    .ctrl-btn.active { background: var(--success); border-color: var(--success); }
+
+    .speed-select {
+      background: #334155;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      padding: 0.4rem 0.5rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    /* Chapter Strip */
+    .chapters {
+      background: #f8fafc;
+      padding: 0.85rem 1rem;
+      display: flex;
+      gap: 0.45rem;
+      overflow-x: auto;
+      border-top: 1px solid #cbd5e1;
+    }
+
+    .chapter-btn {
+      flex-shrink: 0;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 0.35rem 0.7rem;
+      border-radius: 9999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chapter-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .footer-note {
+      margin-top: 0.9rem;
+      text-align: center;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+    }
+
+    .footer-note strong { color: #fde68a; }
+
+    /* Responsive Mobile */
+    @media (max-width: 768px) {
+      body { padding: 0.65rem; }
+      .stage { padding: 1rem; min-height: 410px; }
+      .slide-body { grid-template-columns: 1fr; gap: 1rem; }
+      .slide-text h2 { font-size: 1.25rem; }
+      .slide-points { font-size: 0.86rem; }
+      .caption-bar { font-size: 0.86rem; padding: 0.65rem 0.85rem; }
+      .controls { justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div class="brand">
+      <div class="brand-icon">🎬</div>
+      <div>
+        <h1>शाळा निकाल सॉफ्टवेअर — वापर ट्यूटोरियल</h1>
+        <small>निर्माता: श्री. गणेश विलास पष्टे (Ganesh Pashte) | v2.5 CCE</small>
+      </div>
+    </div>
+    <a href="index.html" class="open-app-btn">🏫 सॉफ्टवेअर उघडा</a>
+  </div>
+
+  <div class="player-shell">
+    <!-- Animated Slide Stage -->
+    <div class="stage">
+      <div class="stage-badge-row">
+        <span id="step-pill" class="step-pill">पायरी 1 / 8</span>
+        <span id="voice-status" class="live-dot-pill">🔊 मराठी आवाजासह ऑटो-प्ले तयार</span>
+      </div>
+      <div id="slide-container" class="slide-body"></div>
+    </div>
+
+    <!-- Video Caption Bar -->
+    <div id="caption-bar" class="caption-bar"></div>
+
+    <!-- Progress Bar -->
+    <div class="progress-track">
+      <div id="progress-fill" class="progress-fill"></div>
+    </div>
+
+    <!-- Player Controls -->
+    <div class="controls">
+      <div class="ctrl-group">
+        <button id="btn-prev" class="ctrl-btn" onclick="prevSlide()">⏮ मागील</button>
+        <button id="btn-play" class="ctrl-btn primary" onclick="togglePlay()">▶ सुरू करा (Play)</button>
+        <button id="btn-next" class="ctrl-btn" onclick="nextSlide()">पुढील ⏭</button>
+      </div>
+      <div class="ctrl-group">
+        <button id="btn-voice" class="ctrl-btn active" onclick="toggleVoice()">🔊 आवाज चालू</button>
+        <select id="speed-select" class="speed-select" onchange="changeSpeed(this.value)" title="गती">
+          <option value="0.85">0.85× संथ</option>
+          <option value="1" selected>1× सामान्य</option>
+          <option value="1.2">1.2× जलद</option>
+        </select>
+        <button class="ctrl-btn" onclick="restartTutorial()">↺ पुन्हा</button>
+      </div>
+    </div>
+
+    <!-- Chapter Navigation -->
+    <div id="chapters" class="chapters"></div>
+  </div>
+
+  <div class="footer-note">
+    ही लिंक शिक्षकांसोबत WhatsApp वर शेअर करा | सातत्यपूर्ण सर्वंकष मूल्यमापन (CCE) — <strong>श्री. गणेश विलास पष्टे</strong>
+  </div>
+
+  <script>
+    const SLIDES = [
+      {
+        short: '१. ओळख',
+        title: 'शाळा निकाल सॉफ्टवेअर (इ. १ ली ते ८ वी)',
+        points: [
+          'संकल्पना व निर्मिती: श्री. गणेश विलास पष्टे (Ganesh Pashte).',
+          'PC / लॅपटॉपवर संपूर्ण वेब पोर्टल व मोबाईलवर अ‍ॅप-सारखा कार्ड व्ह्यू.',
+          'Firebase क्लाउडमुळे एकाच डिव्हाइसवरून किंवा अनेक डिव्हाइसवरून रिअल-टाइम सिंक!',
+          'इयत्ता १ ते ८ चे सर्व निकाल, गोषवारा, प्रगती पुस्तक व A4 प्रिंट एकाच ठिकाणी.'
+        ],
+        narration: 'नमस्कार! श्री गणेश विलास पष्टे निर्मित शाळा निकाल सॉफ्टवेअरच्या या मराठी मार्गदर्शनात आपले स्वागत आहे. यामध्ये इयत्ता पहिली ते आठवीचे सर्व निकाल, आकारिक व संकलित मूल्यमापन, आणि A4 प्रिंट एकाच ठिकाणी तयार होतात.',
+        duration: 10000,
+        visual: `
+          <div class="visual-box">
+            <div class="mock-head"><span>🏫 जि. प. शाळा निकाल सॉफ्टवेअर</span><span>v2.5 CCE</span></div>
+            <div class="mock-grid-2" style="margin-bottom:0.5rem;">
+              <div class="mock-stat"><strong>१ ते ८</strong><small>सर्व प्राथमिक वर्ग</small></div>
+              <div class="mock-stat"><strong style="color:#16a34a;">🟢 Live</strong><small>मल्टी-डिव्हाइस सिंक</small></div>
+              <div class="mock-stat"><strong style="color:#d97706;">A4 Fit</strong><small>अचूक प्रिंट इंजिन</small></div>
+              <div class="mock-stat"><strong style="color:#7c3aed;">Mobile</strong><small>कार्ड व्ह्यू सपोर्ट</small></div>
+            </div>
+            <div class="mock-row"><span>⭐ निर्माता:</span><strong>श्री. गणेश विलास पष्टे</strong></div>
+          </div>
+        `
+      },
+      {
+        short: '२. लॉगिन व नोंदणी',
+        title: 'सुरक्षित मल्टी-स्कूल लॉगिन (UDISE + पासवर्ड)',
+        points: [
+          'प्रत्येक शाळा तिच्या ११-अंकी UDISE कोड आणि पासवर्डने लॉगिन करते.',
+          'पहिल्यांदा वापरताना "नवीन शाळा नोंदणी" टॅबवर शाळेचे खाते तयार करा.',
+          'प्रत्येक शाळेचा डेटा Firebase Security Rules ने पूर्णपणे वेगळा व सुरक्षित राहतो.',
+          'इंटरनेट बंद असतानाही पूर्वी लॉगिन केलेल्या डिव्हाइसवर ऑफलाइन काम सुरू राहते.'
+        ],
+        narration: 'पहिल्या पायरीत तुमच्या शाळेचा अकरा अंकी युडायझ कोड आणि पासवर्ड टाकून लॉगिन करा. नवीन शाळेसाठी नवीन शाळा नोंदणी टॅब वापरा. प्रत्येक शाळेचा डेटा स्वतंत्र आणि सुरक्षित राहतो.',
+        duration: 10000,
+        visual: `
+          <div class="visual-box">
+            <div class="mock-head"><span>🔑 सुरक्षित शाळा लॉगिन</span><span>🔒 Secure</span></div>
+            <div class="mock-row"><span>UDISE कोड:</span><span class="mock-input pulse">27240219201</span></div>
+            <div class="mock-row"><span>पासवर्ड:</span><span class="mock-input">••••••••</span></div>
+            <div style="background:#1e3a8a; color:#fff; text-align:center; padding:0.45rem; border-radius:7px; font-weight:800; font-size:0.84rem; margin-top:0.5rem;">
+              🔓 शाळेत लॉगिन करा
+            </div>
+            <div style="text-align:center; font-size:0.75rem; color:#16a34a; font-weight:700; margin-top:0.45rem;">
+              🟢 लॉगिन होताच Firebase लाइव्ह सिंक सुरू!
+            </div>
+          </div>
+        `
+      },
+      {
+        short: '३. वर्ग निवड',
+        title: 'डॅशबोर्डवर शाळेतील वर्ग निवडा',
+        points: [
+          'तुमच्या शाळेत १–४, १–५, १–७, १–८ किंवा कोणते वर्ग आहेत ते निवडा.',
+          'जलद निवड (Preset) बटणाने एका क्लिकवर सर्व वर्ग सेट होतात.',
+          'निवडलेल्या वर्गानुसारच सर्व टॅब, गोषवारा व पटसंख्या आपोआप जुळतात.'
+        ],
+        narration: 'डॅशबोर्डवर तुमच्या शाळेत पहिली ते आठवी पैकी कोणते वर्ग आहेत ते निवडा. तुम्ही निवडलेल्या वर्गानुसारच संपूर्ण सॉफ्टवेअरमधील याद्या आणि गोषवारा आपोआप तयार होतो.',
+        duration: 9000,
+        visual: `
+          <div class="visual-box">
+            <div class="mock-head"><span>🏫 शाळेतील चालू वर्ग निवडा</span><span>4 वर्ग</span></div>
+            <div style="display:flex; flex-wrap:wrap; gap:0.35rem; margin-bottom:0.65rem;">
+              <span class="mock-chip green">✓ इ.१ ली</span>
+              <span class="mock-chip green">✓ इ.२ री</span>
+              <span class="mock-chip">इ.३ री</span>
+              <span class="mock-chip green">✓ इ.४ थी</span>
+              <span class="mock-chip green">✓ इ.५ वी</span>
+              <span class="mock-chip">इ.६–८</span>
+            </div>
+            <div class="mock-row"><span>एकूण पटसंख्या:</span><strong>14 विद्यार्थी</strong></div>
+            <div class="mock-row"><span>प्रगती स्थिती:</span><span class="mock-chip amber">सत्र २०२६-२७</span></div>
+          </div>
+        `
+      },
+      {
+        short: '४. UDISE Import',
+        title: 'Import from UDISE (एक क्लिक विद्यार्थी यादी)',
+        points: [
+          'UDISE+ पोर्टलवरून डाउनलोड केलेली Excel (.xlsx) किंवा .csv फाईल ड्रॅग करा.',
+          'नावे, वर्ग, तुकडी, लिंग, PEN ID, आई-वडिलांचे नाव व प्रवर्ग आपोआप भरले जातात!',
+          'स्मार्ट मर्ज मोडमध्ये जुने गुण व उपस्थिती अजिबात बदलली जात नाही.',
+          'प्रत्येक इम्पोर्टपूर्वी स्वयंचलित बॅकअप राहतो — १-क्लिक Undo सोय!'
+        ],
+        narration: 'विद्यार्थी हाताने भरण्याची गरज नाही. Import from UDISE टॅबवर जाऊन युडायझची एक्सेल किंवा सीएसव्ही फाईल अपलोड करा. नावे, पेन आयडी आणि मूलभूत माहिती आपोआप भरली जाते.',
+        duration: 10500,
+        visual: `
+          <div class="visual-box">
+            <div class="mock-head"><span>📥 Import from UDISE</span><span>100% Offline</span></div>
+            <div style="border:2px dashed #3b82f6; background:#eff6ff; border-radius:8px; padding:0.7rem; text-align:center; font-size:0.8rem; font-weight:700; color:#1e3a8a; margin-bottom:0.55rem;">
+              📊 List_of_Students_2026-27.xlsx ✓
+            </div>
+            <div class="mock-row"><span>ओळखलेले विद्यार्थी:</span><span class="mock-chip green">14 नवीन</span></div>
+            <div class="mock-row"><span>PEN ID उपलब्ध:</span><strong>14 / 14 ✓</strong></div>
+            <div class="mock-row"><span>जुने गुण व उपस्थिती:</span><span class="mock-chip amber">पूर्ण सुरक्षित</span></div>
+          </div>
+        `
+      },
+      {
+        short: '५. विद्यार्थी यादी व DOB',
+        title: 'विद्यार्थी यादी, PEN ID, ज.रजि.क्र. व जन्म दिनांक',
+        points: [
+          'विद्यार्थी यादीत थेट कॅलेंडर बॉक्समधून "जन्म दिनांक (DOB)" भरा.',
+          '"संपादन" मधून ज.रजि.क्र. (G.R. No.), PEN ID, वडील/आई नाव दुरुस्त करा.',
+          '⬆️ ⬇️ बटणांनी किंवा अकारविल्हे (A–Z) क्रमाने अनुक्रमांक आपोआप १, २, ३... N लागतात!'
+        ],
+        narration: 'विद्यार्थी यादी टॅबमध्ये तुम्ही प्रत्येक विद्यार्थ्याचा जन्म दिनांक थेट कॅलेंडरमधून भरू शकता. विद्यार्थी जोडल्यावर किंवा काढल्यावर अनुक्रमांक आपोआप एक दोन तीन क्रमाने जुळले जातात.',
+        duration: 9500,
+        visual: `
+          <div class="visual-box">
+            <div class="mock-head"><span>👥 विद्यार्थी यादी — इ.४ थी</span><span>1..N क्रम</span></div>
+            <div class="mock-row">
+              <span><strong>1.</strong> Aradhya Bhavari <span class="mock-chip pink">मुलगी</span></span>
+              <span class="mock-input pulse" style="font-size:0.72rem;">12/05/2016</span>
+            </div>
+            <div class="mock-row">
+              <span><strong>2.</strong> Atharv Karote <span class="mock-chip">मुलगा</span></span>
+              <span class="mock-input" style="font-size:0.72rem;">21/08/2016</span>
+            </div>
+            <div class="mock-row"><span>PEN / ज.रजि.क्र.:</span><strong>22526594020 | #145</strong></div>
+          </div>
+        `
+      },
+      {
+        short: '६. CCE गुण नोंदणी',
+        title: 'आकारिक व संकलित (CCE) — मोठे फॉन्ट व स्वतंत्र गुण पैकी',
+        points: [
+          'दोन पर्याय: सोपा "थेट १०० गुण मोड" किंवा संपूर्ण "आकारिक व संकलित (CCE)"!',
+          'प्रत्येक विषयाखाली २ ओळी: वर "प्राप्त गुण", खाली एडिटेबल "गुण पैकी" (निरीक्षण = 0 डिफॉल्ट).',
+          'मराठी, गणित, कला — प्रत्येक विषयाची साधने व गुण स्वतंत्र सेट करा (१ वेळा सेट = संपूर्ण वर्गाला लागू!).',
+          'Enter / Arrow कीने Excel सारखे भरा; कमालपेक्षा जास्त गुण टाकल्यास लाल बॉर्डर!'
+        ],
+        narration: 'आकारिक व संकलित टॅबमध्ये मोठ्या फॉन्टसह एका वेळी एक सत्र सहज भरता येते. प्रत्येक विषयाखाली स्वतःचे गुण पैकी थेट एडिट करता येतात आणि निरीक्षण बाय डिफॉल्ट शून्य ठेवले आहे.',
+        duration: 11500,
+        visual: `
+          <div class="visual-box">
+            <div class="mock-head"><span>📝 CCE सोपा एंट्री (प्रथम सत्र)</span><span>इ.४ थी</span></div>
+            <div class="mock-row" style="background:#eff6ff;">
+              <span><strong>मराठी</strong> (प्राप्त)</span>
+              <span><span class="mock-input pulse">12</span> <span class="mock-input">13</span> <span class="mock-input">16</span> <span class="mock-chip green">अ-२</span></span>
+            </div>
+            <div class="mock-row" style="background:#f1f5f9;">
+              <span>गुण पैकी (एडिटेबल):</span>
+              <span style="font-size:0.75rem; font-weight:700; color:#1e3a8a;">तोंडी /15 | उप. /15 | चा. /20 | <span style="color:#166534;">60/60 ✓</span></span>
+            </div>
+            <div class="mock-row" style="background:#f8fafc;">
+              <span><strong>कला</strong> (फक्त आकारिक)</span>
+              <span class="mock-chip amber">100 पैकी (संकलित नाही)</span>
+            </div>
+          </div>
+        `
+      },
+      {
+        short: '७. मोबाईल व्ह्यू',
+        title: 'मोबाईलवर अ‍ॅप-सारखा कार्ड व्ह्यू',
+        points: [
+          'PC / लॅपटॉपवर संपूर्ण वेब पोर्टल १००% जसा आहे तसाच राहतो.',
+          'मोबाईलवर लिंक उघडताच आपोआप बॉटम नेव्हिगेशन व मोठे कार्ड व्ह्यू सुरू होतात!',
+          'प्रवास करताना किंवा वर्गात बसूनही मोबाईलवर गुण, उपस्थिती व जन्म दिनांक सहज भरा.'
+        ],
+        narration: 'तीच लिंक मोबाईलवर उघडल्यास ती अ‍ॅप सारखी कार्ड व्ह्यू मध्ये दिसते. खालील मेनू बारवरून डॅशबोर्ड, विद्यार्थी यादी, गुण भरा आणि निकाल पाहणे अत्यंत सोपे होते.',
+        duration: 9500,
+        visual: `
+          <div class="visual-box" style="max-width:250px; margin:0 auto; border:4px solid #0f172a; border-radius:20px; padding:0.55rem;">
+            <div class="mock-head" style="font-size:0.72rem; margin-bottom:0.45rem;"><span>🏫 जि. प. शाळा</span><span>🟢 Live</span></div>
+            <div class="mock-row" style="font-size:0.74rem; padding:0.35rem;"><span><strong>1. Aradhya</strong><br><small>PEN: 225265...</small></span><span class="mock-chip green">ब-१</span></div>
+            <div class="mock-row" style="font-size:0.74rem; padding:0.35rem;"><span>मराठी गुण</span><span class="mock-input pulse" style="min-width:34px;">84</span></div>
+            <div style="display:grid; grid-template-columns:repeat(4,1fr); text-align:center; font-size:0.68rem; font-weight:700; color:#1e3a8a; border-top:1px solid #cbd5e1; padding-top:0.35rem; margin-top:0.3rem;">
+              <span>🏠</span><span>👥</span><span>✍️</span><span>☰</span>
+            </div>
+          </div>
+        `
+      },
+      {
+        short: '८. प्रिंट व बॅकअप',
+        title: 'अचूक A4 प्रिंट, गोषवारा आणि Excel बॅकअप',
+        points: [
+          'संपूर्ण पानभर A4 Landscape CCE पत्रक, नमुना २ आणि G1–G8 विषयनिहाय गोषवारा.',
+          'एका पानावर १ विद्यार्थी प्रगती पुस्तक (Report Card — A4 Portrait, Bulk Print सह).',
+          'शासकीय श्रेणी: 91–100 अ-१ ... 31–40 ड, 21–30 ई-१, ≤20 ई-२.',
+          'एक-क्लिक Excel / JSON बॅकअप व हेडरवर 🟢 लाइव्ह सिंक!'
+        ],
+        narration: 'सर्व अहवाल A4 कागदावर अचूक फिट प्रिंट होतात. सीसीई पत्रक पूर्ण A4 आडव्या पानावर येते आणि प्रगती पुस्तक एका उभ्या पानावर येते. शेवटी एक्सेल किंवा जेसन बॅकअप नक्की घ्या. धन्यवाद!',
+        duration: 11000,
+        visual: `
+          <div class="visual-box">
+            <div class="mock-head"><span>🖨️ A4 अचूक प्रिंट व बॅकअप</span><span>Ready ✓</span></div>
+            <div class="mock-row"><span>CCE पत्रक (दोन्ही सत्रे)</span><span class="mock-chip green">A4 Landscape</span></div>
+            <div class="mock-row"><span>नमुना २ / G1–G8 गोषवारा</span><span class="mock-chip green">A4 Landscape</span></div>
+            <div class="mock-row"><span>विद्यार्थी प्रगती पुस्तक</span><span class="mock-chip">A4 Portrait (1 Page)</span></div>
+            <div class="mock-row"><span>सुरक्षित बॅकअप</span><span class="mock-chip amber">📥 Excel + JSON</span></div>
+          </div>
+        `
+      }
+    ];
+
+    let cur = 0;
+    let isPlaying = false;
+    let voiceEnabled = true;
+    let speed = 1;
+    let slideTimer = null;
+    let progInterval = null;
+    let slideStart = 0;
+
+    function buildChapters() {
+      const wrap = document.getElementById('chapters');
+      wrap.innerHTML = SLIDES.map((s, i) => `
+        <button class="chapter-btn ${i === cur ? 'active' : ''}" onclick="goToSlide(${i})">${s.short}</button>
+      `).join('');
+    }
+
+    function stopTimers() {
+      if (slideTimer) { clearTimeout(slideTimer); slideTimer = null; }
+      if (progInterval) { clearInterval(progInterval); progInterval = null; }
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+    }
+
+    function speakNarration(text, onDone) {
+      if (!voiceEnabled || !('speechSynthesis' in window)) {
+        return false;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        const voices = window.speechSynthesis.getVoices();
+        const mrVoice = voices.find(v => /mr[-_]?IN/i.test(v.lang)) || voices.find(v => /hi[-_]?IN/i.test(v.lang));
+        if (mrVoice) u.voice = mrVoice;
+        u.lang = mrVoice ? mrVoice.lang : 'mr-IN';
+        u.rate = speed;
+        u.onend = () => { if (typeof onDone === 'function') onDone(); };
+        u.onerror = () => { /* silent fallback to timer */ };
+        window.speechSynthesis.speak(u);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function renderSlide() {
+      const s = SLIDES[cur];
+      document.getElementById('step-pill').textContent = `पायरी ${cur + 1} / ${SLIDES.length}`;
+      const container = document.getElementById('slide-container');
+      container.style.animation = 'none';
+      void container.offsetWidth; // trigger smooth replay
+      container.style.animation = 'fadeSlide 0.35s ease';
+      container.innerHTML = `
+        <div class="slide-text">
+          <h2>${s.title}</h2>
+          <ul class="slide-points">
+            ${s.points.map(p => `<li><span>✅</span><span>${p}</span></li>`).join('')}
+          </ul>
+        </div>
+        <div>${s.visual}</div>
+      `;
+      document.getElementById('caption-bar').textContent = s.narration;
+      document.getElementById('btn-prev').disabled = cur === 0;
+      document.getElementById('btn-next').disabled = cur === SLIDES.length - 1;
+      document.getElementById('progress-fill').style.width = `${((cur) / SLIDES.length) * 100}%`;
+      buildChapters();
+    }
+
+    function startSlidePlayback() {
+      stopTimers();
+      const s = SLIDES[cur];
+      const dur = Math.max(4500, Math.round(s.duration / speed));
+      slideStart = Date.now();
+      let advanced = false;
+
+      const advance = () => {
+        if (advanced || !isPlaying) return;
+        advanced = true;
+        stopTimers();
+        if (cur < SLIDES.length - 1) {
+          cur++;
+          renderSlide();
+          startSlidePlayback();
+        } else {
+          isPlaying = false;
+          document.getElementById('btn-play').textContent = '▶ पुन्हा सुरू करा';
+          document.getElementById('progress-fill').style.width = '100%';
+          document.getElementById('voice-status').textContent = '✅ ट्यूटोरियल पूर्ण झाले!';
+        }
+      };
+
+      const spoke = speakNarration(s.narration, () => {
+        setTimeout(advance, 550);
+      });
+
+      progInterval = setInterval(() => {
+        const elapsed = Date.now() - slideStart;
+        const frac = Math.min(1, elapsed / dur);
+        document.getElementById('progress-fill').style.width = `${((cur + frac) / SLIDES.length) * 100}%`;
+      }, 150);
+
+      // Fallback timer (always slightly longer when TTS is active so voice isn't cut off)
+      slideTimer = setTimeout(advance, spoke ? dur + 5000 : dur);
+    }
+
+    function togglePlay() {
+      if (isPlaying) {
+        isPlaying = false;
+        stopTimers();
+        document.getElementById('btn-play').textContent = '▶ सुरू करा (Play)';
+      } else {
+        if (cur >= SLIDES.length - 1) cur = 0;
+        isPlaying = true;
+        document.getElementById('btn-play').textContent = '⏸ थांबवा (Pause)';
+        renderSlide();
+        startSlidePlayback();
+      }
+    }
+
+    function goToSlide(idx) {
+      cur = Math.max(0, Math.min(SLIDES.length - 1, idx));
+      renderSlide();
+      if (isPlaying) startSlidePlayback();
+      else if (voiceEnabled) speakNarration(SLIDES[cur].narration);
+    }
+
+    function prevSlide() { if (cur > 0) goToSlide(cur - 1); }
+    function nextSlide() { if (cur < SLIDES.length - 1) goToSlide(cur + 1); }
+    function restartTutorial() {
+      cur = 0;
+      isPlaying = true;
+      document.getElementById('btn-play').textContent = '⏸ थांबवा (Pause)';
+      renderSlide();
+      startSlidePlayback();
+    }
+
+    function toggleVoice() {
+      voiceEnabled = !voiceEnabled;
+      const btn = document.getElementById('btn-voice');
+      btn.textContent = voiceEnabled ? '🔊 आवाज चालू' : '🔇 आवाज बंद';
+      btn.classList.toggle('active', voiceEnabled);
+      document.getElementById('voice-status').textContent = voiceEnabled ? '🔊 मराठी आवाज चालू' : '🔇 फक्त मजकूर (म्यूट)';
+      if (!voiceEnabled && 'speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+    }
+
+    function changeSpeed(val) {
+      speed = Number(val) || 1;
+      if (isPlaying) startSlidePlayback();
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => {};
+    }
+    renderSlide();
+  </script>
+</body>
+</html>

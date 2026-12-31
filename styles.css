@@ -3170,3 +3170,397 @@ body {
     font-weight: 600 !important;
   }
 }
+
+/* ==========================================================================
+   DESCRIPTIVE RECORDS SHEET (विद्यार्थी दैनिक / वर्णनात्मक नोंदी)
+   ========================================================================== */
+
+.desc-print-only {
+  display: none;
+}
+
+.desc-sheet-container {
+  background: #ffffff;
+  border: 2px solid #1e293b;
+  border-radius: 8px;
+  padding: 1rem;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.desc-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.desc-sheet-header {
+  margin-bottom: 0.65rem;
+}
+
+.desc-sheet-title {
+  text-align: center;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--primary);
+  border-bottom: 2px solid #1e293b;
+  padding-bottom: 0.35rem;
+  margin-bottom: 0.5rem;
+}
+
+.desc-student-box {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1.2fr;
+  gap: 0.5rem 1rem;
+  border: 1px solid #334155;
+  background: #f8fafc;
+  padding: 0.45rem 0.75rem;
+  border-radius: 5px;
+  font-size: 0.9rem;
+}
+
+.desc-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.desc-table th,
+.desc-table td {
+  border: 1px solid #1e293b;
+  padding: 6px 8px;
+  vertical-align: top;
+  white-space: normal;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  box-sizing: border-box;
+}
+
+.desc-edit-cell {
+  overflow: hidden;
+  min-width: 0;
+}
+
+.desc-cell-inline {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.desc-cell-inline .desc-textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+
+.desc-cell-inline .desc-quick-select {
+  flex: 0 0 124px;
+  width: 124px;
+  max-width: 38%;
+  margin-top: 0;
+  border: 1px solid #93c5fd;
+  border-radius: 5px;
+  padding: 0.3rem 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #1e3a8a;
+  background: #eff6ff;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.desc-cell-inline .desc-quick-select:hover,
+.desc-cell-inline .desc-quick-select:focus {
+  border-color: var(--primary);
+  background: #dbeafe;
+  outline: none;
+}
+
+.desc-th-subj {
+  background: #e2e8f0 !important;
+  color: #0f172a !important;
+  font-size: 0.9rem;
+  text-align: left !important;
+}
+
+.desc-th-term {
+  background: #dbeafe !important;
+  color: #1e3a8a !important;
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-align: center !important;
+}
+
+.desc-label-cell {
+  background: #f1f5f9;
+  color: #0f172a;
+  font-size: 0.88rem;
+  text-align: left !important;
+  line-height: 1.25;
+}
+
+.desc-label-en {
+  font-size: 0.74rem;
+  color: #475569;
+  font-weight: 600;
+}
+
+.desc-personal-row td {
+  background: #fffbeb;
+}
+
+.desc-personal-label {
+  background: #fef3c7 !important;
+  color: #78350f !important;
+}
+
+.desc-textarea {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  padding: 0.35rem 0.5rem;
+  font-family: inherit;
+  font-size: 0.88rem;
+  resize: vertical;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.desc-textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  background: #eff6ff;
+}
+
+.desc-quick-select {
+  width: 100%;
+  margin-top: 0.3rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  padding: 0.22rem 0.4rem;
+  font-size: 0.78rem;
+  color: #334155;
+  background: #f8fafc;
+}
+
+/* Bulk Print Screen Preview — exact A4 Portrait black & white look matching single print */
+.desc-bulk-preview-wrap {
+  background: #e2e8f0;
+  padding: 1.25rem 0.75rem;
+  border-radius: 8px;
+}
+
+.desc-bulk-preview-wrap .desc-sheet-container {
+  width: 194mm;
+  max-width: 100%;
+  min-height: 279mm;
+  margin: 0 auto 1.5rem auto;
+  padding: 4mm 5mm;
+  background: #ffffff;
+  border: 2px solid #000000;
+  border-radius: 0;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.16);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+.desc-bulk-preview-wrap .desc-sheet-container:last-child {
+  margin-bottom: 0;
+}
+
+.desc-bulk-preview-wrap .desc-sheet-header {
+  flex-shrink: 0;
+  margin-bottom: 2.5mm;
+}
+
+.desc-bulk-preview-wrap .desc-sheet-title {
+  font-size: 12pt;
+  color: #000000;
+  border-bottom: 1.5px solid #000000;
+  padding-bottom: 2mm;
+  margin-bottom: 2mm;
+}
+
+.desc-bulk-preview-wrap .desc-student-box {
+  font-size: 8.5pt;
+  padding: 2mm 3mm;
+  border: 1px solid #000000;
+  background: #f8fafc;
+}
+
+.desc-bulk-preview-wrap .desc-table-wrap {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: visible;
+}
+
+.desc-bulk-preview-wrap .desc-table {
+  width: 100%;
+  height: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.desc-bulk-preview-wrap .desc-table th,
+.desc-bulk-preview-wrap .desc-table td {
+  border: 1px solid #000000;
+  padding: 2mm 2.5mm;
+  color: #000000;
+}
+
+.desc-bulk-preview-wrap .desc-th-subj,
+.desc-bulk-preview-wrap .desc-th-term {
+  font-size: 9pt;
+  background: #e5e7eb !important;
+  color: #000000 !important;
+}
+
+.desc-bulk-preview-wrap .desc-label-cell,
+.desc-bulk-preview-wrap .desc-personal-label {
+  font-size: 8.2pt;
+  background: #f3f4f6 !important;
+  color: #000000 !important;
+  vertical-align: middle;
+}
+
+.desc-bulk-preview-wrap .desc-personal-row td {
+  background: #ffffff;
+}
+
+.desc-bulk-preview-wrap .desc-print-cell {
+  vertical-align: top;
+}
+
+.desc-dotted-box {
+  font-size: 8.5pt;
+  line-height: 1.45;
+  min-height: 10mm;
+  border-bottom: 1px dotted #6b7280;
+  padding-bottom: 1mm;
+  white-space: pre-wrap;
+}
+
+@media print {
+  .desc-bulk-preview-wrap {
+    background: transparent !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  .desc-print-only {
+    display: block !important;
+  }
+
+  .desc-sheet-container.cce-screen-only {
+    display: none !important;
+  }
+
+  .desc-sheet-container:not(.cce-screen-only) {
+    width: 100% !important;
+    max-width: 194mm !important;
+    height: 279mm !important;
+    box-sizing: border-box !important;
+    padding: 4mm 5mm !important;
+    margin: 0 auto !important;
+    border: 2px solid #000000 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    page-break-after: always !important;
+    break-after: page !important;
+  }
+
+  .desc-sheet-container:not(.cce-screen-only):last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+
+  .desc-sheet-header {
+    flex-shrink: 0 !important;
+    margin-bottom: 2.5mm !important;
+  }
+
+  .desc-sheet-title {
+    font-size: 12pt !important;
+    color: #000000 !important;
+    border-bottom: 1.5px solid #000000 !important;
+    padding-bottom: 2mm !important;
+    margin-bottom: 2mm !important;
+  }
+
+  .desc-student-box {
+    font-size: 8.5pt !important;
+    padding: 2mm 3mm !important;
+    border: 1px solid #000000 !important;
+    background: #f8fafc !important;
+  }
+
+  .desc-table-wrap {
+    flex: 1 1 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 0 !important;
+  }
+
+  .desc-table {
+    width: 100% !important;
+    height: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+  }
+
+  .desc-table th,
+  .desc-table td {
+    border: 1px solid #000000 !important;
+    padding: 2mm 2.5mm !important;
+    color: #000000 !important;
+  }
+
+  .desc-th-subj,
+  .desc-th-term {
+    font-size: 9pt !important;
+    background: #e5e7eb !important;
+    color: #000000 !important;
+  }
+
+  .desc-label-cell {
+    font-size: 8.2pt !important;
+    background: #f3f4f6 !important;
+    vertical-align: middle !important;
+  }
+
+  .desc-personal-row td {
+    background: #ffffff !important;
+  }
+
+  .desc-personal-label {
+    background: #f3f4f6 !important;
+    color: #000000 !important;
+  }
+
+  .desc-print-cell {
+    vertical-align: top !important;
+  }
+
+  .desc-dotted-box {
+    font-size: 8.5pt !important;
+    line-height: 1.45 !important;
+    min-height: 10mm !important;
+    border-bottom: 1px dotted #6b7280 !important;
+    padding-bottom: 1mm !important;
+    white-space: pre-wrap !important;
+  }
+}
