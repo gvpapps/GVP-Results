@@ -22,6 +22,10 @@ const FirebaseSync = (function () {
   const OFFLINE_AUTH_PREFIX = 'GVPR_RESULT_OFFLINE_AUTH_';
   const DEVICE_ID_KEY = 'GVPR_RESULT_DEVICE_ID_V1';
   const PENDING_SYNC_PREFIX = 'GVPR_RESULT_PENDING_SYNC_';
+  const LAST_SYNC_PREFIX = 'GVPR_RESULT_LAST_SYNC_';
+  const ETAG_PREFIX = 'GVPR_RESULT_ETAG_';
+  const VERSION_PREFIX = 'GVPR_RESULT_VERSION_';
+  const QUEUE_PREFIX = 'GVPR_RESULT_SYNC_QUEUE_';
   const EMAIL_DOMAIN = 'gvprresult.app';
   const DB_BASE = FIREBASE_CONFIG.databaseURL.replace(/\/+$/, '');
   const API_KEY = FIREBASE_CONFIG.apiKey;
@@ -30,9 +34,14 @@ const FirebaseSync = (function () {
   let eventSource = null;
   let pushTimer = null;
   let refreshTimer = null;
+  let retryTimer = null;
   let isPushing = false;
-  let pendingPushAfterCurrent = false;
+  let pendingPushAfterCurrent = null;
   let lastSyncedAt = 0;
+  let lastEtag = '';
+  let lastServerVersion = 0;
+  let lastLocalSnapshot = null;
+  let lastError = '';
   let syncStatus = 'offline';  // 'live' | 'syncing' | 'pending' | 'offline' | 'error'
   let onRemoteUpdateCb = null;
   let onStatusChangeCb = null;
@@ -212,6 +221,255 @@ const FirebaseSync = (function () {
     }
   }
 
+  function saveLastSyncedAt(udise, ts) {
+    lastSyncedAt = Number(ts) || 0;
+    try {
+      if (udise && lastSyncedAt > 0) {
+        localStorage.setItem(LAST_SYNC_PREFIX + udise, String(lastSyncedAt));
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  function loadLastSyncedAt(udise) {
+    try {
+      const raw = udise ? localStorage.getItem(LAST_SYNC_PREFIX + udise) : null;
+      if (raw && !isNaN(raw)) {
+        lastSyncedAt = Number(raw);
+      }
+    } catch (e) { /* ignore */ }
+    return lastSyncedAt;
+  }
+
+  function saveEtag(udise, etag) {
+    lastEtag = etag ? String(etag) : '';
+    try {
+      if (udise) {
+        if (lastEtag) localStorage.setItem(ETAG_PREFIX + udise, lastEtag);
+        else localStorage.removeItem(ETAG_PREFIX + udise);
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  function loadEtag(udise) {
+    try {
+      const raw = udise ? localStorage.getItem(ETAG_PREFIX + udise) : null;
+      if (raw) lastEtag = raw;
+    } catch (e) { /* ignore */ }
+    return lastEtag;
+  }
+
+  function saveServerVersion(udise, ver) {
+    lastServerVersion = Number(ver) || 0;
+    try {
+      if (udise && lastServerVersion > 0) {
+        localStorage.setItem(VERSION_PREFIX + udise, String(lastServerVersion));
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  function loadServerVersion(udise) {
+    try {
+      const raw = udise ? localStorage.getItem(VERSION_PREFIX + udise) : null;
+      if (raw && !isNaN(raw)) lastServerVersion = Number(raw);
+    } catch (e) { /* ignore */ }
+    return lastServerVersion;
+  }
+
+  /* --------------------------------------------------------------------------
+     Persistent FIFO Sync Queue (Per-Class / Per-Section Non-Destructive Merge)
+     -------------------------------------------------------------------------- */
+
+  function getSyncQueue(udise) {
+    const keyUdise = udise || (session && session.udise) || '';
+    if (!keyUdise) return [];
+    try {
+      const raw = localStorage.getItem(QUEUE_PREFIX + keyUdise);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveSyncQueue(udise, queue) {
+    if (!udise) return;
+    try {
+      if (!queue || queue.length === 0) {
+        localStorage.removeItem(QUEUE_PREFIX + udise);
+      } else {
+        localStorage.setItem(QUEUE_PREFIX + udise, JSON.stringify(queue));
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  function getQueueCount(udise) {
+    return getSyncQueue(udise).length;
+  }
+
+  function setBaselineSnapshot(dataObj) {
+    if (!dataObj || typeof dataObj !== 'object') return;
+    try {
+      lastLocalSnapshot = JSON.parse(JSON.stringify(dataObj));
+    } catch (e) { /* ignore */ }
+  }
+
+  function enqueueOps(udise, ops) {
+    if (!udise || !Array.isArray(ops) || ops.length === 0) return;
+    let queue = getSyncQueue(udise);
+    ops.forEach(op => {
+      if (!op || !op.type) return;
+      if (op.type === 'full_replace') {
+        queue = [op];
+        return;
+      }
+      // Replace older queued patch for the exact same logical target to stay compact while preserving FIFO order
+      const matchIdx = queue.findIndex(existing =>
+        existing.type === op.type &&
+        String(existing.targetKey || '') === String(op.targetKey || '')
+      );
+      if (matchIdx >= 0) {
+        queue.splice(matchIdx, 1);
+      }
+      queue.push(op);
+    });
+    saveSyncQueue(udise, queue);
+    markPendingSync(udise, queue.length > 0);
+  }
+
+  function enqueueDiffFromSnapshot(udise, nextData, meta = null) {
+    if (!udise || !nextData || typeof nextData !== 'object') return [];
+    const now = Date.now();
+    const baseVersion = lastServerVersion || Number(nextData.version) || 0;
+    const ops = [];
+
+    if (meta && meta.fullReplace) {
+      ops.push({
+        id: 'op_' + now + '_' + Math.random().toString(36).slice(2, 7),
+        type: 'full_replace',
+        targetKey: 'root',
+        value: JSON.parse(JSON.stringify(nextData)),
+        ts: now,
+        baseVersion
+      });
+      enqueueOps(udise, ops);
+      setBaselineSnapshot(nextData);
+      return ops;
+    }
+
+    const prev = lastLocalSnapshot;
+    if (!prev || !prev.classesData) {
+      // No baseline yet — enqueue changed full snapshot only safely if needed
+      ops.push({
+        id: 'op_' + now + '_' + Math.random().toString(36).slice(2, 7),
+        type: 'full_replace',
+        targetKey: 'root',
+        value: JSON.parse(JSON.stringify(nextData)),
+        ts: now,
+        baseVersion
+      });
+      enqueueOps(udise, ops);
+      setBaselineSnapshot(nextData);
+      return ops;
+    }
+
+    // Compare schoolInfo
+    if (JSON.stringify(prev.schoolInfo || {}) !== JSON.stringify(nextData.schoolInfo || {})) {
+      ops.push({
+        id: 'op_sch_' + now,
+        type: 'school_patch',
+        targetKey: 'schoolInfo',
+        value: JSON.parse(JSON.stringify(nextData.schoolInfo || {})),
+        ts: now,
+        baseVersion
+      });
+    }
+
+    // Compare config buckets
+    ['classSubjectConfigs', 'cceToolConfigs', 'cceSubjectConfigs'].forEach(cfgKey => {
+      if (JSON.stringify(prev[cfgKey] || {}) !== JSON.stringify(nextData[cfgKey] || {})) {
+        ops.push({
+          id: `op_${cfgKey}_${now}`,
+          type: 'config_patch',
+          targetKey: cfgKey,
+          value: JSON.parse(JSON.stringify(nextData[cfgKey] || {})),
+          ts: now,
+          baseVersion
+        });
+      }
+    });
+
+    // Compare each class 1..8 independently (so Device A editing Class 4 never touches Device B's Class 5!)
+    for (let c = 1; c <= 8; c++) {
+      const pCls = prev.classesData && prev.classesData[c];
+      const nCls = nextData.classesData && nextData.classesData[c];
+      if (JSON.stringify(pCls || null) !== JSON.stringify(nCls || null)) {
+        ops.push({
+          id: `op_cls_${c}_${now}`,
+          type: 'class_patch',
+          targetKey: String(c),
+          classNum: c,
+          value: JSON.parse(JSON.stringify(nCls || {})),
+          ts: now,
+          baseVersion
+        });
+      }
+    }
+
+    if (ops.length > 0) {
+      enqueueOps(udise, ops);
+    }
+    setBaselineSnapshot(nextData);
+    return ops;
+  }
+
+  function applyQueueOpsToSnapshot(baseObj, queue, fallbackUdise) {
+    const merged = JSON.parse(JSON.stringify(baseObj || {}));
+    if (!merged.schoolInfo) merged.schoolInfo = { udise: fallbackUdise };
+    if (!merged.classesData) merged.classesData = {};
+    for (const op of queue) {
+      if (op.type === 'full_replace' && op.value) {
+        const preservedCreatedAt = Number(merged.createdAt) || 0;
+        const fresh = JSON.parse(JSON.stringify(op.value));
+        if (preservedCreatedAt > 0) fresh.createdAt = preservedCreatedAt;
+        Object.keys(merged).forEach(k => delete merged[k]);
+        Object.assign(merged, fresh);
+      } else if (op.type === 'school_patch' && op.value) {
+        merged.schoolInfo = JSON.parse(JSON.stringify(op.value));
+      } else if (op.type === 'config_patch' && op.targetKey) {
+        merged[op.targetKey] = JSON.parse(JSON.stringify(op.value || {}));
+      } else if (op.type === 'class_patch' && op.classNum) {
+        merged.classesData[op.classNum] = JSON.parse(JSON.stringify(op.value || {}));
+      }
+    }
+    merged.schoolInfo.udise = fallbackUdise;
+    return merged;
+  }
+
+  function classifySyncError(err) {
+    if (!err) return 'अज्ञात सिंक त्रुटी.';
+    const status = Number(err.status) || 0;
+    const msg = String(err.message || '');
+    if (err.code === 'OFFLINE_LOGIN_MODE' || msg.includes('ऑफलाइन मोड चालू')) {
+      return 'ऑफलाइन मोडमध्ये लॉगिन झाले आहे — क्लाउड सिंकसाठी एकदा लॉगआउट करून पुन्हा ऑनलाइन लॉगिन करा.';
+    }
+    if (status === 412) {
+      return 'सिंक कॉन्फ्लिक्ट (412) — दुसऱ्या डिव्हाइसवरून नवीन बदल आले आहेत, पुन्हा मर्ज करत आहे.';
+    }
+    if (status === 403 || /permission[_\s-]?denied/i.test(msg)) {
+      return 'Firebase Database Rules त्रुटी (403) — Console मध्ये नवीन database.rules.json Publish केले आहे का किंवा तुमचा डेटा जुन्या आवृत्तीचा आहे का ते तपासा.';
+    }
+    if (status === 401 || err.code === 'TOKEN_REFRESH_FAILED') {
+      return 'सत्र कालबाह्य झाले आहे (401) — कृपया पुन्हा लॉगिन करा.';
+    }
+    if (status === 400) {
+      return 'डेटा स्वरूप त्रुटी (400) — Firebase validation नियम जुळले नाहीत.';
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return 'इंटरनेट कनेक्शन बंद आहे — बदल रांगेत (Queue) सुरक्षित आहेत.';
+    }
+    return msg || 'क्लाउडशी संपर्क होऊ शकला नाही — इंटरनेट तपासा.';
+  }
+
   /* --------------------------------------------------------------------------
      Firebase Empty-Value & Array Normalization
      -------------------------------------------------------------------------- */
@@ -253,6 +511,10 @@ const FirebaseSync = (function () {
     if (!raw || typeof raw !== 'object') return base;
 
     const merged = JSON.parse(JSON.stringify(raw));
+    merged.createdAt = Number(raw.createdAt) || 0;
+    merged.updatedAt = Number(raw.updatedAt) || 0;
+    merged.version = Number(raw.version) || 0;
+    merged.updatedBy = String(raw.updatedBy || '');
     if (!merged.schoolInfo) merged.schoolInfo = JSON.parse(JSON.stringify(base.schoolInfo));
     if (fallbackUdise) merged.schoolInfo.udise = fallbackUdise;
 
@@ -383,7 +645,9 @@ const FirebaseSync = (function () {
   async function ensureValidToken() {
     if (!session) throw new Error('लॉगिन आवश्यक आहे.');
     if (session.offlineMode || !session.idToken) {
-      throw new Error('ऑफलाइन मोड चालू आहे.');
+      const err = new Error('ऑफलाइन मोडमध्ये लॉगिन झाले आहे — क्लाउड सिंकसाठी एकदा लॉगआउट करून पुन्हा ऑनलाइन लॉगिन करा.');
+      err.code = 'OFFLINE_LOGIN_MODE';
+      throw err;
     }
     // Refresh 2 minutes before expiration
     if (!session.expiresAt || Date.now() > session.expiresAt - 120000) {
@@ -580,13 +844,14 @@ const FirebaseSync = (function () {
      Firebase Realtime Database REST & SSE Operations
      -------------------------------------------------------------------------- */
 
-  async function rtdbRequest(path, method = 'GET', body = null, retried = false) {
+  async function rtdbRequestWithMeta(path, method = 'GET', body = null, extraHeaders = {}, retried = false) {
     const token = await ensureValidToken();
     const sep = path.includes('?') ? '&' : '?';
     const url = `${DB_BASE}${path}${sep}auth=${encodeURIComponent(token)}`;
+    const headers = Object.assign({}, extraHeaders || {});
     const opts = {
       method,
-      headers: {}
+      headers
     };
     if (body !== null && method !== 'GET') {
       opts.headers['Content-Type'] = 'application/json';
@@ -596,96 +861,220 @@ const FirebaseSync = (function () {
     const res = await fetch(url, opts);
     if (res.status === 401 && !retried) {
       await refreshIdToken();
-      return rtdbRequest(path, method, body, true);
+      return rtdbRequestWithMeta(path, method, body, extraHeaders, true);
     }
+    const etag = (res.headers && typeof res.headers.get === 'function') ? (res.headers.get('ETag') || res.headers.get('etag') || '') : '';
     if (!res.ok) {
       const errText = await res.text().catch(() => '');
       const err = new Error(`Database error (${res.status}): ${errText || res.statusText}`);
       err.status = res.status;
+      err.etag = etag;
       throw err;
     }
-    if (method === 'DELETE') return null;
-    return res.json();
+    if (method === 'DELETE') return { data: null, etag };
+    const data = await res.json();
+    return { data, etag };
   }
 
-  async function pullData(defaultFactory = null) {
+  async function rtdbRequest(path, method = 'GET', body = null, retried = false) {
+    const out = await rtdbRequestWithMeta(path, method, body, {}, retried);
+    return out.data;
+  }
+
+  async function pullData(defaultFactory = null, preservePending = true) {
     if (!session || !session.udise) return null;
+    loadLastSyncedAt(session.udise);
+    loadServerVersion(session.udise);
+    loadEtag(session.udise);
     setStatus('syncing', 'क्लाउडवरून डेटा आणत आहे...');
     try {
-      const remote = await rtdbRequest(`/schools/${session.udise}/data.json`, 'GET');
+      const { data: remote, etag } = await rtdbRequestWithMeta(`/schools/${session.udise}/data.json`, 'GET', null, { 'X-Firebase-ETag': 'true' });
+      lastError = '';
+      if (etag) saveEtag(session.udise, etag);
       if (remote && typeof remote === 'object') {
-        lastSyncedAt = Number(remote.updatedAt) || Date.now();
-        markPendingSync(session.udise, false);
-        setStatus('live', 'लाइव्ह सिंक चालू');
-        return normalizeFirebaseAppData(remote, session.udise, defaultFactory);
+        const remoteTs = Number(remote.updatedAt) || Date.now();
+        const remoteVer = Number(remote.version) || 0;
+        if (remoteVer > 0) saveServerVersion(session.udise, remoteVer);
+        const normalized = normalizeFirebaseAppData(remote, session.udise, defaultFactory);
+        if (!preservePending || (!hasPendingSync(session.udise) && getQueueCount(session.udise) === 0)) {
+          saveLastSyncedAt(session.udise, remoteTs);
+          markPendingSync(session.udise, false);
+          setBaselineSnapshot(normalized);
+          setStatus('live', 'लाइव्ह सिंक चालू');
+        } else {
+          setStatus('pending', `स्थानिक बदल सिंक बाकी (${getQueueCount(session.udise) || 1})`);
+        }
+        return normalized;
       }
-      setStatus('live', 'लाइव्ह सिंक चालू');
+      if (!hasPendingSync(session.udise) && getQueueCount(session.udise) === 0) {
+        setStatus('live', 'लाइव्ह सिंक चालू');
+      }
       return null;
     } catch (e) {
       console.warn('Pull data failed:', e);
-      setStatus('offline', 'ऑफलाइन कॅश वापरत आहे');
+      lastError = classifySyncError(e);
+      const isAuthErr = e && (e.status === 401 || e.status === 403 || e.code === 'TOKEN_REFRESH_FAILED' || e.code === 'OFFLINE_LOGIN_MODE');
+      setStatus(isAuthErr ? 'error' : 'offline', lastError);
       throw e;
     }
   }
 
-  async function pushDataNow(dataObj) {
+  async function pushDataNow(dataObj, options = {}) {
     if (!session || !session.udise || !dataObj) return false;
+    const udise = session.udise;
 
-    if (session.offlineMode || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
-      markPendingSync(session.udise, true);
-      setStatus('pending', 'ऑफलाइन — लोकल सेव्ह झाले');
+    // Ensure any pending diff is recorded in FIFO queue (or explicit full replace)
+    if (options && options.fullReplace) {
+      enqueueDiffFromSnapshot(udise, dataObj, { fullReplace: true });
+    } else if (getQueueCount(udise) === 0) {
+      enqueueDiffFromSnapshot(udise, dataObj, null);
+    }
+
+    if (session.offlineMode) {
+      lastError = 'ऑफलाइन मोडमध्ये लॉगिन झाले आहे — क्लाउड सिंकसाठी एकदा लॉगआउट करून पुन्हा ऑनलाइन लॉगिन करा.';
+      markPendingSync(udise, true);
+      setStatus('error', lastError);
+      return false;
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      lastError = 'इंटरनेट कनेक्शन बंद आहे — बदल रांगेत (Queue) सुरक्षित आहेत.';
+      markPendingSync(udise, true);
+      setStatus('pending', `ऑफलाइन — रांगेत (${getQueueCount(udise) || 1})`);
       return false;
     }
 
     if (isPushing) {
-      pendingPushAfterCurrent = dataObj;
+      pendingPushAfterCurrent = { dataObj, options };
       return false;
     }
 
     isPushing = true;
-    setStatus('syncing', 'सिंक होत आहे...');
+    setStatus('syncing', 'सिंक होत आहे (Optimistic Lock)...');
 
     try {
-      const now = Date.now();
-      const payload = JSON.parse(JSON.stringify(dataObj));
-      // Guarantee server security rule compliance: schoolInfo.udise must match logged-in school
-      if (!payload.schoolInfo) payload.schoolInfo = {};
-      payload.schoolInfo.udise = session.udise;
-      payload.updatedAt = now;
-      payload.updatedBy = getDeviceId();
+      const maxAttempts = 3;
+      let mergedRemoteChanged = false;
 
-      await rtdbRequest(`/schools/${session.udise}/data.json`, 'PUT', payload);
-      lastSyncedAt = now;
-      markPendingSync(session.udise, false);
-      setStatus('live', 'सर्व बदल क्लाउडवर सेव्ह झाले');
-      return true;
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        const queue = getSyncQueue(udise);
+        const hasOnlyPatches = queue.length > 0 && queue.every(op => op.type !== 'full_replace');
+
+        // Always fetch latest server state + ETag before merging patches, or after a 412 conflict, or if ETag unknown
+        let remoteData = null;
+        let currentEtag = loadEtag(udise);
+        const needFetch = hasOnlyPatches || attempt > 1 || !currentEtag || !lastServerVersion;
+
+        if (needFetch) {
+          const fetched = await rtdbRequestWithMeta(`/schools/${udise}/data.json`, 'GET', null, { 'X-Firebase-ETag': 'true' });
+          remoteData = (fetched.data && typeof fetched.data === 'object') ? fetched.data : null;
+          currentEtag = fetched.etag || '';
+          if (currentEtag) saveEtag(udise, currentEtag);
+          if (remoteData && Number(remoteData.version) > 0) {
+            saveServerVersion(udise, Number(remoteData.version));
+          }
+          if (remoteData && remoteData.updatedBy && remoteData.updatedBy !== getDeviceId()) {
+            mergedRemoteChanged = true;
+          }
+        }
+
+        const now = Date.now();
+        let payload;
+        if (queue.length > 0 && remoteData) {
+          // Non-destructive FIFO merge onto fresh server snapshot!
+          payload = applyQueueOpsToSnapshot(remoteData, queue, udise);
+        } else if (queue.length > 0) {
+          payload = applyQueueOpsToSnapshot(dataObj, queue, udise);
+        } else {
+          payload = JSON.parse(JSON.stringify(dataObj));
+        }
+
+        // Strict Server-Side Validation compliance: immutable createdAt + strictly increasing version + non-decreasing updatedAt
+        const prevCreatedAt = Number((remoteData && remoteData.createdAt) || dataObj.createdAt || payload.createdAt || now);
+        const prevServerVer = Math.max(Number((remoteData && remoteData.version) || 0), loadServerVersion(udise) || 0);
+        const prevServerTs = Number((remoteData && remoteData.updatedAt) || 0);
+
+        if (!payload.schoolInfo) payload.schoolInfo = {};
+        payload.schoolInfo.udise = udise;
+        payload.createdAt = prevCreatedAt;
+        payload.version = prevServerVer + 1;
+        payload.updatedAt = Math.max(now, prevServerTs + 1, Number(payload.updatedAt) || 0);
+        payload.updatedBy = getDeviceId();
+
+        const headers = { 'X-Firebase-ETag': 'true' };
+        if (currentEtag) {
+          headers['If-Match'] = currentEtag;
+        }
+
+        try {
+          const putRes = await rtdbRequestWithMeta(`/schools/${udise}/data.json`, 'PUT', payload, headers);
+          if (putRes.etag) saveEtag(udise, putRes.etag);
+          saveServerVersion(udise, payload.version);
+          saveLastSyncedAt(udise, payload.updatedAt);
+
+          // Update in-memory dataObj metadata & merged snapshot
+          const normalizedMerged = normalizeFirebaseAppData(payload, udise);
+          if (mergedRemoteChanged && hasOnlyPatches) {
+            Object.keys(dataObj).forEach(k => delete dataObj[k]);
+            Object.assign(dataObj, normalizedMerged);
+          } else {
+            dataObj.createdAt = payload.createdAt;
+            dataObj.updatedAt = payload.updatedAt;
+            dataObj.version = payload.version;
+            dataObj.updatedBy = payload.updatedBy;
+          }
+
+          setBaselineSnapshot(dataObj);
+          saveSyncQueue(udise, []);
+          markPendingSync(udise, false);
+          lastError = '';
+          setStatus('live', `सर्व बदल क्लाउडवर सेव्ह (v${payload.version})`);
+
+          if (mergedRemoteChanged && hasOnlyPatches && typeof onRemoteUpdateCb === 'function') {
+            onRemoteUpdateCb(normalizedMerged, { mergedAfterConflict: true });
+          }
+          return true;
+        } catch (putErr) {
+          if (putErr && putErr.status === 412 && attempt < maxAttempts) {
+            console.warn(`ETag conflict (412) on attempt ${attempt} — re-fetching & merging FIFO queue...`);
+            saveEtag(udise, '');
+            continue;
+          }
+          throw putErr;
+        }
+      }
+      return false;
     } catch (e) {
       console.error('Push failed:', e);
-      markPendingSync(session.udise, true);
-      const isAuthErr = e && (e.status === 401 || e.status === 403 || e.code === 'TOKEN_REFRESH_FAILED');
-      setStatus(isAuthErr ? 'error' : 'pending', isAuthErr ? 'प्रमाणीकरण/Rules त्रुटी' : 'ऑफलाइन — पुन्हा प्रयत्न होईल');
+      lastError = classifySyncError(e);
+      markPendingSync(udise, true);
+      const isAuthErr = e && (e.status === 401 || e.status === 403 || e.status === 400 || e.code === 'TOKEN_REFRESH_FAILED' || e.code === 'OFFLINE_LOGIN_MODE');
+      const qCount = getQueueCount(udise);
+      setStatus(isAuthErr ? 'error' : 'pending', isAuthErr ? lastError : `${lastError}${qCount > 0 ? ` (${qCount})` : ''}`);
       return false;
     } finally {
       isPushing = false;
       if (pendingPushAfterCurrent) {
-        const nextPayload = pendingPushAfterCurrent;
+        const nextReq = pendingPushAfterCurrent;
         pendingPushAfterCurrent = null;
-        pushDataNow(nextPayload);
+        pushDataNow(nextReq.dataObj, nextReq.options);
       }
     }
   }
 
-  function schedulePush(dataObj, delayMs = 800) {
+  function schedulePush(dataObj, delayMs = 800, meta = null) {
     if (!session || !session.udise) return;
+    enqueueDiffFromSnapshot(session.udise, dataObj, meta);
     markPendingSync(session.udise, true);
     if (pushTimer) clearTimeout(pushTimer);
 
+    const qCount = getQueueCount(session.udise);
     if (session.offlineMode || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
-      setStatus('pending', 'ऑफलाइन — लोकल सेव्ह झाले');
+      setStatus('pending', `ऑफलाइन — रांगेत (${qCount || 1})`);
       return;
     }
 
-    setStatus('syncing', 'बदल सेव्ह होत आहेत...');
+    setStatus('syncing', `बदल सेव्ह होत आहेत (${qCount || 1})...`);
     pushTimer = setTimeout(() => {
       pushTimer = null;
       pushDataNow(dataObj);
@@ -754,13 +1143,27 @@ const FirebaseSync = (function () {
     const myDev = getDeviceId();
     // Echo-loop prevention
     if (remote.updatedBy && remote.updatedBy === myDev) return;
-    // Ignore stale snapshots
+    // Ignore stale snapshots by version OR timestamp
+    const remoteVer = Number(remote.version) || 0;
     const remoteTs = Number(remote.updatedAt) || 0;
-    if (remoteTs && remoteTs <= lastSyncedAt) return;
+    const curVer = session ? loadServerVersion(session.udise) : lastServerVersion;
+    if (remoteVer > 0 && curVer > 0 && remoteVer <= curVer) return;
+    if (!remoteVer && remoteTs && remoteTs <= lastSyncedAt) return;
+
+    // If local device has queued offline patches, merge them onto the fresh remote snapshot instead of overwriting!
+    if (session && getQueueCount(session.udise) > 0) {
+      retryPendingIfNeeded();
+      return;
+    }
 
     lastSyncedAt = remoteTs || Date.now();
+    if (session && session.udise) {
+      saveLastSyncedAt(session.udise, lastSyncedAt);
+      if (remoteVer > 0) saveServerVersion(session.udise, remoteVer);
+    }
     if (typeof onRemoteUpdateCb === 'function') {
       const normalized = normalizeFirebaseAppData(remote, session ? session.udise : '');
+      setBaselineSnapshot(normalized);
       onRemoteUpdateCb(normalized);
     }
   }
@@ -780,7 +1183,16 @@ const FirebaseSync = (function () {
     onStatusChangeCb = onStatusChange || null;
   }
 
-  // Auto-sync when browser regains internet connectivity
+  async function retryPendingIfNeeded() {
+    if (!session || session.offlineMode || isPushing) return false;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+    if (hasPendingSync(session.udise) && typeof window !== 'undefined' && typeof window.__getCurrentAppData === 'function') {
+      return pushDataNow(window.__getCurrentAppData());
+    }
+    return false;
+  }
+
+  // Auto-sync when browser regains connectivity, tab regains focus, or every 30s if pending
   if (typeof window !== 'undefined' && window.addEventListener) {
     window.addEventListener('online', async () => {
       if (!session || session.offlineMode) return;
@@ -800,6 +1212,25 @@ const FirebaseSync = (function () {
         setStatus(hasPendingSync(session.udise) ? 'pending' : 'offline', 'इंटरनेट बंद (लोकल सेव्ह चालू)');
       }
     });
+
+    window.addEventListener('focus', () => {
+      retryPendingIfNeeded();
+    });
+
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) retryPendingIfNeeded();
+      });
+    }
+
+    if (typeof setInterval !== 'undefined') {
+      retryTimer = setInterval(() => {
+        retryPendingIfNeeded();
+      }, 30000);
+      if (retryTimer && typeof retryTimer.unref === 'function') {
+        retryTimer.unref();
+      }
+    }
   }
 
   return {
@@ -811,8 +1242,16 @@ const FirebaseSync = (function () {
     loadSession,
     getSession: () => session,
     getStatus: () => syncStatus,
-    getLastSyncedAt: () => lastSyncedAt,
+    getLastSyncedAt: () => lastSyncedAt || (session ? loadLastSyncedAt(session.udise) : 0),
+    getServerVersion: () => lastServerVersion || (session ? loadServerVersion(session.udise) : 0),
+    getLastError: () => lastError,
+    getSyncQueue,
+    getQueueCount,
+    setBaselineSnapshot,
+    enqueueDiffFromSnapshot,
+    markPendingSync,
     hasPendingSync,
+    classifySyncError,
     normalizeFirebaseAppData,
     initCallbacks,
     registerSchool,
@@ -824,6 +1263,7 @@ const FirebaseSync = (function () {
     pullData,
     pushDataNow,
     schedulePush,
+    retryPendingIfNeeded,
     startRealtimeListener,
     stopRealtimeListener,
     handleIncomingRemoteSnapshot,

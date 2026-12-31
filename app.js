@@ -307,22 +307,35 @@ function initApp() {
 
 async function bootstrapFirebaseAfterAuth(sess) {
   if (typeof FirebaseSync === 'undefined' || !sess) return;
-  if (sess.offlineMode || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
-    updateSyncStatusUi(FirebaseSync.hasPendingSync(sess.udise) ? 'pending' : 'offline', 'ऑफलाइन कॅश वापरत आहे');
+  if (sess.offlineMode) {
+    updateSyncStatusUi('error', 'ऑफलाइन मोडमध्ये लॉगिन झाले — पुन्हा ऑनलाइन लॉगिन करा');
+    return;
+  }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    updateSyncStatusUi(FirebaseSync.hasPendingSync(sess.udise) ? 'pending' : 'offline', 'इंटरनेट बंद — ऑफलाइन कॅश वापरत आहे');
     return;
   }
 
   try {
     await FirebaseSync.ensureValidToken();
-    if (FirebaseSync.hasPendingSync(sess.udise)) {
+    const localUpdatedAt = Number(appData && appData.updatedAt) || 0;
+    const isPending = FirebaseSync.hasPendingSync(sess.udise);
+
+    if (isPending) {
       await FirebaseSync.pushDataNow(appData);
     } else {
-      const remoteData = await FirebaseSync.pullData(() => createBlankSchoolData(sess.udise));
+      const remoteData = await FirebaseSync.pullData(() => createBlankSchoolData(sess.udise), true);
       if (remoteData) {
-        appData = remoteData;
-        saveDataToStorage(true);
-        updateHeaderSchoolInfo();
-        renderCurrentTab();
+        const remoteUpdatedAt = Number(remoteData.updatedAt) || 0;
+        // Golden Rule: NEVER overwrite newer local data with an older cloud snapshot!
+        if (localUpdatedAt > remoteUpdatedAt) {
+          await FirebaseSync.pushDataNow(appData);
+        } else {
+          appData = remoteData;
+          saveDataToStorage(true);
+          updateHeaderSchoolInfo();
+          renderCurrentTab();
+        }
       } else {
         // First time cloud sync for this school node
         await FirebaseSync.pushDataNow(appData);
@@ -331,12 +344,17 @@ async function bootstrapFirebaseAfterAuth(sess) {
     FirebaseSync.startRealtimeListener();
   } catch (err) {
     console.warn('Firebase bootstrap issue:', err);
-    if (err && err.code === 'TOKEN_REFRESH_FAILED') {
+    if (err && (err.code === 'TOKEN_REFRESH_FAILED' || err.status === 401)) {
       showToast('सत्र कालबाह्य झाले आहे — कृपया पुन्हा लॉगिन करा.', 'warning');
       FirebaseSync.logout();
       showAuthOverlay('login');
     } else {
-      updateSyncStatusUi('offline', 'ऑफलाइन कॅश वापरत आहे');
+      const reason = FirebaseSync.classifySyncError ? FirebaseSync.classifySyncError(err) : (err.message || 'सिंक त्रुटी');
+      const isAuthOrRuleErr = err && (err.status === 403 || err.status === 400 || err.code === 'OFFLINE_LOGIN_MODE');
+      updateSyncStatusUi(isAuthOrRuleErr ? 'error' : 'offline', reason);
+      if (isAuthOrRuleErr) {
+        showToast(reason, 'error');
+      }
     }
   }
 }
@@ -382,10 +400,13 @@ function updateSyncStatusUi(status, detail = '') {
   const btn = document.getElementById('sync-status-btn');
   if (!btn) return;
   btn.className = `sync-status-pill ${status} no-print`;
+  const qCount = (typeof FirebaseSync !== 'undefined' && FirebaseSync.getSession && FirebaseSync.getSession() && FirebaseSync.getQueueCount)
+    ? FirebaseSync.getQueueCount(FirebaseSync.getSession().udise)
+    : 0;
   let label = '⚪ ऑफलाइन';
   if (status === 'live') label = '🟢 लाइव्ह सिंक';
   else if (status === 'syncing') label = '🟡 सिंक होत आहे...';
-  else if (status === 'pending') label = '🟠 सिंक बाकी';
+  else if (status === 'pending') label = qCount > 0 ? `🟠 सिंक बाकी (${qCount})` : '🟠 सिंक बाकी';
   else if (status === 'error') label = '🔴 सिंक त्रुटी';
   btn.textContent = label;
   btn.title = detail ? `${detail} — आता सिंक करण्यासाठी क्लिक करा` : 'आता सिंक करण्यासाठी क्लिक करा';
@@ -398,28 +419,53 @@ async function triggerManualSync() {
     showAuthOverlay('login');
     return;
   }
+  if (sess.offlineMode) {
+    const msg = 'तुम्ही ऑफलाइन मोडमध्ये लॉगिन केले आहे. क्लाउड सिंक सुरू करण्यासाठी एकदा लॉगआउट करून पुन्हा ऑनलाइन लॉगिन करा.';
+    updateSyncStatusUi('error', msg);
+    showToast(msg, 'warning');
+    return;
+  }
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     showToast('सध्या इंटरनेट बंद आहे. ऑनलाइन आल्यावर आपोआप सिंक होईल.', 'warning');
     return;
   }
   try {
     await FirebaseSync.ensureValidToken();
+    const localUpdatedAt = Number(appData && appData.updatedAt) || 0;
     if (FirebaseSync.hasPendingSync(sess.udise)) {
       const ok = await FirebaseSync.pushDataNow(appData);
-      if (ok) showToast('सर्व स्थानिक बदल क्लाउडवर सेव्ह झाले!', 'success');
-    } else {
-      const remoteData = await FirebaseSync.pullData(() => createBlankSchoolData(sess.udise));
-      if (remoteData) {
-        appData = remoteData;
-        saveDataToStorage(true);
-        updateHeaderSchoolInfo();
-        renderCurrentTab();
+      if (ok) {
+        showToast('✅ सर्व स्थानिक बदल क्लाउडवर सेव्ह झाले!', 'success');
+      } else {
+        showToast(`⚠️ क्लाउड सिंक झाले नाही: ${FirebaseSync.getLastError() || 'कृपया पुन्हा प्रयत्न करा.'}`, 'error');
       }
-      showToast('क्लाउड डेटा अद्ययावत आहे!', 'success');
+    } else {
+      const remoteData = await FirebaseSync.pullData(() => createBlankSchoolData(sess.udise), true);
+      if (remoteData) {
+        const remoteUpdatedAt = Number(remoteData.updatedAt) || 0;
+        if (localUpdatedAt > remoteUpdatedAt) {
+          const ok = await FirebaseSync.pushDataNow(appData);
+          if (ok) {
+            showToast('✅ नवीन स्थानिक बदल क्लाउडवर पाठवले!', 'success');
+          } else {
+            showToast(`⚠️ क्लाउड सिंक झाले नाही: ${FirebaseSync.getLastError() || 'तपासा.'}`, 'error');
+          }
+        } else {
+          appData = remoteData;
+          saveDataToStorage(true);
+          updateHeaderSchoolInfo();
+          renderCurrentTab();
+          showToast('✅ क्लाउड डेटा अद्ययावत आहे!', 'success');
+        }
+      } else {
+        const ok = await FirebaseSync.pushDataNow(appData);
+        showToast(ok ? '✅ डेटा प्रथमच क्लाउडवर सेव्ह झाला!' : `⚠️ सिंक त्रुटी: ${FirebaseSync.getLastError() || ''}`, ok ? 'success' : 'error');
+      }
     }
     FirebaseSync.startRealtimeListener();
   } catch (err) {
-    showToast(err.message || 'सिंक करताना त्रुटी आली!', 'error');
+    const reason = FirebaseSync.classifySyncError ? FirebaseSync.classifySyncError(err) : (err.message || 'सिंक करताना त्रुटी आली!');
+    showToast(reason, 'error');
   }
 }
 
@@ -711,20 +757,61 @@ function loadDataFromStorage() {
     console.error('Error loading data:', e);
     appData = JSON.parse(JSON.stringify(DEFAULT_APP_DATA));
   }
+  if (typeof FirebaseSync !== 'undefined' && FirebaseSync.setBaselineSnapshot && appData) {
+    FirebaseSync.setBaselineSnapshot(appData);
+  }
 }
 
-// Save Data to LocalStorage (+ Debounced Firebase Cloud Push)
-function saveDataToStorage(skipRemotePush = false) {
+// Save Data to LocalStorage (+ Golden Rule createdAt/updatedAt/version + FIFO Sync Queue)
+function saveDataToStorage(skipRemotePush = false, queueMeta = null) {
   try {
+    if (!skipRemotePush && appData && typeof appData === 'object') {
+      const now = Date.now();
+      if (!appData.createdAt) appData.createdAt = now;
+      appData.updatedAt = now;
+      if (typeof FirebaseSync !== 'undefined' && FirebaseSync.getDeviceId) {
+        appData.updatedBy = FirebaseSync.getDeviceId();
+      }
+    }
     const key = getSchoolStorageKey();
     localStorage.setItem(key, JSON.stringify(appData));
     if (!skipRemotePush && typeof FirebaseSync !== 'undefined' && FirebaseSync.getSession()) {
-      FirebaseSync.schedulePush(appData);
+      FirebaseSync.schedulePush(appData, 800, queueMeta);
     }
   } catch (e) {
     console.error('Failed to save data:', e);
     showToast('डेटा सेव्ह करताना त्रुटी आली!', 'error');
   }
+}
+
+// Golden Rule: Warn before closing/refreshing tab if unsynced changes remain & sync across tabs
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('beforeunload', (e) => {
+    if (typeof FirebaseSync !== 'undefined') {
+      const sess = FirebaseSync.getSession();
+      if (sess && FirebaseSync.hasPendingSync(sess.udise)) {
+        e.preventDefault();
+        e.returnValue = 'काही बदल अजून क्लाउडवर सिंक झालेले नाहीत!';
+        return e.returnValue;
+      }
+    }
+  });
+
+  window.addEventListener('storage', (evt) => {
+    try {
+      const activeKey = getSchoolStorageKey();
+      if (evt.key === activeKey && evt.newValue) {
+        const otherTabData = JSON.parse(evt.newValue);
+        const otherTs = Number(otherTabData && otherTabData.updatedAt) || 0;
+        const myTs = Number(appData && appData.updatedAt) || 0;
+        if (otherTs > myTs) {
+          appData = otherTabData;
+          updateHeaderSchoolInfo();
+          renderCurrentTab();
+        }
+      }
+    } catch (e) { /* ignore cross-tab parse errors */ }
+  });
 }
 
 // Update School Header Titles
@@ -803,6 +890,15 @@ function applyActiveClasses(list) {
   }
   saveDataToStorage();
   updateHeaderSchoolInfo();
+
+  // Golden Rule: Immediately push critical bulk/school changes to Firebase (no waiting for debounce)
+  if (typeof FirebaseSync !== 'undefined' && FirebaseSync.getSession()) {
+    FirebaseSync.pushDataNow(appData).then(ok => {
+      if (!ok) {
+        showToast(`⚠️ बदल लोकल सेव्ह झाले, पण क्लाउड सिंक बाकी: ${FirebaseSync.getLastError() || 'तपासा'}`, 'warning');
+      }
+    });
+  }
   renderCurrentTab();
   showToast(`शाळेतील चालू वर्ग निवडले: ${getActiveClassesText()}`, 'success');
 }
@@ -2718,6 +2814,15 @@ function executeUdiseImport(overrideOpts = null) {
 
   saveDataToStorage();
   updateHeaderSchoolInfo();
+
+  // Golden Rule: Immediately push critical bulk/school changes to Firebase (no waiting for debounce)
+  if (typeof FirebaseSync !== 'undefined' && FirebaseSync.getSession()) {
+    FirebaseSync.pushDataNow(appData).then(ok => {
+      if (!ok) {
+        showToast(`⚠️ बदल लोकल सेव्ह झाले, पण क्लाउड सिंक बाकी: ${FirebaseSync.getLastError() || 'तपासा'}`, 'warning');
+      }
+    });
+  }
 
   udiseImportState.lastResult = {
     fileName: udiseImportState.fileName,
@@ -7335,6 +7440,15 @@ function saveSchoolSettings() {
 
   saveDataToStorage();
   updateHeaderSchoolInfo();
+
+  // Golden Rule: Immediately push critical bulk/school changes to Firebase (no waiting for debounce)
+  if (typeof FirebaseSync !== 'undefined' && FirebaseSync.getSession()) {
+    FirebaseSync.pushDataNow(appData).then(ok => {
+      if (!ok) {
+        showToast(`⚠️ बदल लोकल सेव्ह झाले, पण क्लाउड सिंक बाकी: ${FirebaseSync.getLastError() || 'तपासा'}`, 'warning');
+      }
+    });
+  }
   showToast('शाळा व शिक्षक माहिती यशस्वीरीत्या सेव्ह करण्यात आली!', 'success');
 }
 
@@ -8012,19 +8126,44 @@ function triggerImportBackup() {
     const file = e.target.files[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = (event) => {
+    reader.onload = async (event) => {
       try {
         const parsed = JSON.parse(event.target.result);
-        if (parsed.schoolInfo && parsed.classesData) {
-          appData = parsed;
-          saveDataToStorage();
+        if (parsed && parsed.schoolInfo && parsed.classesData) {
+          const hasSync = typeof FirebaseSync !== 'undefined';
+          const sess = hasSync ? FirebaseSync.getSession() : null;
+          const targetUdise = sess ? sess.udise : String(parsed.schoolInfo.udise || '').trim();
+
+          const normalized = hasSync
+            ? FirebaseSync.normalizeFirebaseAppData(parsed, targetUdise, () => createBlankSchoolData(targetUdise))
+            : parsed;
+          if (!normalized.schoolInfo) normalized.schoolInfo = {};
+          if (targetUdise) normalized.schoolInfo.udise = targetUdise;
+          normalized.updatedAt = Date.now();
+          normalized.updatedBy = hasSync ? FirebaseSync.getDeviceId() : 'local';
+
+          appData = normalized;
+          saveDataToStorage(true); // save locally immediately without 800ms debounce
           updateHeaderSchoolInfo();
           renderCurrentTab();
-          showToast('बॅकअप यशस्वीरीत्या रिस्टोअर झाला!', 'success');
+
+          if (sess) {
+            if (FirebaseSync.markPendingSync) FirebaseSync.markPendingSync(sess.udise, true);
+            const ok = await FirebaseSync.pushDataNow(appData, { fullReplace: true });
+            if (ok) {
+              showToast(`✅ JSON बॅकअप रिस्टोअर होऊन क्लाउडवर सिंक झाला! (v${appData.version || 1})`, 'success');
+            } else {
+              const reason = FirebaseSync.getLastError ? FirebaseSync.getLastError() : 'कृपया इंटरनेट व लॉगिन तपासा.';
+              showToast(`⚠️ बॅकअप या डिव्हाइसवर सेव्ह झाला, पण क्लाउड सिंक झाले नाही: ${reason}`, 'error');
+            }
+          } else {
+            showToast('बॅकअप यशस्वीरीत्या रिस्टोअर झाला!', 'success');
+          }
         } else {
           showToast('अवैध बॅकअप फाईल स्वरूप!', 'error');
         }
       } catch (err) {
+        console.error('JSON import error:', err);
         showToast('फाईल वाचताना त्रुटी आली!', 'error');
       }
     };

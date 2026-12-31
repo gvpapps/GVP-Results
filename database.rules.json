@@ -33,12 +33,18 @@
           }
         },
         "data": {
-          ".validate": "newData.hasChildren(['schoolInfo', 'classesData'])",
+          ".validate": "newData.hasChildren(['schoolInfo', 'classesData', 'updatedAt', 'version']) && (!data.exists() || !data.hasChild('version') || newData.child('version').val() > data.child('version').val())",
           "schoolInfo": {
             ".validate": "newData.hasChild('udise') && newData.child('udise').val() === $udise"
           },
+          "createdAt": {
+            ".validate": "newData.isNumber() && (!data.exists() || newData.val() === data.val())"
+          },
           "updatedAt": {
-            ".validate": "newData.isNumber()"
+            ".validate": "newData.isNumber() && (!data.exists() || newData.val() >= data.val())"
+          },
+          "version": {
+            ".validate": "newData.isNumber() && (!data.exists() || newData.val() > data.val())"
           },
           "updatedBy": {
             ".validate": "newData.isString() && newData.val().length <= 100"
