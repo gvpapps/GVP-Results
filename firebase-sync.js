@@ -294,6 +294,9 @@ const FirebaseSync = (function () {
       } else {
         cls.subjects = toArray(cls.subjects);
       }
+      if (!cls.monthlyWorkingDays || typeof cls.monthlyWorkingDays !== 'object' || Array.isArray(cls.monthlyWorkingDays)) {
+        cls.monthlyWorkingDays = {};
+      }
       cls.students = toArray(cls.students).map((s, idx) => ({
         roll: Number(s.roll) || (idx + 1),
         name: s.name || '',
@@ -302,12 +305,20 @@ const FirebaseSync = (function () {
         section: s.section || '',
         fatherName: s.fatherName || '',
         motherName: s.motherName || '',
+        fatherOccupation: s.fatherOccupation || '',
+        motherOccupation: s.motherOccupation || '',
+        motherTongue: s.motherTongue || '',
+        medium: s.medium || '',
+        address: s.address || '',
+        phone: s.phone || '',
         socialCategory: s.socialCategory || '',
         stateCode: s.stateCode || '',
         apaarId: s.apaarId || '',
         grNo: s.grNo || '',
         dob: s.dob || '',
         presentDays: Number(s.presentDays) || 0,
+        monthlyAttendance: (s.monthlyAttendance && typeof s.monthlyAttendance === 'object' && !Array.isArray(s.monthlyAttendance)) ? s.monthlyAttendance : {},
+        health: (s.health && typeof s.health === 'object' && !Array.isArray(s.health)) ? s.health : {},
         sem1Marks: (s.sem1Marks && typeof s.sem1Marks === 'object' && !Array.isArray(s.sem1Marks)) ? s.sem1Marks : {},
         sem2Marks: (s.sem2Marks && typeof s.sem2Marks === 'object' && !Array.isArray(s.sem2Marks)) ? s.sem2Marks : {},
         cceMarks: (s.cceMarks && typeof s.cceMarks === 'object' && !Array.isArray(s.cceMarks)) ? s.cceMarks : {},

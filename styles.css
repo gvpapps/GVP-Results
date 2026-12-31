@@ -3564,3 +3564,637 @@ body {
     white-space: pre-wrap !important;
   }
 }
+
+
+/* ==========================================================================
+   MONTHLY ATTENDANCE TAB (हजेरी — जून ते मे)
+   ========================================================================== */
+
+.hajeri-table th,
+.hajeri-table td {
+  padding: 0.32rem 0.25rem;
+}
+
+.hajeri-m-th {
+  font-size: 0.74rem;
+  min-width: 48px;
+  line-height: 1.15;
+}
+
+.hajeri-wd-row th,
+.hajeri-wd-row td {
+  background: #eff6ff !important;
+  color: #1e3a8a !important;
+  font-weight: 800;
+}
+
+.hajeri-input {
+  width: 44px;
+  height: 30px;
+  text-align: center;
+  font-size: 0.86rem;
+  font-weight: 700;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.hajeri-wd-input {
+  border-color: #60a5fa;
+  background: #ffffff;
+  color: #1e3a8a;
+}
+
+.hajeri-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  background: #eff6ff;
+}
+
+.hajeri-input.hajeri-over-warn {
+  border-color: #dc2626 !important;
+  background: #fef2f2 !important;
+  color: #b91c1c !important;
+}
+
+.mob-hajeri-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.45rem;
+}
+
+.mob-hajeri-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.mob-hajeri-cell label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.mob-hajeri-cell input {
+  width: 100%;
+  height: 34px;
+  text-align: center;
+  font-size: 0.92rem;
+  font-weight: 700;
+  border: 1px solid #94a3b8;
+  border-radius: 6px;
+}
+
+/* ==========================================================================
+   BI-FOLD PROGRESS REPORT CARD BOOKLET (A4 Landscape Back-to-Back)
+   ========================================================================== */
+
+.bk-preview-wrap {
+  background: #e2e8f0;
+  padding: 1rem 0.75rem;
+  border-radius: 8px;
+}
+
+.bk-spread {
+  width: 285mm;
+  max-width: 100%;
+  min-height: 196mm;
+  margin: 0 auto 1.5rem auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 2px solid #111827;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.22);
+  position: relative;
+  color: #111827;
+  box-sizing: border-box;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.bk-spread:last-child {
+  margin-bottom: 0;
+}
+
+.bk-theme-yellow {
+  background: #f5d85a;
+}
+
+.bk-theme-white {
+  background: #ffffff;
+}
+
+.bk-spread::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 0;
+  border-left: 1.4px dashed rgba(17, 24, 39, 0.45);
+  pointer-events: none;
+}
+
+.bk-half {
+  padding: 12px 15px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.bk-panel-box {
+  border: 1.6px solid #111827;
+  padding: 8px;
+}
+
+.bk-section-title {
+  text-align: center;
+  font-size: 1.12rem;
+  font-weight: 800;
+  margin-bottom: 7px;
+  letter-spacing: 0.3px;
+}
+
+.bk-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.74rem;
+  table-layout: fixed;
+}
+
+.bk-table th,
+.bk-table td {
+  border: 1.2px solid #111827;
+  padding: 5px 2px;
+  text-align: center;
+  vertical-align: middle;
+  line-height: 1.22;
+  word-wrap: break-word;
+}
+
+.bk-table th {
+  font-weight: 800;
+}
+
+.bk-lbl-col {
+  width: 14%;
+  text-align: left !important;
+  padding-left: 4px !important;
+  font-weight: 800;
+  font-size: 0.72rem;
+}
+
+.bk-att-table .bk-num {
+  font-size: 0.82rem;
+  font-weight: 700;
+  height: 30px;
+}
+
+.bk-att-table .bk-sig-cell {
+  height: 56px;
+  font-weight: 700;
+  font-size: 0.74rem;
+}
+
+.bk-grade-table th,
+.bk-grade-table td {
+  font-size: 0.78rem;
+  padding: 7px 2px;
+}
+
+.bk-grade-note {
+  font-size: 0.69rem;
+  text-align: center;
+  margin-top: 5px;
+  font-weight: 700;
+}
+
+.bk-parent-notes {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.bk-parent-notes ol {
+  padding-left: 20px;
+  font-size: 0.92rem;
+  line-height: 1.85;
+  font-weight: 600;
+  margin: 4px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.bk-footer-note {
+  margin-top: auto;
+  border-top: 1.2px solid #111827;
+  padding-top: 5px;
+  font-size: 0.72rem;
+  text-align: center;
+  font-weight: 700;
+}
+
+.bk-mottos {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.86rem;
+  font-weight: 800;
+  padding: 0 4px;
+}
+
+.bk-emblem-row {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  margin: 2px 0;
+}
+
+.bk-stamp-circle {
+  width: 102px;
+  height: 102px;
+  border: 2.2px dashed #111827;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 8px;
+  line-height: 1.28;
+}
+
+.bk-logo-wrap {
+  width: 116px;
+  height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bk-saraswati-logo {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+.bk-edu-crest {
+  width: 78px;
+  height: 78px;
+  border: 1.8px solid #111827;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.85rem;
+  line-height: 1;
+}
+
+.bk-edu-crest span {
+  font-size: 0.54rem;
+  font-weight: 800;
+  margin-top: 3px;
+}
+
+.bk-cover-title {
+  text-align: center;
+  font-size: 2.15rem;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  margin: 0;
+  line-height: 1.15;
+}
+
+.bk-year-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.08rem;
+  font-weight: 800;
+}
+
+.bk-year-pill {
+  border: 1.6px solid #111827;
+  border-radius: 10px;
+  padding: 4px 18px;
+  font-size: 1.08rem;
+  font-weight: 800;
+  min-width: 76px;
+  text-align: center;
+}
+
+.bk-school-box {
+  border: 1.6px solid #111827;
+  border-radius: 10px;
+  padding: 13px 12px;
+  text-align: center;
+  font-size: 1.12rem;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.bk-school-box small {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 700;
+  margin-top: 3px;
+}
+
+.bk-profile-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.bk-pf-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bk-roll-lbl {
+  font-size: 0.72rem;
+  line-height: 1.08;
+  text-align: center;
+}
+
+.bk-pf-val {
+  border-bottom: 1.3px dotted #111827;
+  flex: 1;
+  min-width: 30px;
+  padding: 0 4px;
+  font-weight: 800;
+}
+
+.bk-pf-box {
+  border: 1.3px solid #111827;
+  padding: 2px 8px;
+  min-width: 42px;
+  text-align: center;
+  font-weight: 800;
+}
+
+.bk-dob-boxes {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.bk-dob-boxes span {
+  border: 1.2px solid #111827;
+  width: 21px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.bk-health-table th,
+.bk-health-table td {
+  font-size: 0.88rem;
+  padding: 8px 8px;
+  font-weight: 800;
+}
+
+.bk-term-sheet {
+  border: 1.6px solid #111827;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  flex: 1 1 auto;
+}
+
+.bk-term-head {
+  display: grid;
+  grid-template-columns: 92px 1fr 68px;
+  border-bottom: 1.4px solid #111827;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.bk-term-head > div {
+  padding: 4px 6px;
+  border-right: 1.2px solid #111827;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.bk-term-head > div:last-child {
+  border-right: none;
+  align-items: center;
+}
+
+.bk-term-title {
+  text-align: center;
+  font-size: 0.78rem;
+}
+
+.bk-roll-chip {
+  border: 1.2px solid #111827;
+  border-radius: 5px;
+  padding: 0 8px;
+  font-size: 0.78rem;
+  margin-top: 2px;
+}
+
+.bk-inner-table {
+  width: 100%;
+  border-collapse: collapse;
+  flex: 1 1 auto;
+  table-layout: fixed;
+  font-size: 0.7rem;
+}
+
+.bk-inner-table th,
+.bk-inner-table td {
+  border: 1.1px solid #111827;
+  padding: 3px 4px;
+  vertical-align: middle;
+}
+
+.bk-inner-table th {
+  font-weight: 800;
+  text-align: center;
+}
+
+.bk-sr {
+  text-align: center;
+  font-weight: 800;
+}
+
+.bk-subj {
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.bk-grd {
+  text-align: center;
+  font-weight: 900;
+  font-size: 0.84rem;
+}
+
+.bk-desc-cell {
+  vertical-align: top !important;
+  padding: 5px 7px !important;
+}
+
+.bk-desc-badge {
+  display: inline-block;
+  border: 1.2px solid #111827;
+  border-radius: 999px;
+  padding: 1px 9px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+
+.bk-desc-lines {
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 21px,
+    rgba(17, 24, 39, 0.52) 21px,
+    rgba(17, 24, 39, 0.52) 22px
+  );
+  min-height: 132px;
+  line-height: 22px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: pre-wrap;
+  padding: 0 2px;
+}
+
+.bk-sig-row {
+  display: grid;
+  grid-template-columns: 52px 1fr 1fr 1fr;
+  border-top: 1.4px solid #111827;
+  min-height: 54px;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.bk-sig-row > div {
+  border-right: 1.1px solid #111827;
+  padding: 4px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.bk-sig-row > div:first-child {
+  align-items: center;
+}
+
+.bk-sig-row > div:last-child {
+  border-right: none;
+}
+
+@media screen and (max-width: 768px) {
+  .bk-spread {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+
+  .bk-spread::after {
+    display: none;
+  }
+}
+
+@media print {
+  .bk-preview-wrap {
+    background: transparent !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  .bk-spread {
+    width: 100% !important;
+    max-width: 285mm !important;
+    height: 196mm !important;
+    min-height: 196mm !important;
+    margin: 0 auto !important;
+    box-shadow: none !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    page-break-after: always !important;
+    break-after: page !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .bk-spread:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+
+  .bk-theme-yellow {
+    background: #f5d85a !important;
+  }
+
+  .bk-theme-white {
+    background: #ffffff !important;
+  }
+
+  .hajeri-input {
+    border: none !important;
+    width: auto !important;
+    background: transparent !important;
+    font-size: 8pt !important;
+  }
+}
+
+
+/* ==========================================================================
+   CCE SINGLE-TERM PRINT ENHANCEMENT (Big Readable Font for Term 1 / Term 2)
+   ========================================================================== */
+
+.cce-signatures.cce-sigs-2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.cce-single-term .cce-matrix-table {
+  font-size: 0.88rem;
+}
+
+.cce-single-term .cce-rot-text {
+  writing-mode: horizontal-tb !important;
+  transform: none !important;
+  max-height: none !important;
+  white-space: normal !important;
+  font-size: 0.72rem !important;
+  line-height: 1.18 !important;
+}
+
+@media print {
+  .cce-single-term .cce-matrix-table {
+    font-size: 9pt !important;
+  }
+
+  .cce-single-term .cce-matrix-table td {
+    font-size: 9.2pt !important;
+  }
+
+  .cce-single-term .cce-rot-text {
+    writing-mode: horizontal-tb !important;
+    transform: none !important;
+    font-size: 7.4pt !important;
+    max-height: none !important;
+    line-height: 1.15 !important;
+  }
+
+  .cce-single-term .cce-signatures.cce-sigs-2 {
+    grid-template-columns: 1fr 1fr !important;
+  }
+}

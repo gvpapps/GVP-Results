@@ -204,10 +204,16 @@ let mobileCceSem = 1;
 let cceSelectedStudentIdx = 0;
 let cceViewMode = 'easy';      // 'easy' (default big font) | 'subject' (fast bulk) | 'print' (Image-2 preview)
 let cceActiveSem = 1;          // 1 | 2
+let ccePrintTerm = 'both';     // 'sem1' | 'sem2' | 'both'
 let cceSelectedSubject = '';
 let cceLockMaxMarks = false;   // Lock inline 'गुण पैकी' while rapidly typing marks
 let descSelectedStudentIdx = 0;
 let mobileDescSem = 1;
+let hajeriMobileStudentIdx = 0;
+let reportCardFormat = 'booklet';     // 'booklet' (2-page bi-fold A4 landscape) | 'classic' (1-page A4 portrait)
+let reportCardTheme = 'yellow';       // 'yellow' (booklet look) | 'white' (ink-saving B&W)
+let reportCardBookletPage = 'both';   // 'both' | 'outer' | 'inner'
+let showBookletMetaEditor = false;
 
 // UDISE Import State
 let udiseImportState = {
@@ -908,6 +914,9 @@ function renderCurrentTab() {
       break;
     case 'descriptive-records':
       renderDescriptiveRecordsView(container);
+      break;
+    case 'hajeri':
+      renderHajeriView(container);
       break;
     case 'annual-register':
       renderAnnualRegisterView(container);
@@ -4064,7 +4073,16 @@ function formatDobDisplay(dobStr) {
   return dobStr;
 }
 
-function generateSingleCceSheetHtml(cls, student, isEditable = false) {
+function setCcePrintTerm(mode) {
+  ccePrintTerm = ['sem1', 'sem2', 'both'].includes(mode) ? mode : 'both';
+  renderCurrentTab();
+}
+
+function generateSingleCceSheetHtml(cls, student, isEditable = false, termMode = null) {
+  const mode = ['sem1', 'sem2', 'both'].includes(termMode) ? termMode : (['sem1', 'sem2', 'both'].includes(ccePrintTerm) ? ccePrintTerm : 'both');
+  const isSingle = mode !== 'both';
+  const showS1 = mode === 'both' || mode === 'sem1';
+  const showS2 = mode === 'both' || mode === 'sem2';
   const teacherName = cls.teacher || appData.schoolInfo.teachers[cls.classNum] || '';
   const dobText = formatDobDisplay(student.dob);
 
@@ -4161,28 +4179,73 @@ function generateSingleCceSheetHtml(cls, student, isEditable = false) {
 
   let bodyRows = '';
   cls.subjects.forEach(subj => {
-    const t1 = buildSubjectTermCells(1, subj);
-    const t2 = buildSubjectTermCells(2, subj);
+    const t1 = showS1 ? buildSubjectTermCells(1, subj) : null;
+    const t2 = showS2 ? buildSubjectTermCells(2, subj) : null;
     bodyRows += `
       <tr>
         <td rowspan="2" class="cce-subj-cell"><strong>${escapeHtml(subj)}</strong></td>
         <td class="cce-sublabel">प्राप्त गुण</td>
-        ${t1.rowObt}
-        ${t2.rowObt}
+        ${showS1 ? t1.rowObt : ''}
+        ${showS2 ? t2.rowObt : ''}
       </tr>
       <tr class="cce-max-row">
         <td class="cce-sublabel">गुण पैकी</td>
-        ${t1.rowMax}
-        ${t2.rowMax}
+        ${showS1 ? t1.rowMax : ''}
+        ${showS2 ? t2.rowMax : ''}
       </tr>
     `;
   });
 
+  const colGroupHtml = isSingle
+    ? `
+      <col style="width:12%">
+      <col style="width:7%">
+      <col style="width:5.5%"><col style="width:5.5%"><col style="width:5.5%"><col style="width:5.5%">
+      <col style="width:5.5%"><col style="width:5.5%"><col style="width:5.5%"><col style="width:5.5%">
+      <col style="width:6%">
+      <col style="width:5.5%"><col style="width:5.5%"><col style="width:5.5%"><col style="width:5.5%">
+      <col style="width:5%"><col style="width:5%">
+    `
+    : `
+      <col style="width:9.2%">
+      <col style="width:5.4%">
+      <!-- Term 1 (15 cols = 42.7%) -->
+      <col style="width:2.65%"><col style="width:2.65%"><col style="width:2.65%"><col style="width:2.65%">
+      <col style="width:2.65%"><col style="width:2.65%"><col style="width:2.65%"><col style="width:2.65%">
+      <col style="width:3.1%">
+      <col style="width:2.8%"><col style="width:2.8%"><col style="width:2.9%"><col style="width:3.1%">
+      <col style="width:3.4%"><col style="width:3.4%">
+      <!-- Term 2 (15 cols = 42.7%) -->
+      <col style="width:2.65%"><col style="width:2.65%"><col style="width:2.65%"><col style="width:2.65%">
+      <col style="width:2.65%"><col style="width:2.65%"><col style="width:2.65%"><col style="width:2.65%">
+      <col style="width:3.1%">
+      <col style="width:2.8%"><col style="width:2.8%"><col style="width:2.9%"><col style="width:3.1%">
+      <col style="width:3.4%"><col style="width:3.4%">
+    `;
+
+  const termLabel = mode === 'sem1' ? 'प्रथम सत्र / I Term' : mode === 'sem2' ? 'द्वितीय सत्र / II Term' : 'दोन्ही सत्रे एकत्र';
+  const teacherSuffix = teacherName && teacherName.trim() ? `<br><small>(${escapeHtml(teacherName.trim())})</small>` : '';
+  const sigHtml = isSingle
+    ? `
+      <div class="cce-signatures cce-sigs-2">
+        <div class="cce-sig-box">वर्गशिक्षक स्वाक्षरी (${mode === 'sem1' ? 'प्रथम सत्र' : 'द्वितीय सत्र'})${teacherSuffix}</div>
+        <div class="cce-sig-box">मुख्याध्यापक स्वाक्षरी (${mode === 'sem1' ? 'प्रथम सत्र' : 'द्वितीय सत्र'})</div>
+      </div>
+    `
+    : `
+      <div class="cce-signatures">
+        <div class="cce-sig-box">वर्गशिक्षक स्वाक्षरी (प्रथम सत्र)${teacherSuffix}</div>
+        <div class="cce-sig-box">मुख्याध्यापक स्वाक्षरी (प्रथम सत्र)</div>
+        <div class="cce-sig-box">वर्गशिक्षक स्वाक्षरी (द्वितीय सत्र)${teacherSuffix}</div>
+        <div class="cce-sig-box">मुख्याध्यापक स्वाक्षरी (द्वितीय सत्र)</div>
+      </div>
+    `;
+
   return `
-    <div class="cce-sheet-container ${isEditable ? 'desktop-table-wrap' : ''}">
+    <div class="cce-sheet-container ${isSingle ? 'cce-single-term' : ''} ${isEditable ? 'desktop-table-wrap' : ''}">
       <div class="cce-sheet-header">
         <div class="cce-sheet-title">
-          सातत्यपूर्ण सर्वंकष मूल्यमापन (आकारिक व संकलित) — Continuous Comprehensive Evaluation
+          सातत्यपूर्ण सर्वंकष मूल्यमापन (आकारिक व संकलित) — ${isSingle ? termLabel : 'Continuous Comprehensive Evaluation'}
         </div>
         <div class="cce-sheet-subtitle">
           ${escapeHtml(appData.schoolInfo.schoolName)} | शासन निर्णय दि. २० ऑगस्ट २०१० (प्रपत्र अ)
@@ -4200,35 +4263,22 @@ function generateSingleCceSheetHtml(cls, student, isEditable = false) {
       <div class="table-responsive cce-table-fill-wrap">
         <table class="data-table cce-matrix-table">
           <colgroup>
-            <col style="width:9.2%">
-            <col style="width:5.4%">
-            <!-- Term 1 (15 cols = 42.7%) -->
-            <col style="width:2.65%"><col style="width:2.65%"><col style="width:2.65%"><col style="width:2.65%">
-            <col style="width:2.65%"><col style="width:2.65%"><col style="width:2.65%"><col style="width:2.65%">
-            <col style="width:3.1%">
-            <col style="width:2.8%"><col style="width:2.8%"><col style="width:2.9%"><col style="width:3.1%">
-            <col style="width:3.4%"><col style="width:3.4%">
-            <!-- Term 2 (15 cols = 42.7%) -->
-            <col style="width:2.65%"><col style="width:2.65%"><col style="width:2.65%"><col style="width:2.65%">
-            <col style="width:2.65%"><col style="width:2.65%"><col style="width:2.65%"><col style="width:2.65%">
-            <col style="width:3.1%">
-            <col style="width:2.8%"><col style="width:2.8%"><col style="width:2.9%"><col style="width:3.1%">
-            <col style="width:3.4%"><col style="width:3.4%">
+            ${colGroupHtml}
           </colgroup>
           <thead>
             <tr>
               <th rowspan="3" class="cce-subj-th">विषय<br>Subject</th>
               <th rowspan="3" class="cce-sublabel-th">तपशील</th>
-              <th colspan="15" class="cce-term-title">प्रथम सत्र / I Term</th>
-              <th colspan="15" class="cce-term-title">द्वितीय सत्र / II Term</th>
+              ${showS1 ? `<th colspan="15" class="cce-term-title">प्रथम सत्र / I Term</th>` : ''}
+              ${showS2 ? `<th colspan="15" class="cce-term-title">द्वितीय सत्र / II Term</th>` : ''}
             </tr>
             <tr>
-              ${buildTermHeaderHtml('प्रथम सत्र')}
-              ${buildTermHeaderHtml('द्वितीय सत्र')}
+              ${showS1 ? buildTermHeaderHtml('प्रथम सत्र') : ''}
+              ${showS2 ? buildTermHeaderHtml('द्वितीय सत्र') : ''}
             </tr>
             <tr>
-              ${buildToolSubHeadersHtml()}
-              ${buildToolSubHeadersHtml()}
+              ${showS1 ? buildToolSubHeadersHtml() : ''}
+              ${showS2 ? buildToolSubHeadersHtml() : ''}
             </tr>
           </thead>
           <tbody>
@@ -4243,12 +4293,7 @@ function generateSingleCceSheetHtml(cls, student, isEditable = false) {
           &nbsp;•&nbsp; कला, कार्यानुभव व शाशि साठी फक्त आकारिक १०० गुण लागू.
         </div>
 
-        <div class="cce-signatures">
-          <div class="cce-sig-box">वर्गशिक्षक स्वाक्षरी (प्रथम सत्र)${teacherName && teacherName.trim() ? `<br><small>(${escapeHtml(teacherName.trim())})</small>` : ''}</div>
-          <div class="cce-sig-box">मुख्याध्यापक स्वाक्षरी (प्रथम सत्र)</div>
-          <div class="cce-sig-box">वर्गशिक्षक स्वाक्षरी (द्वितीय सत्र)${teacherName && teacherName.trim() ? `<br><small>(${escapeHtml(teacherName.trim())})</small>` : ''}</div>
-          <div class="cce-sig-box">मुख्याध्यापक स्वाक्षरी (द्वितीय सत्र)</div>
-        </div>
+        ${sigHtml}
       </div>
     </div>
   `;
@@ -4411,7 +4456,7 @@ function renderCceEntryView(container) {
       </div>
 
       ${students.length > 0 ? `
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.65rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.5rem;">
           <div class="cce-mode-switcher">
             <button type="button" class="${cceViewMode === 'easy' ? 'active' : ''}" onclick="setCceViewMode('easy')">🖥️ सोपा एंट्री (मोठे फॉन्ट)</button>
             <button type="button" class="${cceViewMode === 'subject' ? 'active' : ''}" onclick="setCceViewMode('subject')">📚 विषयनिहाय वेगवान एंट्री</button>
@@ -4426,6 +4471,14 @@ function renderCceEntryView(container) {
               <button class="btn btn-secondary btn-sm" onclick="cceNextStudent()" ${cceSelectedStudentIdx >= students.length - 1 ? 'disabled' : ''}>पुढील →</button>
             </div>
           ` : ''}
+        </div>
+        <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.25rem;">
+          <span style="font-size:0.8rem; font-weight:700; color:#475569;">🖨️ प्रिंट निवड:</span>
+          <div class="cce-mode-switcher">
+            <button type="button" class="${ccePrintTerm === 'sem1' ? 'active' : ''}" onclick="setCcePrintTerm('sem1')">1️⃣ फक्त प्रथम सत्र</button>
+            <button type="button" class="${ccePrintTerm === 'sem2' ? 'active' : ''}" onclick="setCcePrintTerm('sem2')">2️⃣ फक्त द्वितीय सत्र</button>
+            <button type="button" class="${ccePrintTerm === 'both' ? 'active' : ''}" onclick="setCcePrintTerm('both')">📘 दोन्ही सत्रे एकत्र</button>
+          </div>
         </div>
       ` : ''}
     </div>
@@ -4445,13 +4498,13 @@ function renderCceEntryView(container) {
   const student = students[cceSelectedStudentIdx];
   if (cceViewMode === 'easy') {
     html += buildEasyCceEntryHtml(cls, student);
-    // Hidden official Image-2 dual-term sheet used automatically when printing A4 Landscape
-    html += `<div class="cce-print-only">${generateSingleCceSheetHtml(cls, student, false)}</div>`;
+    // Hidden official CCE print sheet used automatically when printing A4 Landscape
+    html += `<div class="cce-print-only">${generateSingleCceSheetHtml(cls, student, false, ccePrintTerm)}</div>`;
   } else if (cceViewMode === 'subject') {
     html += buildSubjectWiseCceEntryHtml(cls);
-    html += `<div class="cce-print-only">${generateSingleCceSheetHtml(cls, student, false)}</div>`;
+    html += `<div class="cce-print-only">${generateSingleCceSheetHtml(cls, student, false, ccePrintTerm)}</div>`;
   } else {
-    html += generateSingleCceSheetHtml(cls, student, true);
+    html += generateSingleCceSheetHtml(cls, student, true, ccePrintTerm);
   }
   html += buildMobileCceCardsHtml(cls, student);
   container.innerHTML = html;
@@ -4462,7 +4515,7 @@ function printCurrentCceSheet() {
   if (cls && cls.students && cls.students[cceSelectedStudentIdx]) {
     const printWrap = document.querySelector('.cce-print-only');
     if (printWrap) {
-      printWrap.innerHTML = generateSingleCceSheetHtml(cls, cls.students[cceSelectedStudentIdx], false);
+      printWrap.innerHTML = generateSingleCceSheetHtml(cls, cls.students[cceSelectedStudentIdx], false, ccePrintTerm);
     }
   }
   printDocument('landscape');
@@ -4474,15 +4527,21 @@ function bulkPrintAllCceSheets(classNum) {
     showToast('या वर्गात विद्यार्थी नाहीत!', 'warning');
     return;
   }
+  const termLbl = ccePrintTerm === 'sem1' ? 'फक्त प्रथम सत्र' : ccePrintTerm === 'sem2' ? 'फक्त द्वितीय सत्र' : 'दोन्ही सत्रे एकत्र';
   const container = document.getElementById('tab-container');
   let html = `
     <div class="no-print" style="margin-bottom:1rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
       <button class="btn btn-secondary" onclick="renderCceEntryView(document.getElementById('tab-container'))">⬅️ मागे जा</button>
-      <button class="btn btn-primary" onclick="printDocument('landscape')">🖨️ सर्व ${cls.students.length} CCE पत्रके प्रिंट करा (A4 Landscape)</button>
+      <div class="cce-mode-switcher">
+        <button type="button" class="${ccePrintTerm === 'sem1' ? 'active' : ''}" onclick="ccePrintTerm='sem1'; bulkPrintAllCceSheets(${classNum});">1️⃣ फक्त प्रथम सत्र</button>
+        <button type="button" class="${ccePrintTerm === 'sem2' ? 'active' : ''}" onclick="ccePrintTerm='sem2'; bulkPrintAllCceSheets(${classNum});">2️⃣ फक्त द्वितीय सत्र</button>
+        <button type="button" class="${ccePrintTerm === 'both' ? 'active' : ''}" onclick="ccePrintTerm='both'; bulkPrintAllCceSheets(${classNum});">📘 दोन्ही सत्रे एकत्र</button>
+      </div>
+      <button class="btn btn-primary" onclick="printDocument('landscape')">🖨️ सर्व ${cls.students.length} CCE पत्रके प्रिंट करा (${termLbl})</button>
     </div>
   `;
   cls.students.forEach(st => {
-    html += generateSingleCceSheetHtml(cls, st, false);
+    html += generateSingleCceSheetHtml(cls, st, false, ccePrintTerm);
   });
   container.innerHTML = html;
   applyPrintOrientation('landscape');
@@ -5434,6 +5493,413 @@ function renderDescriptiveRecordsView(container) {
 }
 
 /* ==========================================================================
+   VIEW 2.9: हजेरी (मासिक उपस्थिती — जून ते मे)
+   ========================================================================== */
+
+const ATTENDANCE_MONTHS = [
+  { key: 'jun', mr: 'जून', short: 'जून' },
+  { key: 'jul', mr: 'जुलै', short: 'जुलै' },
+  { key: 'aug', mr: 'ऑगस्ट', short: 'ऑगस्ट' },
+  { key: 'sep', mr: 'सप्टेंबर', short: 'सप्टें<br>बर' },
+  { key: 'oct', mr: 'ऑक्टोबर', short: 'ऑक्टो<br>बर' },
+  { key: 'nov', mr: 'नोव्हेंबर', short: 'नोव्हें<br>बर' },
+  { key: 'dec', mr: 'डिसेंबर', short: 'डिसें<br>बर' },
+  { key: 'jan', mr: 'जानेवारी', short: 'जाने<br>वारी' },
+  { key: 'feb', mr: 'फेब्रुवारी', short: 'फेब्रु<br>वारी' },
+  { key: 'mar', mr: 'मार्च', short: 'मार्च' },
+  { key: 'apr', mr: 'एप्रिल', short: 'एप्रिल' },
+  { key: 'may', mr: 'मे', short: 'मे' }
+];
+
+function getMonthlyWorkingDays(cls) {
+  if (!cls.monthlyWorkingDays || typeof cls.monthlyWorkingDays !== 'object') {
+    cls.monthlyWorkingDays = {};
+  }
+  return cls.monthlyWorkingDays;
+}
+
+function getStudentMonthlyAttendance(st) {
+  if (!st.monthlyAttendance || typeof st.monthlyAttendance !== 'object') {
+    st.monthlyAttendance = {};
+  }
+  return st.monthlyAttendance;
+}
+
+function sumMonthlyValues(obj) {
+  let sum = 0;
+  let hasAny = false;
+  if (!obj || typeof obj !== 'object') return { sum: 0, hasAny: false };
+  ATTENDANCE_MONTHS.forEach(m => {
+    const raw = obj[m.key];
+    if (raw !== undefined && raw !== null && raw !== '' && !isNaN(raw)) {
+      sum += Number(raw);
+      hasAny = true;
+    }
+  });
+  return { sum, hasAny };
+}
+
+function recalcClassAttendanceTotals(cls) {
+  const wdSum = sumMonthlyValues(cls.monthlyWorkingDays);
+  if (wdSum.hasAny && wdSum.sum > 0) {
+    cls.workingDays = wdSum.sum;
+    if (appData && appData.schoolInfo && appData.schoolInfo.workingDays) {
+      appData.schoolInfo.workingDays[cls.classNum] = wdSum.sum;
+    }
+  }
+  return wdSum;
+}
+
+function updateMonthlyWorkingDays(classNum, monthKey, rawVal) {
+  const cls = appData.classesData[classNum];
+  if (!cls) return;
+  const wd = getMonthlyWorkingDays(cls);
+  const trimmed = String(rawVal === null || rawVal === undefined ? '' : rawVal).trim();
+  if (trimmed === '') {
+    delete wd[monthKey];
+  } else {
+    let n = Math.max(0, Math.min(31, Number(trimmed) || 0));
+    wd[monthKey] = n;
+  }
+  const wdInfo = recalcClassAttendanceTotals(cls);
+  const totEl = document.getElementById('hajeri-wd-total');
+  if (totEl) totEl.textContent = wdInfo.hasAny ? wdInfo.sum : (cls.workingDays || 0);
+
+  // Refresh every student's % display live
+  (cls.students || []).forEach(st => {
+    const stInfo = sumMonthlyValues(st.monthlyAttendance);
+    const totalPres = stInfo.hasAny ? stInfo.sum : (Number(st.presentDays) || 0);
+    const totalWork = wdInfo.hasAny && wdInfo.sum > 0 ? wdInfo.sum : (Number(cls.workingDays) || 0);
+    const pct = totalWork > 0 ? ((totalPres / totalWork) * 100).toFixed(1) : '0.0';
+    const wdCell = document.getElementById(`hajeri-st-wd-${st.roll}`);
+    if (wdCell) wdCell.textContent = totalWork;
+    const pctCell = document.getElementById(`hajeri-st-pct-${st.roll}`);
+    if (pctCell) pctCell.textContent = `${pct}%`;
+    const mInp = document.getElementById(`hajeri-in-${st.roll}-${monthKey}`);
+    if (mInp) {
+      const mWd = wd[monthKey];
+      const mVal = st.monthlyAttendance ? st.monthlyAttendance[monthKey] : '';
+      const over = mWd !== undefined && mVal !== '' && mVal !== undefined && Number(mVal) > Number(mWd);
+      mInp.classList.toggle('hajeri-over-warn', over);
+    }
+  });
+  saveDataToStorage();
+}
+
+function updateStudentMonthlyAttendance(classNum, roll, monthKey, rawVal) {
+  const cls = appData.classesData[classNum];
+  if (!cls) return;
+  const st = (cls.students || []).find(s => s.roll === Number(roll));
+  if (!st) return;
+
+  const att = getStudentMonthlyAttendance(st);
+  const wd = getMonthlyWorkingDays(cls);
+  const trimmed = String(rawVal === null || rawVal === undefined ? '' : rawVal).trim();
+  if (trimmed === '') {
+    delete att[monthKey];
+  } else {
+    const n = Math.max(0, Math.min(31, Number(trimmed) || 0));
+    att[monthKey] = n;
+  }
+
+  const stInfo = sumMonthlyValues(att);
+  if (stInfo.hasAny) {
+    st.presentDays = stInfo.sum;
+  } else {
+    st.presentDays = 0;
+  }
+  const wdInfo = sumMonthlyValues(wd);
+  const totalWork = wdInfo.hasAny && wdInfo.sum > 0 ? wdInfo.sum : (Number(cls.workingDays) || 0);
+  const pct = totalWork > 0 ? ((st.presentDays / totalWork) * 100).toFixed(1) : '0.0';
+
+  const presEl = document.getElementById(`hajeri-st-total-${st.roll}`);
+  if (presEl) presEl.textContent = st.presentDays;
+  const mobPresEl = document.getElementById(`mob-hajeri-total-${st.roll}`);
+  if (mobPresEl) mobPresEl.textContent = `${st.presentDays} / ${totalWork} (${pct}%)`;
+  const pctEl = document.getElementById(`hajeri-st-pct-${st.roll}`);
+  if (pctEl) pctEl.textContent = `${pct}%`;
+
+  const mWd = wd[monthKey];
+  const over = mWd !== undefined && att[monthKey] !== undefined && Number(att[monthKey]) > Number(mWd);
+  const inp = document.getElementById(`hajeri-in-${st.roll}-${monthKey}`);
+  if (inp) inp.classList.toggle('hajeri-over-warn', over);
+  const minp = document.getElementById(`mob-hajeri-in-${st.roll}-${monthKey}`);
+  if (minp) minp.classList.toggle('hajeri-over-warn', over);
+
+  saveDataToStorage();
+}
+
+function fillClassFullAttendance(classNum) {
+  const cls = appData.classesData[classNum];
+  if (!cls || !cls.students || cls.students.length === 0) {
+    showToast('या वर्गात विद्यार्थी नाहीत!', 'warning');
+    return;
+  }
+  const wd = getMonthlyWorkingDays(cls);
+  const wdInfo = sumMonthlyValues(wd);
+  if (!wdInfo.hasAny || wdInfo.sum === 0) {
+    showToast('कृपया आधी वरच्या ओळीत महिन्यांचे "कामाचे दिवस" भरा!', 'warning');
+    return;
+  }
+  if (!confirm(`${cls.className} मधील सर्व ${cls.students.length} विद्यार्थ्यांचे रिकामे हजर दिवस कामाच्या दिवसांप्रमाणे भरायचे का?\n\nटीप: आधी भरलेले हजर दिवस बदलले जाणार नाहीत.`)) return;
+
+  cls.students.forEach(st => {
+    const att = getStudentMonthlyAttendance(st);
+    ATTENDANCE_MONTHS.forEach(m => {
+      if (wd[m.key] !== undefined && wd[m.key] !== '' && (att[m.key] === undefined || att[m.key] === '')) {
+        att[m.key] = Number(wd[m.key]);
+      }
+    });
+    const stInfo = sumMonthlyValues(att);
+    if (stInfo.hasAny) st.presentDays = stInfo.sum;
+  });
+
+  saveDataToStorage();
+  renderCurrentTab();
+  showToast('सर्व रिकामे हजर दिवस भरले आणि एकूण उपस्थिती सिंक झाली!', 'success');
+}
+
+function selectClassForHajeri(classNum) {
+  currentSelectedClass = Number(classNum);
+  hajeriMobileStudentIdx = 0;
+  renderCurrentTab();
+}
+
+function changeMobileHajeriStudent(idx) {
+  hajeriMobileStudentIdx = Number(idx) || 0;
+  renderCurrentTab();
+}
+
+function exportHajeriExcel(classNum) {
+  const cls = appData.classesData[classNum];
+  if (!cls || typeof XLSX === 'undefined') {
+    showToast('Excel लायब्ररी लोड झालेली नाही!', 'error');
+    return;
+  }
+  const wd = getMonthlyWorkingDays(cls);
+  const wdInfo = sumMonthlyValues(wd);
+  const totalWork = wdInfo.hasAny && wdInfo.sum > 0 ? wdInfo.sum : (Number(cls.workingDays) || 0);
+
+  const header = ['अ.क्र.', 'विद्यार्थ्याचे नाव', ...ATTENDANCE_MONTHS.map(m => m.mr), 'एकूण हजर', 'कामाचे दिवस', 'हजेरी %'];
+  const wdRow = ['', 'कामाचे दिवस (वर्ग)', ...ATTENDANCE_MONTHS.map(m => wd[m.key] !== undefined ? wd[m.key] : ''), '', totalWork, ''];
+  const rows = [header, wdRow];
+
+  (cls.students || []).forEach(st => {
+    const att = getStudentMonthlyAttendance(st);
+    const stInfo = sumMonthlyValues(att);
+    const pres = stInfo.hasAny ? stInfo.sum : (Number(st.presentDays) || 0);
+    const pct = totalWork > 0 ? ((pres / totalWork) * 100).toFixed(1) + '%' : '0.0%';
+    rows.push([
+      st.roll,
+      st.name,
+      ...ATTENDANCE_MONTHS.map(m => att[m.key] !== undefined ? att[m.key] : ''),
+      pres,
+      totalWork,
+      pct
+    ]);
+  });
+
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Monthly_Hajeri');
+  XLSX.writeFile(wb, `Hajeri_Class_${classNum}_${appData.schoolInfo.session || '2026-27'}.xlsx`);
+  showToast('मासिक हजेरी Excel डाउनलोड झाली!', 'success');
+}
+
+function buildMobileHajeriCardsHtml(cls) {
+  const wd = getMonthlyWorkingDays(cls);
+  const wdInfo = sumMonthlyValues(wd);
+  const totalWork = wdInfo.hasAny && wdInfo.sum > 0 ? wdInfo.sum : (Number(cls.workingDays) || 0);
+  const students = cls.students || [];
+  if (hajeriMobileStudentIdx >= students.length) hajeriMobileStudentIdx = 0;
+
+  let wdGrid = '';
+  ATTENDANCE_MONTHS.forEach(m => {
+    const v = wd[m.key] !== undefined ? wd[m.key] : '';
+    wdGrid += `
+      <div class="mob-hajeri-cell">
+        <label>${m.mr}</label>
+        <input type="number" min="0" max="31" value="${v}" placeholder="-"
+          oninput="updateMonthlyWorkingDays(${cls.classNum}, '${m.key}', this.value)">
+      </div>
+    `;
+  });
+
+  let studentCard = '';
+  if (students.length > 0) {
+    const st = students[hajeriMobileStudentIdx];
+    const att = getStudentMonthlyAttendance(st);
+    const stInfo = sumMonthlyValues(att);
+    const pres = stInfo.hasAny ? stInfo.sum : (Number(st.presentDays) || 0);
+    const pct = totalWork > 0 ? ((pres / totalWork) * 100).toFixed(1) : '0.0';
+
+    let stGrid = '';
+    ATTENDANCE_MONTHS.forEach(m => {
+      const v = att[m.key] !== undefined ? att[m.key] : '';
+      const over = wd[m.key] !== undefined && v !== '' && Number(v) > Number(wd[m.key]);
+      stGrid += `
+        <div class="mob-hajeri-cell">
+          <label>${m.mr} <small>(${wd[m.key] !== undefined ? wd[m.key] : '-'})</small></label>
+          <input id="mob-hajeri-in-${st.roll}-${m.key}" class="${over ? 'hajeri-over-warn' : ''}" type="number" min="0" max="31" value="${v}" placeholder="-"
+            oninput="updateStudentMonthlyAttendance(${cls.classNum}, ${st.roll}, '${m.key}', this.value)">
+        </div>
+      `;
+    });
+
+    studentCard = `
+      <div class="mob-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.5rem; flex-wrap:wrap;">
+          <select class="form-control" style="font-weight:700; flex:1; min-width:180px;" onchange="changeMobileHajeriStudent(this.value)">
+            ${students.map((s, i) => `<option value="${i}" ${i === hajeriMobileStudentIdx ? 'selected' : ''}>${s.roll}. ${escapeHtml(s.name)}</option>`).join('')}
+          </select>
+          <span id="mob-hajeri-total-${st.roll}" style="font-weight:800; color:var(--primary); font-size:0.85rem;">${pres} / ${totalWork} (${pct}%)</span>
+        </div>
+        <div class="mob-hajeri-grid">${stGrid}</div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="mobile-cards-list no-print">
+      <div class="mob-card" style="background:#eff6ff; border-color:#93c5fd;">
+        <div class="mob-student-title" style="color:var(--primary); margin-bottom:0.4rem;">📅 वर्गाचे कामाचे दिवस (जून ते मे)</div>
+        <div class="mob-hajeri-grid">${wdGrid}</div>
+      </div>
+      ${studentCard}
+    </div>
+  `;
+}
+
+function renderHajeriView(container) {
+  const activeClasses = getActiveClasses();
+  if (!activeClasses.includes(currentSelectedClass)) {
+    currentSelectedClass = activeClasses[0] || 1;
+  }
+  const cls = appData.classesData[currentSelectedClass];
+  if (!cls) return;
+
+  const wd = getMonthlyWorkingDays(cls);
+  const wdInfo = sumMonthlyValues(wd);
+  const totalWork = wdInfo.hasAny && wdInfo.sum > 0 ? wdInfo.sum : (Number(cls.workingDays) || 0);
+  const students = cls.students || [];
+
+  let html = `
+    <div class="card no-print">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.85rem;">
+        <div>
+          <h2 style="font-size:1.3rem; font-weight:800; color:var(--primary);">
+            📅 विद्यार्थी मासिक हजेरी — ${cls.className} (जून ते मे)
+          </h2>
+          <div style="font-size:0.84rem; color:var(--text-muted);">
+            येथे भरलेली महिन्यानिहाय हजेरी आपोआप विद्यार्थी प्रगतीपत्रक (पुस्तिका) आणि एकूण उपस्थितीत सिंक होते.
+          </div>
+        </div>
+        <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+          ${students.length > 0 ? `
+            <button class="btn btn-warning btn-sm" onclick="fillClassFullAttendance(${currentSelectedClass})">
+              ⚡ रिकामे १००% भरा
+            </button>
+          ` : ''}
+          <button class="btn btn-success btn-sm" onclick="saveAllMarks()">
+            💾 सेव्ह करा
+          </button>
+          <button class="btn btn-secondary btn-sm" onclick="exportHajeriExcel(${currentSelectedClass})">
+            📥 Excel डाउनलोड
+          </button>
+          <button class="btn btn-primary btn-sm" onclick="printDocument('landscape')">
+            🖨️ प्रिंट (A4 Landscape)
+          </button>
+        </div>
+      </div>
+
+      <div class="class-pills">
+        ${activeClasses.map(c => `
+          <button class="class-pill ${c === currentSelectedClass ? 'active' : ''}" onclick="selectClassForHajeri(${c})">
+            इयत्ता ${c} (${appData.classesData[c].students.length})
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  `;
+
+  if (students.length === 0) {
+    html += `
+      <div class="card" style="text-align:center; padding:2.5rem;">
+        <h3>या वर्गात कोणतेही विद्यार्थी नाहीत.</h3>
+        <button class="btn btn-primary" style="margin-top:0.75rem;" onclick="switchTab('students', ${currentSelectedClass})">👥 विद्यार्थी जोडा</button>
+      </div>
+    `;
+    container.innerHTML = html;
+    return;
+  }
+
+  let monthHeaders = ATTENDANCE_MONTHS.map(m => `<th class="hajeri-m-th">${m.short}</th>`).join('');
+  let wdInputs = ATTENDANCE_MONTHS.map(m => {
+    const v = wd[m.key] !== undefined ? wd[m.key] : '';
+    return `<td><input type="number" class="hajeri-input hajeri-wd-input" min="0" max="31" value="${v}" placeholder="-" oninput="updateMonthlyWorkingDays(${cls.classNum}, '${m.key}', this.value)"></td>`;
+  }).join('');
+
+  let stRows = '';
+  students.forEach(st => {
+    const att = getStudentMonthlyAttendance(st);
+    const stInfo = sumMonthlyValues(att);
+    const pres = stInfo.hasAny ? stInfo.sum : (Number(st.presentDays) || 0);
+    const pct = totalWork > 0 ? ((pres / totalWork) * 100).toFixed(1) : '0.0';
+    const cells = ATTENDANCE_MONTHS.map(m => {
+      const v = att[m.key] !== undefined ? att[m.key] : '';
+      const over = wd[m.key] !== undefined && v !== '' && Number(v) > Number(wd[m.key]);
+      return `<td><input id="hajeri-in-${st.roll}-${m.key}" type="number" class="hajeri-input ${over ? 'hajeri-over-warn' : ''}" min="0" max="31" value="${v}" placeholder="-" oninput="updateStudentMonthlyAttendance(${cls.classNum}, ${st.roll}, '${m.key}', this.value)"></td>`;
+    }).join('');
+    stRows += `
+      <tr>
+        <td>${st.roll}</td>
+        <td class="text-left student-name">${escapeHtml(st.name)}</td>
+        ${cells}
+        <td id="hajeri-st-total-${st.roll}" style="font-weight:800; color:var(--primary);">${pres}</td>
+        <td id="hajeri-st-wd-${st.roll}">${totalWork}</td>
+        <td id="hajeri-st-pct-${st.roll}" style="font-weight:700;">${pct}%</td>
+      </tr>
+    `;
+  });
+
+  html += `
+    <div class="card desktop-table-wrap" style="padding:1rem;">
+      <div class="official-header" style="margin-bottom:0.75rem;">
+        <h2>${escapeHtml(appData.schoolInfo.schoolName)}</h2>
+        <div style="font-size:1.05rem; font-weight:700;">मासिक विद्यार्थी उपस्थिती पत्रक (हजेरी) — ${cls.className} (सत्र: ${escapeHtml(appData.schoolInfo.session)})</div>
+      </div>
+      <div class="table-responsive">
+        <table class="data-table hajeri-table">
+          <thead>
+            <tr>
+              <th>अ.क्र.</th>
+              <th style="min-width:170px;">विद्यार्थ्याचे नाव</th>
+              ${monthHeaders}
+              <th>एकूण<br>हजर</th>
+              <th>कामाचे<br>दिवस</th>
+              <th>हजेरी<br>%</th>
+            </tr>
+            <tr class="hajeri-wd-row">
+              <th>—</th>
+              <th class="text-left">कामाचे दिवस (वर्ग)</th>
+              ${wdInputs}
+              <th colspan="2" id="hajeri-wd-total">${totalWork}</th>
+              <th>१००%</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${stRows}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    ${buildMobileHajeriCardsHtml(cls)}
+  `;
+
+  container.innerHTML = html;
+}
+
+/* ==========================================================================
    VIEW 3: वार्षिक निकालपत्रक नमुना २ (ANNUAL PROGRESS REGISTER)
    ========================================================================== */
 
@@ -5954,6 +6420,429 @@ function renderSchoolGhoshwaraView(container) {
    VIEW 6: विद्यार्थी प्रगती पुस्तक (STUDENT REPORT CARD / PROGRESS CARD)
    ========================================================================== */
 
+function setReportCardFormat(fmt) {
+  reportCardFormat = fmt === 'classic' ? 'classic' : 'booklet';
+  renderCurrentTab();
+}
+
+function setReportCardTheme(theme) {
+  reportCardTheme = theme === 'white' ? 'white' : 'yellow';
+  renderCurrentTab();
+}
+
+function setReportCardBookletPage(pg) {
+  reportCardBookletPage = ['both', 'outer', 'inner'].includes(pg) ? pg : 'both';
+  renderCurrentTab();
+}
+
+function toggleBookletMetaEditor() {
+  showBookletMetaEditor = !showBookletMetaEditor;
+  renderCurrentTab();
+}
+
+function updateStudentBookletField(classNum, roll, field, val) {
+  const cls = appData.classesData[classNum];
+  if (!cls) return;
+  const st = (cls.students || []).find(s => s.roll === Number(roll));
+  if (!st) return;
+
+  if (field.startsWith('health.')) {
+    const key = field.split('.')[1];
+    if (!st.health || typeof st.health !== 'object') st.health = {};
+    st.health[key] = val;
+  } else {
+    st[field] = val;
+  }
+  saveDataToStorage();
+}
+
+function toDevanagariDigits(val) {
+  const map = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
+  return String(val === null || val === undefined ? '' : val).replace(/[0-9]/g, d => map[Number(d)]);
+}
+
+function parseSessionYears(sessionStr) {
+  const m = String(sessionStr || '').match(/(\d{4})\D+(\d{2,4})/);
+  if (!m) return ['२०२५', '२०२६'];
+  const y1 = m[1];
+  const y2 = m[2].length === 2 ? y1.slice(0, 2) + m[2] : m[2];
+  return [toDevanagariDigits(y1), toDevanagariDigits(y2)];
+}
+
+function getDobDigitBoxesHtml(dobIso) {
+  let digits = ['', '', '', '', '', '', '', ''];
+  if (dobIso) {
+    const m = String(dobIso).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (m) {
+      const str = m[3] + m[2] + m[1]; // DDMMYYYY
+      digits = str.split('');
+    }
+  }
+  return digits.map(d => `<span>${d ? toDevanagariDigits(d) : '&nbsp;'}</span>`).join('');
+}
+
+function calculateAgeFromDob(dobIso) {
+  if (!dobIso) return '';
+  const m = String(dobIso).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return '';
+  const birthYear = Number(m[1]);
+  const birthMonth = Number(m[2]) - 1;
+  const birthDay = Number(m[3]);
+  const now = new Date();
+  let age = now.getFullYear() - birthYear;
+  const md = now.getMonth() - birthMonth;
+  if (md < 0 || (md === 0 && now.getDate() < birthDay)) age--;
+  return age >= 0 && age <= 25 ? String(age) : '';
+}
+
+function getBookletSubjectRows(cls, student) {
+  const subjects = (cls && Array.isArray(cls.subjects)) ? cls.subjects : [];
+  const s1 = student.sem1Marks || {};
+  const s2 = student.sem2Marks || {};
+
+  function gradeForMatch(matcher) {
+    const found = subjects.find(matcher);
+    if (!found) return { g1: '-', g2: '-' };
+    const m1 = s1[found];
+    const m2 = s2[found];
+    const g1 = (m1 !== undefined && m1 !== null && m1 !== '' && !isNaN(m1)) ? calculateGrade(Number(m1)) : '-';
+    const g2 = (m2 !== undefined && m2 !== null && m2 !== '' && !isNaN(m2)) ? calculateGrade(Number(m2)) : '-';
+    return { g1, g2 };
+  }
+
+  const defs = [
+    { sr: '१', label: 'प्रथम भाषा', match: s => s === 'मराठी' },
+    { sr: '२', label: 'द्वितीय भाषा', match: s => s === 'हिंदी' },
+    { sr: '३', label: 'तृतीय भाषा', match: s => s === 'इंग्रजी' },
+    { sr: '४', label: 'गणित', match: s => s === 'गणित' },
+    { sr: '५', label: 'सा. विज्ञान<br>परिसर अभ्यास I', match: s => s === 'विज्ञान' || s.includes('प.अ') || s.includes('पअ') },
+    { sr: '६', label: 'सामाजिक शास्त्रे/<br>प. अभ्यास II', match: s => s === 'सा.शास्त्र' || s === 'सामाजिक शास्त्र' },
+    { sr: '७', label: 'कला', match: s => s === 'कला' },
+    { sr: '८', label: 'कार्यानुभव', match: s => s.includes('कार्या') },
+    { sr: '९', label: 'शा. शिक्षण व<br>आरोग्य', match: s => s.includes('शाशि') || s.includes('शारीरिक') }
+  ];
+
+  return defs.map(d => {
+    const gr = gradeForMatch(d.match);
+    return { sr: d.sr, label: d.label, g1: gr.g1, g2: gr.g2 };
+  });
+}
+
+function generateBookletOuterSpreadHtml(cls, student, theme = 'yellow') {
+  const wd = getMonthlyWorkingDays(cls);
+  const att = getStudentMonthlyAttendance(student);
+  const [y1, y2] = parseSessionYears(appData.schoolInfo.session);
+  const info = appData.schoolInfo;
+  const h = (student.health && typeof student.health === 'object') ? student.health : {};
+  const age = calculateAgeFromDob(student.dob);
+  const classShort = String(cls.className || '').replace('इयत्ता ', '');
+  const rollDisp = toDevanagariDigits(String(student.roll).padStart(2, '0'));
+  const themeCls = theme === 'white' ? 'bk-theme-white' : 'bk-theme-yellow';
+
+  const mHead = ATTENDANCE_MONTHS.map(m => `<th>${m.short}</th>`).join('');
+  const wdCells = ATTENDANCE_MONTHS.map(m => {
+    const v = wd[m.key];
+    return `<td class="bk-num">${v !== undefined && v !== '' ? toDevanagariDigits(v) : ''}</td>`;
+  }).join('');
+  const attCells = ATTENDANCE_MONTHS.map(m => {
+    const v = att[m.key];
+    return `<td class="bk-num">${v !== undefined && v !== '' ? toDevanagariDigits(v) : ''}</td>`;
+  }).join('');
+
+  return `
+    <div class="bk-spread ${themeCls} bk-outer-spread">
+      <!-- LEFT HALF: ATTENDANCE + OFFICIAL GRADE TABLE + PARENT INSTRUCTIONS -->
+      <div class="bk-half">
+        <div class="bk-panel-box">
+          <div class="bk-section-title">-: उपस्थिती :-</div>
+          <table class="bk-table bk-att-table">
+            <thead>
+              <tr>
+                <th class="bk-lbl-col">महिना</th>
+                ${mHead}
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="bk-lbl-col">कामाचे<br>दिवस</td>
+                ${wdCells}
+              </tr>
+              <tr>
+                <td class="bk-lbl-col">हजर<br>दिवस</td>
+                ${attCells}
+              </tr>
+              <tr>
+                <td class="bk-lbl-col">वर्ग<br>शिक्षक<br>स्वाक्षरी</td>
+                <td colspan="6" class="bk-sig-cell"><small>प्रथम सत्र</small></td>
+                <td colspan="6" class="bk-sig-cell"><small>द्वितीय सत्र</small></td>
+              </tr>
+              <tr>
+                <td class="bk-lbl-col">पालक<br>स्वाक्षरी</td>
+                <td colspan="6" class="bk-sig-cell"></td>
+                <td colspan="6" class="bk-sig-cell"></td>
+              </tr>
+              <tr>
+                <td class="bk-lbl-col">मुख्या.<br>स्वाक्षरी</td>
+                <td colspan="6" class="bk-sig-cell">मुख्याध्यापक<br><small>${escapeHtml(info.schoolName)}</small></td>
+                <td colspan="6" class="bk-sig-cell">मुख्याध्यापक<br><small>${escapeHtml(info.schoolName)}</small></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="bk-panel-box">
+          <div class="bk-section-title">-: श्रेणी तक्ता :-</div>
+          <table class="bk-table bk-grade-table">
+            <thead>
+              <tr>
+                <th style="width:14%;">गुणांचे<br>वर्गांतर</th>
+                <th>९१%<br>ते<br>१००%</th><th>८१%<br>ते<br>९०%</th><th>७१%<br>ते<br>८०%</th>
+                <th>६१%<br>ते<br>७०%</th><th>५१%<br>ते<br>६०%</th><th>४१%<br>ते<br>५०%</th>
+                <th>३१%<br>ते<br>४०%</th><th>२१%<br>ते<br>३०%</th><th>२०% व<br>त्यापेक्षा<br>कमी</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="font-weight:800;">श्रेणी</td>
+                <td><strong>अ-१</strong></td><td><strong>अ-२</strong></td><td><strong>ब-१</strong></td>
+                <td><strong>ब-२</strong></td><td><strong>क-१</strong></td><td><strong>क-२</strong></td>
+                <td><strong>ड</strong></td><td><strong>ई-१</strong></td><td><strong>ई-२</strong></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="bk-grade-note">* शासन निर्णय क्र. पीआरई/२०१०/(प्र.क्र.१३६)/प्राशि-५, दि. २० ऑगस्ट २०१० अनुसार</div>
+        </div>
+
+        <div class="bk-panel-box bk-parent-notes">
+          <div class="bk-section-title">-: पालकांसाठी सूचना :-</div>
+          <ol>
+            <li>आपल्या पाल्यांच्या प्रगतीसाठी शाळेस सहकार्य करा. शाळेची व शिक्षकांशी पाल्याच्या प्रगतीच्या दृष्टिने संपर्क ठेवा / शिक्षकांशी बोला.</li>
+            <li>शाळेतील सूचना, कार्यक्रम, अभ्यास याविषयी दररोज माहिती घ्या.</li>
+            <li>पाल्यांस आवडीचा छंद, खेळ व आरोग्य विषयक चांगल्या सवयीसाठी प्रेरणा द्या.</li>
+            <li>पाल्यांस नियमित शाळेत पाठवा, दररोज थोडा वेळ अभ्यासाला बसवा.</li>
+          </ol>
+          <div class="bk-footer-note">सॉफ्टवेअर निर्मिती: ${escapeHtml(info.creatorName)} (${escapeHtml(info.creatorContact)})</div>
+        </div>
+      </div>
+
+      <!-- RIGHT HALF: FRONT COVER + STUDENT PROFILE + HEALTH -->
+      <div class="bk-half">
+        <div class="bk-mottos">
+          <span>।। विद्या विनयेन शोभते ।।</span>
+          <span>।। तमसो मां ज्योतिर्गमय ।।</span>
+        </div>
+
+        <div class="bk-emblem-row">
+          <div class="bk-stamp-circle">
+            ${escapeHtml(info.schoolName || 'शाळेचा शिक्का')}
+          </div>
+          <div class="bk-logo-wrap">
+            <img src="saraswati-logo.png?v=20261231g" alt="सरस्वती माता" class="bk-saraswati-logo">
+          </div>
+        </div>
+
+        <div class="bk-cover-title">विद्यार्थी प्रगतीपत्रक</div>
+
+        <div class="bk-year-row">
+          <span>सन</span>
+          <div class="bk-year-pill">${y1}</div>
+          <span>–</span>
+          <div class="bk-year-pill">${y2}</div>
+        </div>
+
+        <div class="bk-school-box">
+          ${escapeHtml(info.schoolName)}
+          <small>ता. ${escapeHtml(info.taluka)} | जि. ${escapeHtml(info.district)} | UDISE: ${escapeHtml(info.udise)}</small>
+        </div>
+
+        <div class="bk-profile-fields">
+          <div class="bk-pf-row">
+            <span>विद्यार्थ्याचे नांव</span>
+            <span class="bk-pf-val">${escapeHtml(student.name)}</span>
+            <span class="bk-roll-lbl">हजेरी<br>क्रमांक</span>
+            <span class="bk-pf-box">${rollDisp}</span>
+          </div>
+          <div class="bk-pf-row">
+            <span>इयत्ता</span>
+            <span class="bk-pf-box" style="min-width:56px;">${escapeHtml(classShort)}</span>
+            <span>तुकडी</span>
+            <span class="bk-pf-box" style="min-width:34px;">${escapeHtml(student.section || '')}</span>
+            <span>रजि. क्रमांक</span>
+            <span class="bk-pf-box" style="flex:1;">${escapeHtml(student.grNo || '')}</span>
+          </div>
+          <div class="bk-pf-row">
+            <span>वडिलांचे नांव</span>
+            <span class="bk-pf-val">${escapeHtml(student.fatherName || '')}</span>
+            <span>व्यवसाय</span>
+            <span class="bk-pf-val" style="flex:0.65;">${escapeHtml(student.fatherOccupation || '')}</span>
+          </div>
+          <div class="bk-pf-row">
+            <span>आईचे नांव</span>
+            <span class="bk-pf-val">${escapeHtml(student.motherName || '')}</span>
+            <span>व्यवसाय</span>
+            <span class="bk-pf-val" style="flex:0.65;">${escapeHtml(student.motherOccupation || '')}</span>
+          </div>
+          <div class="bk-pf-row">
+            <span>मातृभाषा</span>
+            <span class="bk-pf-val">${escapeHtml(student.motherTongue || 'मराठी')}</span>
+            <span>माध्यम</span>
+            <span class="bk-pf-val" style="flex:0.65;">${escapeHtml(student.medium || 'मराठी')}</span>
+          </div>
+          <div class="bk-pf-row">
+            <span>जन्म दिनांक</span>
+            <span class="bk-dob-boxes">${getDobDigitBoxesHtml(student.dob)}</span>
+            <span style="margin-left:auto;">वय</span>
+            <span class="bk-pf-box" style="min-width:38px;">${age ? toDevanagariDigits(age) : ''}</span>
+          </div>
+          <div class="bk-pf-row">
+            <span>पत्ता</span>
+            <span class="bk-pf-val">${escapeHtml(student.address || '')}</span>
+          </div>
+          <div class="bk-pf-row">
+            <span>PEN ID:</span>
+            <span class="bk-pf-val" style="flex:0.8;">${escapeHtml(student.pen || '-')}</span>
+            <span style="margin-left:6px;">दूरध्वनी क्र.</span>
+            <span class="bk-pf-val" style="flex:0.75;">${escapeHtml(student.phone || '')}</span>
+          </div>
+        </div>
+
+        <div class="bk-panel-box" style="margin-top:auto;">
+          <table class="bk-table bk-health-table">
+            <thead>
+              <tr><th colspan="3" style="font-size:0.84rem;">★ आरोग्यविषयक माहिती ★</th></tr>
+              <tr>
+                <th style="width:34%;"></th>
+                <th style="width:33%;">★ प्रथम सत्र ★</th>
+                <th style="width:33%;">★ द्वितीय सत्र ★</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="text-align:left; padding-left:6px;">वजन (कि.ग्रॅम)</td>
+                <td>${h.w1 ? escapeHtml(h.w1) + ' kg' : ''}</td>
+                <td>${h.w2 ? escapeHtml(h.w2) + ' kg' : ''}</td>
+              </tr>
+              <tr>
+                <td style="text-align:left; padding-left:6px;">उंची (सें.मी.)</td>
+                <td>${h.h1 ? escapeHtml(h.h1) + ' cm' : ''}</td>
+                <td>${h.h2 ? escapeHtml(h.h2) + ' cm' : ''}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function generateBookletInnerTermHtml(cls, student, sem) {
+  const rows = getBookletSubjectRows(cls, student);
+  const desc = getStudentDescriptiveEntry(student, sem);
+  const rollDisp = toDevanagariDigits(String(student.roll).padStart(2, '0'));
+  const title = sem === 1 ? 'प्रथम सत्र<br>प्रगतीपत्रक' : 'द्वितीय सत्र<br>प्रगतीपत्रक';
+  const gradeColHead = sem === 1 ? 'प्रथम सत्र<br>श्रेणी' : 'द्वितीय सत्र<br>श्रेणी';
+  const gVal = r => sem === 1 ? r.g1 : r.g2;
+
+  return `
+    <div class="bk-half">
+      <div class="bk-term-sheet">
+        <div class="bk-term-head">
+          <div class="bk-term-title">${title}</div>
+          <div><small>विद्यार्थ्याचे नाव</small><strong>${escapeHtml(student.name)}</strong></div>
+          <div><small>हजेरी क्र.</small><span class="bk-roll-chip">${rollDisp}</span></div>
+        </div>
+        <table class="bk-inner-table">
+          <thead>
+            <tr>
+              <th style="width:8%;">अ.<br>क्र.</th>
+              <th style="width:24%;">विषय</th>
+              <th style="width:14%;">${gradeColHead}</th>
+              <th style="width:54%;">वर्णनात्मक नोंदी</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="bk-sr">${rows[0].sr}</td><td class="bk-subj">${rows[0].label}</td><td class="bk-grd">${gVal(rows[0])}</td>
+              <td rowspan="3" class="bk-desc-cell">
+                <span class="bk-desc-badge">विशेष प्रगती</span>
+                <div class="bk-desc-lines">${escapeHtml(desc.specialProgress || '')}</div>
+              </td>
+            </tr>
+            <tr><td class="bk-sr">${rows[1].sr}</td><td class="bk-subj">${rows[1].label}</td><td class="bk-grd">${gVal(rows[1])}</td></tr>
+            <tr><td class="bk-sr">${rows[2].sr}</td><td class="bk-subj">${rows[2].label}</td><td class="bk-grd">${gVal(rows[2])}</td></tr>
+            <tr>
+              <td class="bk-sr">${rows[3].sr}</td><td class="bk-subj">${rows[3].label}</td><td class="bk-grd">${gVal(rows[3])}</td>
+              <td rowspan="3" class="bk-desc-cell">
+                <span class="bk-desc-badge">आवड / छंद</span>
+                <div class="bk-desc-lines">${escapeHtml(desc.hobby || '')}</div>
+              </td>
+            </tr>
+            <tr><td class="bk-sr">${rows[4].sr}</td><td class="bk-subj">${rows[4].label}</td><td class="bk-grd">${gVal(rows[4])}</td></tr>
+            <tr><td class="bk-sr">${rows[5].sr}</td><td class="bk-subj">${rows[5].label}</td><td class="bk-grd">${gVal(rows[5])}</td></tr>
+            <tr>
+              <td class="bk-sr">${rows[6].sr}</td><td class="bk-subj">${rows[6].label}</td><td class="bk-grd">${gVal(rows[6])}</td>
+              <td rowspan="3" class="bk-desc-cell">
+                <span class="bk-desc-badge">सुधारणा आवश्यक</span>
+                <div class="bk-desc-lines">${escapeHtml(desc.improvementNeeded || '')}</div>
+              </td>
+            </tr>
+            <tr><td class="bk-sr">${rows[7].sr}</td><td class="bk-subj">${rows[7].label}</td><td class="bk-grd">${gVal(rows[7])}</td></tr>
+            <tr><td class="bk-sr">${rows[8].sr}</td><td class="bk-subj">${rows[8].label}</td><td class="bk-grd">${gVal(rows[8])}</td></tr>
+          </tbody>
+        </table>
+        <div class="bk-sig-row">
+          <div>स्वाक्षरी</div>
+          <div>✍ वर्गशिक्षक</div>
+          <div>✍ मुख्याध्यापक</div>
+          <div>✍ पालक</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function generateBookletInnerSpreadHtml(cls, student, theme = 'yellow') {
+  const themeCls = theme === 'white' ? 'bk-theme-white' : 'bk-theme-yellow';
+  return `
+    <div class="bk-spread ${themeCls} bk-inner-spread">
+      ${generateBookletInnerTermHtml(cls, student, 1)}
+      ${generateBookletInnerTermHtml(cls, student, 2)}
+    </div>
+  `;
+}
+
+function buildBookletMetaEditorHtml(cls, student) {
+  const h = (student.health && typeof student.health === 'object') ? student.health : {};
+  return `
+    <div class="card no-print" style="background:#f8fafc; border:1.5px solid #93c5fd; margin-bottom:1rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.75rem;">
+        <h3 style="font-size:1.02rem; color:var(--primary); margin:0;">✏️ पुस्तिका तपशील भरा — ${escapeHtml(student.name)} (हजेरी क्र. ${student.roll})</h3>
+        <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="switchTab('hajeri', ${cls.classNum})">📅 हजेरी टॅबमध्ये जा</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="switchTab('descriptive-records', ${cls.classNum})">📒 दैनिक नोंदी टॅबमध्ये जा</button>
+          <button type="button" class="btn btn-success btn-sm" onclick="saveAllMarks(); renderCurrentTab();">💾 सेव्ह व प्रिव्ह्यू अपडेट</button>
+        </div>
+      </div>
+      <div class="form-row" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+        <div class="form-group"><label>वजन प्रथम सत्र (kg)</label><input type="text" class="form-control" value="${escapeHtml(h.w1 || '')}" placeholder="उदा. 23" oninput="updateStudentBookletField(${cls.classNum}, ${student.roll}, 'health.w1', this.value)"></div>
+        <div class="form-group"><label>उंची प्रथम सत्र (cm)</label><input type="text" class="form-control" value="${escapeHtml(h.h1 || '')}" placeholder="उदा. 131" oninput="updateStudentBookletField(${cls.classNum}, ${student.roll}, 'health.h1', this.value)"></div>
+        <div class="form-group"><label>वजन द्वितीय सत्र (kg)</label><input type="text" class="form-control" value="${escapeHtml(h.w2 || '')}" placeholder="उदा. 23.5" oninput="updateStudentBookletField(${cls.classNum}, ${student.roll}, 'health.w2', this.value)"></div>
+        <div class="form-group"><label>उंची द्वितीय सत्र (cm)</label><input type="text" class="form-control" value="${escapeHtml(h.h2 || '')}" placeholder="उदा. 133" oninput="updateStudentBookletField(${cls.classNum}, ${student.roll}, 'health.h2', this.value)"></div>
+      </div>
+      <div class="form-row" style="grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));">
+        <div class="form-group"><label>वडिलांचा व्यवसाय</label><input type="text" class="form-control" value="${escapeHtml(student.fatherOccupation || '')}" placeholder="उदा. शेती" oninput="updateStudentBookletField(${cls.classNum}, ${student.roll}, 'fatherOccupation', this.value)"></div>
+        <div class="form-group"><label>आईचा व्यवसाय</label><input type="text" class="form-control" value="${escapeHtml(student.motherOccupation || '')}" placeholder="उदा. गृहिणी" oninput="updateStudentBookletField(${cls.classNum}, ${student.roll}, 'motherOccupation', this.value)"></div>
+        <div class="form-group"><label>मातृभाषा</label><input type="text" class="form-control" value="${escapeHtml(student.motherTongue || 'मराठी')}" oninput="updateStudentBookletField(${cls.classNum}, ${student.roll}, 'motherTongue', this.value)"></div>
+        <div class="form-group"><label>माध्यम</label><input type="text" class="form-control" value="${escapeHtml(student.medium || 'मराठी')}" oninput="updateStudentBookletField(${cls.classNum}, ${student.roll}, 'medium', this.value)"></div>
+      </div>
+      <div class="form-row" style="grid-template-columns: 2fr 1fr;">
+        <div class="form-group"><label>पत्ता</label><input type="text" class="form-control" value="${escapeHtml(student.address || '')}" placeholder="मु. पोस्ट, ता., जि." oninput="updateStudentBookletField(${cls.classNum}, ${student.roll}, 'address', this.value)"></div>
+        <div class="form-group"><label>दूरध्वनी क्र.</label><input type="text" class="form-control" value="${escapeHtml(student.phone || '')}" placeholder="मोबाईल नंबर" oninput="updateStudentBookletField(${cls.classNum}, ${student.roll}, 'phone', this.value)"></div>
+      </div>
+    </div>
+  `;
+}
+
 function renderReportCardView(container) {
   const activeClasses = getActiveClasses();
   if (!activeClasses.includes(currentSelectedClass)) {
@@ -5966,55 +6855,70 @@ function renderReportCardView(container) {
   if (currentSelectedStudentRoll === null && students.length > 0) {
     currentSelectedStudentRoll = students[0].roll;
   }
+  if (students.length > 0 && !students.some(s => s.roll === currentSelectedStudentRoll)) {
+    currentSelectedStudentRoll = students[0].roll;
+  }
+
+  const isBooklet = reportCardFormat === 'booklet';
+  const printMode = isBooklet ? 'landscape' : 'portrait';
 
   let html = `
     <div class="card no-print">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.85rem;">
         <div>
           <h2 style="font-size:1.3rem; font-weight:800; color:var(--primary);">
             🎖️ विद्यार्थी प्रगती पुस्तक (Student Progress Report Card)
           </h2>
-          <div style="font-size:0.85rem; color:var(--text-muted);">
-            विद्यार्थ्यांचे वैयक्तिक गुणपत्रक व सर्वंकष मूल्यमापन पत्रक
+          <div style="font-size:0.84rem; color:var(--text-muted);">
+            पुस्तिका दुमड फॉरमॅट (A4 Landscape Back-to-Back) किंवा क्लासिक १-पान (A4 Portrait)
           </div>
         </div>
-        <div style="display:flex; gap:0.4rem;">
-          <button class="btn btn-primary" onclick="printDocument('portrait')">
-            🖨️ हे प्रगती पुस्तक प्रिंट करा (A4)
+        <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+          ${isBooklet && students.length > 0 ? `
+            <button class="btn btn-secondary btn-sm" onclick="toggleBookletMetaEditor()">
+              ${showBookletMetaEditor ? '▲ तपशील बंद करा' : '✏️ पुस्तिका तपशील भरा'}
+            </button>
+          ` : ''}
+          <button class="btn btn-primary btn-sm" onclick="printDocument('${printMode}')">
+            🖨️ हे प्रगतीपत्रक प्रिंट (${isBooklet ? 'A4 Landscape' : 'A4 Portrait'})
           </button>
-          <button class="btn btn-warning" onclick="bulkPrintAllReportCards(${currentSelectedClass})">
-            🖨️ वर्गातील सर्व प्रगती पुस्तके प्रिंट करा
+          <button class="btn btn-warning btn-sm" onclick="bulkPrintAllReportCards(${currentSelectedClass})">
+            🖨️ वर्गातील सर्व प्रिंट करा
           </button>
         </div>
+      </div>
+
+      <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap; margin-bottom:0.65rem;">
+        <div class="cce-mode-switcher">
+          <button type="button" class="${isBooklet ? 'active' : ''}" onclick="setReportCardFormat('booklet')">📘 पुस्तिका (२-पान दुमड)</button>
+          <button type="button" class="${!isBooklet ? 'active' : ''}" onclick="setReportCardFormat('classic')">📄 क्लासिक (१-पान)</button>
+        </div>
+        ${isBooklet ? `
+          <div class="cce-mode-switcher">
+            <button type="button" class="${reportCardTheme === 'yellow' ? 'active' : ''}" onclick="setReportCardTheme('yellow')">🟡 पिवळा लूक</button>
+            <button type="button" class="${reportCardTheme === 'white' ? 'active' : ''}" onclick="setReportCardTheme('white')">⚪ पांढरा प्रिंट</button>
+          </div>
+          <div class="cce-mode-switcher">
+            <button type="button" class="${reportCardBookletPage === 'both' ? 'active' : ''}" onclick="setReportCardBookletPage('both')">दोन्ही पृष्ठे</button>
+            <button type="button" class="${reportCardBookletPage === 'outer' ? 'active' : ''}" onclick="setReportCardBookletPage('outer')">पृष्ठ १ (बाहेरील)</button>
+            <button type="button" class="${reportCardBookletPage === 'inner' ? 'active' : ''}" onclick="setReportCardBookletPage('inner')">पृष्ठ २ (आतील)</button>
+          </div>
+        ` : ''}
       </div>
 
       <div style="display:flex; gap:1rem; align-items:center; flex-wrap:wrap;">
         <div>
           <label style="font-weight:600; font-size:0.85rem; margin-right:0.3rem;">इयत्ता निवडा:</label>
           <select class="form-control" style="width:auto; display:inline-block;" onchange="changeClassForReportCard(this.value)">
-  `;
-
-  activeClasses.forEach(c => {
-    html += `<option value="${c}" ${c === currentSelectedClass ? 'selected' : ''}>${appData.classesData[c].className}</option>`;
-  });
-
-  html += `
+            ${activeClasses.map(c => `<option value="${c}" ${c === currentSelectedClass ? 'selected' : ''}>${appData.classesData[c].className}</option>`).join('')}
           </select>
         </div>
         <div>
           <label style="font-weight:600; font-size:0.85rem; margin-right:0.3rem;">विद्यार्थी निवडा:</label>
           <select class="form-control" style="width:auto; display:inline-block;" onchange="changeStudentForReportCard(this.value)">
-  `;
-
-  if (students.length === 0) {
-    html += `<option value="">विद्यार्थी उपलब्ध नाहीत</option>`;
-  } else {
-    students.forEach(st => {
-      html += `<option value="${st.roll}" ${st.roll === currentSelectedStudentRoll ? 'selected' : ''}>${st.roll}. ${st.name} (${st.gender})</option>`;
-    });
-  }
-
-  html += `
+            ${students.length === 0
+              ? `<option value="">विद्यार्थी उपलब्ध नाहीत</option>`
+              : students.map(st => `<option value="${st.roll}" ${st.roll === currentSelectedStudentRoll ? 'selected' : ''}>${st.roll}. ${escapeHtml(st.name)} (${st.gender})</option>`).join('')}
           </select>
         </div>
       </div>
@@ -6025,7 +6929,7 @@ function renderReportCardView(container) {
     html += `
       <div class="card" style="text-align:center; padding:3rem;">
         <h3>या वर्गात कोणतेही विद्यार्थी उपलब्ध नाहीत.</h3>
-        <p style="color:var(--text-muted); margin-top:0.5rem;">कृपया गुण नोंदणी मेनूमध्ये जाऊन विद्यार्थी जोडा.</p>
+        <p style="color:var(--text-muted); margin-top:0.5rem;">कृपया विद्यार्थी यादी मेनूमध्ये जाऊन विद्यार्थी जोडा.</p>
       </div>
     `;
     container.innerHTML = html;
@@ -6033,7 +6937,21 @@ function renderReportCardView(container) {
   }
 
   const student = students.find(s => s.roll === currentSelectedStudentRoll) || students[0];
-  html += generateSingleReportCardHtml(cls, student);
+  if (isBooklet) {
+    if (showBookletMetaEditor) {
+      html += buildBookletMetaEditorHtml(cls, student);
+    }
+    html += `<div class="bk-preview-wrap">`;
+    if (reportCardBookletPage === 'both' || reportCardBookletPage === 'outer') {
+      html += generateBookletOuterSpreadHtml(cls, student, reportCardTheme);
+    }
+    if (reportCardBookletPage === 'both' || reportCardBookletPage === 'inner') {
+      html += generateBookletInnerSpreadHtml(cls, student, reportCardTheme);
+    }
+    html += `</div>`;
+  } else {
+    html += generateSingleReportCardHtml(cls, student);
+  }
 
   container.innerHTML = html;
 }
@@ -6197,23 +7115,42 @@ function bulkPrintAllReportCards(classNum) {
     return;
   }
 
+  const isBooklet = reportCardFormat === 'booklet';
+  const printMode = isBooklet ? 'landscape' : 'portrait';
   const container = document.getElementById('tab-container');
   let fullHtml = `
-    <div class="no-print" style="margin-bottom:1rem; display:flex; justify-content:space-between; align-items:center;">
+    <div class="no-print" style="margin-bottom:1rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
       <button class="btn btn-secondary" onclick="renderReportCardView(document.getElementById('tab-container'))">
         ⬅️ मागे जा
       </button>
-      <button class="btn btn-primary" onclick="printDocument('portrait')">
-        🖨️ सर्व ${cls.students.length} प्रगती पुस्तके प्रिंट करा (A4)
+      <div style="font-size:0.88rem; color:var(--text-muted); font-weight:600;">
+        ${isBooklet ? `पुस्तिका प्रिव्ह्यू (A4 Landscape Duplex — ${cls.students.length * 2} पृष्ठे)` : `क्लासिक १-पान प्रिव्ह्यू (A4 Portrait — ${cls.students.length} पृष्ठे)`}
+      </div>
+      <button class="btn btn-primary" onclick="printDocument('${printMode}')">
+        🖨️ सर्व ${cls.students.length} प्रगती पुस्तके प्रिंट करा (${isBooklet ? 'A4 Landscape' : 'A4 Portrait'})
       </button>
     </div>
   `;
 
-  cls.students.forEach(st => {
-    fullHtml += generateSingleReportCardHtml(cls, st);
-  });
+  if (isBooklet) {
+    fullHtml += `<div class="bk-preview-wrap">`;
+    cls.students.forEach(st => {
+      if (reportCardBookletPage === 'both' || reportCardBookletPage === 'outer') {
+        fullHtml += generateBookletOuterSpreadHtml(cls, st, reportCardTheme);
+      }
+      if (reportCardBookletPage === 'both' || reportCardBookletPage === 'inner') {
+        fullHtml += generateBookletInnerSpreadHtml(cls, st, reportCardTheme);
+      }
+    });
+    fullHtml += `</div>`;
+  } else {
+    cls.students.forEach(st => {
+      fullHtml += generateSingleReportCardHtml(cls, st);
+    });
+  }
 
   container.innerHTML = fullHtml;
+  applyPrintOrientation(printMode);
 }
 
 /* ==========================================================================
@@ -7113,7 +8050,9 @@ function resetToOriginalData() {
 function applyPrintOrientation(preferredMode = null) {
   let mode = preferredMode;
   if (!mode) {
-    if (['annual-register', 'marksheet', 'cce-entry', 'class-ghoshwara', 'school-ghoshwara'].includes(currentTab)) {
+    if (['annual-register', 'marksheet', 'cce-entry', 'hajeri', 'class-ghoshwara', 'school-ghoshwara'].includes(currentTab)) {
+      mode = 'landscape';
+    } else if (currentTab === 'report-card' && reportCardFormat === 'booklet') {
       mode = 'landscape';
     } else {
       mode = 'portrait';
