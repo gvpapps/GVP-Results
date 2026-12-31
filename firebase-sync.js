@@ -384,8 +384,8 @@ const FirebaseSync = (function () {
       });
     }
 
-    // Compare config buckets
-    ['classSubjectConfigs', 'cceToolConfigs', 'cceSubjectConfigs'].forEach(cfgKey => {
+    // Compare config & yearly archive buckets
+    ['classSubjectConfigs', 'cceToolConfigs', 'cceSubjectConfigs', 'yearlyArchives'].forEach(cfgKey => {
       if (JSON.stringify(prev[cfgKey] || {}) !== JSON.stringify(nextData[cfgKey] || {})) {
         ops.push({
           id: `op_${cfgKey}_${now}`,
@@ -445,6 +445,66 @@ const FirebaseSync = (function () {
     return merged;
   }
 
+  /* --------------------------------------------------------------------------
+     Firebase Realtime Database Forbidden-Key Safe Encoding/Decoding
+     RTDB strictly forbids '.', '$', '#', '[', ']', '/' in ANY object key.
+     (e.g., Marathi subjects 'प.अ-1व2' and 'सा.शास्त्र' contain '.'!)
+     -------------------------------------------------------------------------- */
+
+  function encodeFirebaseKey(key) {
+    return String(key)
+      .replace(/%/g, '__PCT__')
+      .replace(/\./g, '__DOT__')
+      .replace(/\$/g, '__DOL__')
+      .replace(/#/g, '__HASH__')
+      .replace(/\[/g, '__LBR__')
+      .replace(/\]/g, '__RBR__')
+      .replace(/\//g, '__SL__');
+  }
+
+  function decodeFirebaseKey(key) {
+    return String(key)
+      .replace(/__SL__/g, '/')
+      .replace(/__RBR__/g, ']')
+      .replace(/__LBR__/g, '[')
+      .replace(/__HASH__/g, '#')
+      .replace(/__DOL__/g, '$')
+      .replace(/__DOT__/g, '.')
+      .replace(/__PCT__/g, '%');
+  }
+
+  function encodeFirebaseKeysDeep(val) {
+    if (val === undefined) return null;
+    if (val === null) return null;
+    if (typeof val === 'number') {
+      return isFinite(val) ? val : null;
+    }
+    if (typeof val !== 'object') return val;
+    if (Array.isArray(val)) {
+      return val.map(item => encodeFirebaseKeysDeep(item));
+    }
+    const out = {};
+    Object.keys(val).forEach(k => {
+      if (k === '') return; // RTDB also forbids empty string keys
+      const v = val[k];
+      if (v === undefined) return;
+      out[encodeFirebaseKey(k)] = encodeFirebaseKeysDeep(v);
+    });
+    return out;
+  }
+
+  function decodeFirebaseKeysDeep(val) {
+    if (val === null || val === undefined || typeof val !== 'object') return val;
+    if (Array.isArray(val)) {
+      return val.map(item => decodeFirebaseKeysDeep(item));
+    }
+    const out = {};
+    Object.keys(val).forEach(k => {
+      out[decodeFirebaseKey(k)] = decodeFirebaseKeysDeep(val[k]);
+    });
+    return out;
+  }
+
   function classifySyncError(err) {
     if (!err) return 'अज्ञात सिंक त्रुटी.';
     const status = Number(err.status) || 0;
@@ -462,7 +522,15 @@ const FirebaseSync = (function () {
       return 'सत्र कालबाह्य झाले आहे (401) — कृपया पुन्हा लॉगिन करा.';
     }
     if (status === 400) {
-      return 'डेटा स्वरूप त्रुटी (400) — Firebase validation नियम जुळले नाहीत.';
+      let detail = msg.replace(/^Database error \(400\):\s*/i, '').trim();
+      try {
+        const parsed = JSON.parse(detail);
+        if (parsed && parsed.error) detail = String(parsed.error);
+      } catch (e) { /* keep raw text */ }
+      if (detail.length > 140) detail = detail.slice(0, 140) + '...';
+      return detail
+        ? `डेटा स्वरूप त्रुटी (400): ${detail}`
+        : 'डेटा स्वरूप त्रुटी (400) — Firebase validation नियम जुळले नाहीत.';
     }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       return 'इंटरनेट कनेक्शन बंद आहे — बदल रांगेत (Queue) सुरक्षित आहेत.';
@@ -538,6 +606,9 @@ const FirebaseSync = (function () {
     }
     if (!merged.cceSubjectConfigs || typeof merged.cceSubjectConfigs !== 'object') {
       merged.cceSubjectConfigs = {};
+    }
+    if (!merged.yearlyArchives || typeof merged.yearlyArchives !== 'object' || Array.isArray(merged.yearlyArchives)) {
+      merged.yearlyArchives = {};
     }
 
     if (!merged.classesData) merged.classesData = {};
@@ -855,7 +926,7 @@ const FirebaseSync = (function () {
     };
     if (body !== null && method !== 'GET') {
       opts.headers['Content-Type'] = 'application/json';
-      opts.body = JSON.stringify(body);
+      opts.body = JSON.stringify(encodeFirebaseKeysDeep(body));
     }
 
     const res = await fetch(url, opts);
@@ -872,8 +943,8 @@ const FirebaseSync = (function () {
       throw err;
     }
     if (method === 'DELETE') return { data: null, etag };
-    const data = await res.json();
-    return { data, etag };
+    const rawData = await res.json();
+    return { data: decodeFirebaseKeysDeep(rawData), etag };
   }
 
   async function rtdbRequest(path, method = 'GET', body = null, retried = false) {
@@ -1104,7 +1175,7 @@ const FirebaseSync = (function () {
           if (!msg || !msg.data) return;
           // Only handle root put or meaningful updates
           if (msg.path === '/') {
-            handleIncomingRemoteSnapshot(msg.data);
+            handleIncomingRemoteSnapshot(decodeFirebaseKeysDeep(msg.data));
           }
         } catch (e) { /* ignore malformed SSE */ }
       });
@@ -1252,6 +1323,10 @@ const FirebaseSync = (function () {
     markPendingSync,
     hasPendingSync,
     classifySyncError,
+    encodeFirebaseKey,
+    decodeFirebaseKey,
+    encodeFirebaseKeysDeep,
+    decodeFirebaseKeysDeep,
     normalizeFirebaseAppData,
     initCallbacks,
     registerSchool,

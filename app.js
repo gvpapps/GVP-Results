@@ -7259,6 +7259,346 @@ function bulkPrintAllReportCards(classNum) {
 }
 
 /* ==========================================================================
+   MULTI-YEAR ACADEMIC ARCHIVE & PLAN-B STUDENT PROMOTION (1->2 ... 7->8, 8->Graduated)
+   ========================================================================== */
+
+function normalizeSessionLabel(str) {
+  const s = String(str || '').trim();
+  const m = s.match(/^(\d{4})\s*[-–/]\s*(\d{2,4})$/);
+  if (!m) return s;
+  const y1 = Number(m[1]);
+  const y2 = m[2].length === 4 ? m[2].slice(-2) : m[2];
+  return `${y1}-${y2}`;
+}
+
+function getNextAcademicSession(currentSession) {
+  const m = String(currentSession || '').trim().match(/^(\d{4})\s*[-–/]\s*(\d{2,4})$/);
+  if (!m) return '2027-28';
+  const y1 = Number(m[1]) + 1;
+  const y2 = String(y1 + 1).slice(-2);
+  return `${y1}-${y2}`;
+}
+
+function ensureYearlyArchives() {
+  if (!appData.yearlyArchives || typeof appData.yearlyArchives !== 'object' || Array.isArray(appData.yearlyArchives)) {
+    appData.yearlyArchives = {};
+  }
+  return appData.yearlyArchives;
+}
+
+function countStudentsInClassesData(classesData) {
+  let total = 0;
+  if (!classesData || typeof classesData !== 'object') return 0;
+  for (let c = 1; c <= 8; c++) {
+    const cls = classesData[c];
+    if (cls && Array.isArray(cls.students)) total += cls.students.length;
+  }
+  return total;
+}
+
+function snapshotCurrentYear(extraGraduated = null) {
+  const info = appData.schoolInfo || {};
+  const year = normalizeSessionLabel(info.session || '2026-27') || '2026-27';
+  const archives = ensureYearlyArchives();
+  const existingGrad = (archives[year] && Array.isArray(archives[year].graduatedStudents))
+    ? archives[year].graduatedStudents
+    : [];
+
+  archives[year] = {
+    session: year,
+    archivedAt: Date.now(),
+    teachers: JSON.parse(JSON.stringify(info.teachers || {})),
+    workingDays: JSON.parse(JSON.stringify(info.workingDays || {})),
+    activeClasses: Array.isArray(info.activeClasses) ? info.activeClasses.slice() : [1, 2, 3, 4, 5, 6, 7, 8],
+    classSubjectConfigs: JSON.parse(JSON.stringify(appData.classSubjectConfigs || {})),
+    cceToolConfigs: JSON.parse(JSON.stringify(appData.cceToolConfigs || {})),
+    cceSubjectConfigs: JSON.parse(JSON.stringify(appData.cceSubjectConfigs || {})),
+    classesData: JSON.parse(JSON.stringify(appData.classesData || {})),
+    graduatedStudents: extraGraduated ? JSON.parse(JSON.stringify(extraGraduated)) : existingGrad
+  };
+  return archives[year];
+}
+
+function getAllAcademicYearsSorted() {
+  const archives = ensureYearlyArchives();
+  const current = normalizeSessionLabel(appData.schoolInfo && appData.schoolInfo.session || '2026-27') || '2026-27';
+  const set = new Set(Object.keys(archives));
+  set.add(current);
+  return Array.from(set).sort();
+}
+
+function cloneStudentProfileForPromotion(st, newRoll) {
+  return {
+    roll: newRoll,
+    name: st.name || '',
+    gender: st.gender || 'मुलगा',
+    pen: st.pen || '',
+    section: st.section || '',
+    fatherName: st.fatherName || '',
+    motherName: st.motherName || '',
+    fatherOccupation: st.fatherOccupation || '',
+    motherOccupation: st.motherOccupation || '',
+    motherTongue: st.motherTongue || '',
+    medium: st.medium || '',
+    address: st.address || '',
+    phone: st.phone || '',
+    socialCategory: st.socialCategory || '',
+    stateCode: st.stateCode || '',
+    apaarId: st.apaarId || '',
+    grNo: st.grNo || '',
+    dob: st.dob || '',
+    // Year-specific fields cleanly reset for the new academic year
+    presentDays: 0,
+    monthlyAttendance: {},
+    health: {},
+    sem1Marks: {},
+    sem2Marks: {},
+    cceMarks: {},
+    descriptiveRecords: {}
+  };
+}
+
+function buildPromotionPreviewSummary() {
+  const lines = [];
+  let totalPromoted = 0;
+  let graduatedCount = 0;
+  for (let c = 1; c <= 7; c++) {
+    const cnt = (appData.classesData[c] && Array.isArray(appData.classesData[c].students))
+      ? appData.classesData[c].students.length
+      : 0;
+    if (cnt > 0) {
+      lines.push(`• इयत्ता ${c} → इयत्ता ${c + 1}: ${cnt} विद्यार्थी`);
+      totalPromoted += cnt;
+    }
+  }
+  const c8 = (appData.classesData[8] && Array.isArray(appData.classesData[8].students))
+    ? appData.classesData[8].students.length
+    : 0;
+  if (c8 > 0) {
+    lines.push(`• इयत्ता 8 उत्तीर्ण (Archived): ${c8} विद्यार्थी`);
+    graduatedCount = c8;
+  }
+  return { lines, totalPromoted, graduatedCount };
+}
+
+function promoteToNextAcademicYear(targetYearInput = null, skipConfirm = false) {
+  const currentYear = normalizeSessionLabel(appData.schoolInfo.session || '2026-27') || '2026-27';
+  const inputEl = typeof document !== 'undefined' ? document.getElementById('new-academic-year-input') : null;
+  const targetYear = normalizeSessionLabel(targetYearInput || (inputEl ? inputEl.value : '') || getNextAcademicSession(currentYear));
+
+  if (!/^\d{4}-\d{2}$/.test(targetYear)) {
+    showToast('कृपया अचूक शैक्षणिक वर्ष टाका (उदा. 2027-28)!', 'warning');
+    return false;
+  }
+  if (targetYear === currentYear) {
+    showToast(`सध्या "${currentYear}" हेच वर्ष चालू आहे! कृपया पुढील वर्ष निवडा.`, 'warning');
+    return false;
+  }
+
+  const archives = ensureYearlyArchives();
+  if (archives[targetYear] && !skipConfirm) {
+    const openExisting = confirm(`"${targetYear}" हे वर्ष आधीच जतन केलेले आहे.\n\nतुम्हाला फक्त "${targetYear}" चा जतन डेटा उघडायचा आहे का? (OK = उघडा | Cancel = रद्द करा)`);
+    if (openExisting) return switchAcademicYear(targetYear);
+    return false;
+  }
+
+  const preview = buildPromotionPreviewSummary();
+  if (!skipConfirm) {
+    const summaryText = preview.lines.length > 0 ? preview.lines.join('\n') : '(कोणतेही विद्यार्थी सध्या उपलब्ध नाहीत — कोरे वर्ष तयार होईल)';
+    const ok = confirm(
+      `"${currentYear}" चा सर्व डेटा सुरक्षित जतन करून "${targetYear}" हे नवीन वर्ष सुरू करायचे का?\n\n` +
+      `वर्गवाढ (योजना ब: १→२ ... ७→८, इ.८ उत्तीर्ण):\n${summaryText}\n\n` +
+      `• नवीन वर्षात इयत्ता १ ली रिकामी असेल (नवीन प्रवेशासाठी).\n` +
+      `• सर्व गुण, CCE, हजेरी, आरोग्य व दैनिक नोंदी नवीन वर्षासाठी कोऱ्या राहतील.\n` +
+      `• "${currentYear}" चा जुना डेटा कधीही सेटिंग्जमधून परत पाहता येईल!`
+    );
+    if (!ok) return false;
+  }
+
+  // 1. Capture graduated Class 8 students & archive current year completely intact
+  const oldClasses = JSON.parse(JSON.stringify(appData.classesData || {}));
+  const graduated = (oldClasses[8] && Array.isArray(oldClasses[8].students))
+    ? oldClasses[8].students.map(s => ({ ...s, graduatedFromYear: currentYear }))
+    : [];
+  snapshotCurrentYear(graduated);
+
+  // 2. Build fresh classesData for targetYear with Plan B promotion (1->2 ... 7->8, 1 empty)
+  const newClasses = {};
+  for (let c = 1; c <= 8; c++) {
+    const srcMeta = oldClasses[c] || DEFAULT_APP_DATA.classesData[c];
+    const promotedFrom = c === 1 ? [] : ((oldClasses[c - 1] && Array.isArray(oldClasses[c - 1].students)) ? oldClasses[c - 1].students : []);
+    const newStudents = promotedFrom.map((st, idx) => cloneStudentProfileForPromotion(st, idx + 1));
+
+    newClasses[c] = {
+      classNum: c,
+      className: srcMeta ? srcMeta.className : `इयत्ता ${c}`,
+      teacher: srcMeta ? (srcMeta.teacher || '') : '',
+      workingDays: 220,
+      monthlyWorkingDays: {},
+      maxMarks: srcMeta ? srcMeta.maxMarks : 600,
+      subjects: srcMeta && Array.isArray(srcMeta.subjects) ? srcMeta.subjects.slice() : ['मराठी', 'इंग्रजी', 'गणित'],
+      students: newStudents
+    };
+  }
+
+  // 3. Activate new year & save snapshot immediately
+  appData.schoolInfo.session = targetYear;
+  appData.schoolInfo.workingDays = { 1: 220, 2: 220, 3: 220, 4: 220, 5: 220, 6: 220, 7: 220, 8: 220 };
+  appData.classesData = newClasses;
+
+  // Ensure any newly populated class isn't silently hidden — keep user's activeClasses and notify if needed
+  const activeClasses = getActiveClasses();
+  const hiddenPromoted = [];
+  for (let c = 2; c <= 8; c++) {
+    if (newClasses[c].students.length > 0 && !activeClasses.includes(c)) {
+      hiddenPromoted.push(c);
+    }
+  }
+
+  snapshotCurrentYear([]);
+  saveDataToStorage(false, { fullReplace: true });
+  updateHeaderSchoolInfo();
+  renderCurrentTab();
+
+  // Immediately push promoted multi-year data to Firebase if logged in
+  if (typeof FirebaseSync !== 'undefined' && FirebaseSync.getSession()) {
+    FirebaseSync.pushDataNow(appData, { fullReplace: true }).then(ok => {
+      if (!ok) {
+        showToast(`⚠️ नवीन वर्ष लोकल सेव्ह झाले, पण क्लाउड सिंक बाकी: ${FirebaseSync.getLastError() || 'तपासा'}`, 'warning');
+      }
+    });
+  }
+
+  const hiddenMsg = hiddenPromoted.length > 0
+    ? ` (टीप: इ. ${hiddenPromoted.join(', ')} पाहण्यासाठी "शाळेतील चालू वर्ग" मध्ये निवडा)`
+    : '';
+  showToast(`✅ "${currentYear}" जतन करून "${targetYear}" सुरू केले! ${preview.totalPromoted} विद्यार्थी पुढे प्रमोट झाले${preview.graduatedCount ? `, ${preview.graduatedCount} इ.८ उत्तीर्ण` : ''}.${hiddenMsg}`, 'success');
+  return true;
+}
+
+function switchAcademicYear(targetYear) {
+  const cleanTarget = normalizeSessionLabel(targetYear);
+  const currentYear = normalizeSessionLabel(appData.schoolInfo.session || '2026-27') || '2026-27';
+  if (!cleanTarget || cleanTarget === currentYear) {
+    showToast(`सध्या "${currentYear}" हेच वर्ष चालू आहे.`, 'info');
+    return false;
+  }
+
+  const archives = ensureYearlyArchives();
+  if (!archives[cleanTarget]) {
+    showToast(`"${cleanTarget}" चा डेटा जतन केलेला नाही! नवीन वर्ष सुरू करण्यासाठी "प्रमोट करून नवीन वर्ष सुरू करा" वापरा.`, 'warning');
+    return false;
+  }
+
+  // 1. Always save current year cleanly before switching away!
+  snapshotCurrentYear();
+
+  // 2. Load target year's complete state
+  const targetSnap = archives[cleanTarget];
+  appData.schoolInfo.session = cleanTarget;
+  if (targetSnap.teachers) appData.schoolInfo.teachers = JSON.parse(JSON.stringify(targetSnap.teachers));
+  if (targetSnap.workingDays) appData.schoolInfo.workingDays = JSON.parse(JSON.stringify(targetSnap.workingDays));
+  if (Array.isArray(targetSnap.activeClasses) && targetSnap.activeClasses.length > 0) {
+    appData.schoolInfo.activeClasses = targetSnap.activeClasses.slice();
+  }
+  if (targetSnap.classSubjectConfigs) appData.classSubjectConfigs = JSON.parse(JSON.stringify(targetSnap.classSubjectConfigs));
+  if (targetSnap.cceToolConfigs) appData.cceToolConfigs = JSON.parse(JSON.stringify(targetSnap.cceToolConfigs));
+  if (targetSnap.cceSubjectConfigs) appData.cceSubjectConfigs = JSON.parse(JSON.stringify(targetSnap.cceSubjectConfigs));
+  if (targetSnap.classesData) appData.classesData = JSON.parse(JSON.stringify(targetSnap.classesData));
+
+  currentSelectedStudentRoll = null;
+  cceSelectedStudentIdx = 0;
+  descSelectedStudentIdx = 0;
+  hajeriMobileStudentIdx = 0;
+
+  saveDataToStorage(false, { fullReplace: true });
+  updateHeaderSchoolInfo();
+  renderCurrentTab();
+
+  if (typeof FirebaseSync !== 'undefined' && FirebaseSync.getSession()) {
+    FirebaseSync.pushDataNow(appData, { fullReplace: true });
+  }
+
+  showToast(`✅ शैक्षणिक वर्ष "${cleanTarget}" उघडले! (मागील "${currentYear}" सुरक्षित जतन आहे)`, 'success');
+  return true;
+}
+
+function buildAcademicYearCardHtml() {
+  const currentYear = normalizeSessionLabel(appData.schoolInfo.session || '2026-27') || '2026-27';
+  const archives = ensureYearlyArchives();
+  const years = getAllAcademicYearsSorted();
+  const nextYear = getNextAcademicSession(currentYear);
+  const preview = buildPromotionPreviewSummary();
+  const curCount = countStudentsInClassesData(appData.classesData);
+
+  const yearOptions = years.map(y => {
+    const cnt = y === currentYear ? curCount : countStudentsInClassesData(archives[y] && archives[y].classesData);
+    const label = y === currentYear ? `${y} — चालू (${cnt} विद्यार्थी)` : `${y} — जतन (${cnt} विद्यार्थी)`;
+    return `<option value="${escapeHtml(y)}" ${y === currentYear ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+  }).join('');
+
+  const yearBadges = years.map(y => {
+    const isCur = y === currentYear;
+    const cnt = isCur ? curCount : countStudentsInClassesData(archives[y] && archives[y].classesData);
+    const grad = (!isCur && archives[y] && Array.isArray(archives[y].graduatedStudents)) ? archives[y].graduatedStudents.length : 0;
+    return `
+      <span style="display:inline-flex; align-items:center; gap:0.35rem; padding:0.3rem 0.65rem; border-radius:999px; font-size:0.8rem; font-weight:700; border:1px solid ${isCur ? '#16a34a' : '#94a3b8'}; background:${isCur ? '#dcfce7' : '#f1f5f9'}; color:${isCur ? '#166534' : '#334155'};">
+        ${isCur ? '🟢' : '📦'} ${escapeHtml(y)} (${cnt}${grad ? ` | इ.८ उत्तीर्ण: ${grad}` : ''})
+      </span>
+    `;
+  }).join('');
+
+  return `
+    <div style="background:#eff6ff; border:1.5px solid #93c5fd; border-radius:8px; padding:1rem; margin-bottom:1.25rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.75rem;">
+        <div>
+          <h3 style="font-size:1.08rem; color:var(--primary); font-weight:800; margin:0;">
+            📅 शैक्षणिक वर्ष व्यवस्थापन व विद्यार्थी वर्गवाढ (Year-Wise Archive & Promotion)
+          </h3>
+          <div style="font-size:0.82rem; color:#475569; margin-top:0.15rem;">
+            मागील वर्षाचा डेटा कायम सुरक्षित ठेवा आणि विद्यार्थ्यांना आपोआप एका इयत्तेने पुढे (१→२ ... ७→८, इ.८ उत्तीर्ण) प्रमोट करा.
+          </div>
+        </div>
+        <span style="background:#1e3a8a; color:#fff; padding:0.3rem 0.75rem; border-radius:999px; font-size:0.82rem; font-weight:800;">
+          चालू वर्ष: ${escapeHtml(currentYear)}
+        </span>
+      </div>
+
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.8rem;">
+        ${yearBadges}
+      </div>
+
+      <div class="form-row" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:0.85rem; align-items:end;">
+        <div style="background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; padding:0.7rem;">
+          <label style="font-weight:700; font-size:0.85rem; display:block; margin-bottom:0.35rem;">🔄 जतन केलेल्या वर्षात जा (Switch Year):</label>
+          <div style="display:flex; gap:0.4rem;">
+            <select id="switch-academic-year-select" class="form-control" style="flex:1;">
+              ${yearOptions}
+            </select>
+            <button type="button" class="btn btn-primary btn-sm" onclick="switchAcademicYear(document.getElementById('switch-academic-year-select').value)">
+              उघडा
+            </button>
+          </div>
+        </div>
+
+        <div style="background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; padding:0.7rem;">
+          <label style="font-weight:700; font-size:0.85rem; display:block; margin-bottom:0.35rem;">🚀 पुढील वर्ष सुरू करा व वर्गवाढ करा (Plan B):</label>
+          <div style="display:flex; gap:0.4rem;">
+            <input type="text" id="new-academic-year-input" class="form-control" style="width:120px; font-weight:700;" value="${escapeHtml(nextYear)}" placeholder="2027-28">
+            <button type="button" class="btn btn-success btn-sm" style="flex:1;" onclick="promoteToNextAcademicYear()">
+              प्रमोट करून नवीन वर्ष सुरू करा
+            </button>
+          </div>
+          <div style="font-size:0.74rem; color:#64748b; margin-top:0.3rem;">
+            सध्याचे: ${preview.totalPromoted} विद्यार्थी पुढे प्रमोट होतील${preview.graduatedCount ? `, ${preview.graduatedCount} इ.८ उत्तीर्ण` : ''}; इयत्ता १ ली रिकामी राहील.
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ==========================================================================
    VIEW 7: शाळा व शिक्षक माहिती सेटिंग्ज (SETTINGS)
    ========================================================================== */
 
@@ -7294,6 +7634,9 @@ function renderSettingsView(container) {
           💾 बदल सेव्ह करा
         </button>
       </div>
+
+      <!-- Academic Year Archive & Student Promotion Card -->
+      ${buildAcademicYearCardHtml()}
 
       <!-- Class selector box inside settings -->
       ${renderClassSelectorBox()}
