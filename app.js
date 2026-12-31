@@ -214,6 +214,7 @@ let reportCardFormat = 'booklet';     // 'booklet' (2-page bi-fold A4 landscape)
 let reportCardTheme = 'yellow';       // 'yellow' (booklet look) | 'white' (ink-saving B&W)
 let reportCardBookletPage = 'both';   // 'both' | 'outer' | 'inner'
 let showBookletMetaEditor = false;
+let annualRegisterMode = 'detailed';  // 'detailed' (auto marks+grades) | 'compact' (marks only)
 
 // UDISE Import State
 let udiseImportState = {
@@ -1003,7 +1004,7 @@ function renderCurrentTab() {
       renderUdiseImportView(container);
       break;
     case 'marksheet':
-      renderMarksheetView(container);
+      renderAnnualRegisterView(container);
       break;
     case 'cce-entry':
       renderCceEntryView(container);
@@ -1048,7 +1049,7 @@ function renderCurrentTab() {
 
 function syncMobileBottomNav() {
   if (typeof document === 'undefined') return;
-  const primaryTabs = ['dashboard', 'students', 'marksheet', 'annual-register'];
+  const primaryTabs = ['dashboard', 'students', 'cce-entry', 'annual-register'];
   const activeKey = primaryTabs.includes(currentTab) ? currentTab : 'more';
   document.querySelectorAll('.mob-nav-btn').forEach(btn => {
     btn.classList.toggle('active', btn.getAttribute('data-mtab') === activeKey);
@@ -1151,8 +1152,9 @@ function buildMobileStudentsCardsHtml(cls) {
 
 function openMobileMarksheetForStudent(classNum, studentIdx) {
   currentSelectedClass = Number(classNum);
+  cceSelectedStudentIdx = Number(studentIdx) || 0;
   mobileMarkStudentIdx = Number(studentIdx) || 0;
-  switchTab('marksheet', classNum);
+  switchTab('cce-entry', classNum);
 }
 
 function setMobileMarkSem(sem) {
@@ -1765,8 +1767,8 @@ function renderDashboard(container) {
           <button class="btn btn-secondary btn-sm" onclick="switchTab('students', ${c})">
             👥 विद्यार्थी यादी
           </button>
-          <button class="btn btn-primary btn-sm" onclick="switchTab('marksheet', ${c})">
-            ✍️ गुण भरा
+          <button class="btn btn-primary btn-sm" onclick="switchTab('cce-entry', ${c})">
+            📝 CCE गुण भरा
           </button>
           <button class="btn btn-secondary btn-sm" onclick="switchTab('annual-register', ${c})">
             📋 निकालपत्रक
@@ -1851,8 +1853,8 @@ function renderStudentsView(container) {
           <button class="btn btn-secondary" onclick="resequenceRollNumbers(${currentSelectedClass})" title="अनुक्रमांक १, २, ३.. क्रमाने पुनर्गठित करा">
             🔢 अनुक्रमांक १..N क्रमवारी
           </button>
-          <button class="btn btn-warning" onclick="switchTab('marksheet', ${currentSelectedClass})">
-            ✍️ थेट गुण नोंदणीकडे जा
+          <button class="btn btn-warning" onclick="switchTab('cce-entry', ${currentSelectedClass})">
+            📝 थेट CCE गुण नोंदणीकडे जा
           </button>
           <button class="btn btn-secondary" onclick="exportStudentsRosterExcel(${currentSelectedClass})">
             📥 Excel यादी
@@ -2008,8 +2010,8 @@ function renderStudentsView(container) {
               <button class="btn btn-secondary btn-sm" title="माहिती संपादन करा" onclick="openEditStudentModal(${currentSelectedClass}, ${st.roll})">
                 ✏️ संपादन
               </button>
-              <button class="btn btn-primary btn-sm" title="गुण नोंदवा" onclick="switchTab('marksheet', ${currentSelectedClass})">
-                ✍️ गुण
+              <button class="btn btn-primary btn-sm" title="CCE गुण नोंदवा" onclick="switchTab('cce-entry', ${currentSelectedClass})">
+                📝 गुण
               </button>
               <button class="btn btn-warning btn-sm" title="प्रगती पुस्तक" onclick="openStudentReportCard(${currentSelectedClass}, ${st.roll})">
                 📄
@@ -2889,8 +2891,8 @@ function renderUdiseImportView(container) {
           <button class="btn btn-primary btn-sm" onclick="switchTab('students', ${lr.classesAffected[0] ? lr.classesAffected[0].classNum : currentSelectedClass})">
             👥 अद्ययावत विद्यार्थी यादी पहा
           </button>
-          <button class="btn btn-success btn-sm" onclick="switchTab('marksheet', ${lr.classesAffected[0] ? lr.classesAffected[0].classNum : currentSelectedClass})">
-            ✍️ गुण नोंदणी सुरू करा
+          <button class="btn btn-success btn-sm" onclick="switchTab('cce-entry', ${lr.classesAffected[0] ? lr.classesAffected[0].classNum : currentSelectedClass})">
+            📝 CCE गुण नोंदणी सुरू करा
           </button>
           <button class="btn btn-secondary btn-sm" onclick="clearUdiseUpload()">
             📂 दुसरी UDISE फाईल अपलोड करा
@@ -4537,8 +4539,8 @@ function renderCceEntryView(container) {
           </div>
         </div>
         <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
-          <button class="btn btn-secondary btn-sm" onclick="switchTab('marksheet', ${currentSelectedClass})">
-            ✍️ थेट १०० गुण मोड
+          <button class="btn btn-secondary btn-sm" onclick="switchTab('annual-register', ${currentSelectedClass})">
+            📋 वार्षिक निकालपत्रक पहा
           </button>
           <button class="btn btn-success btn-sm" onclick="saveAllMarks()">
             💾 बदल सेव्ह करा
@@ -6008,6 +6010,11 @@ function renderHajeriView(container) {
    VIEW 3: वार्षिक निकालपत्रक नमुना २ (ANNUAL PROGRESS REGISTER)
    ========================================================================== */
 
+function setAnnualRegisterMode(mode) {
+  annualRegisterMode = mode === 'compact' ? 'compact' : 'detailed';
+  renderCurrentTab();
+}
+
 function renderAnnualRegisterView(container) {
   const activeClasses = getActiveClasses();
   if (!activeClasses.includes(currentSelectedClass)) {
@@ -6018,55 +6025,59 @@ function renderAnnualRegisterView(container) {
 
   const teacherName = cls.teacher || appData.schoolInfo.teachers[currentSelectedClass] || '';
   const students = cls.students || [];
+  const isDetailed = annualRegisterMode !== 'compact';
 
   let html = `
     <div class="card no-print">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.85rem;">
         <div>
           <h2 style="font-size:1.3rem; font-weight:800; color:var(--primary);">
-            📋 वार्षिक निकालपत्रक नमुना २ - ${cls.className}
+            📋 वार्षिक निकालपत्रक नमुना २ — ${cls.className}
           </h2>
-          <div style="font-size:0.85rem; color:var(--text-muted);">
-            महाराष्ट्र प्राथमिक शिक्षण नियम व CCE निकषानुसार वार्षिक प्रगतिपुस्तक नोंदवही (Register)
+          <div style="font-size:0.84rem; color:var(--text-muted);">
+            🔒 ऑटो-जनरेटेड (रीड-ओन्ली) निकालपत्रक — CCE मधून गुण व हजेरी टॅबमधून उपस्थिती आपोआप येथे येते.
           </div>
         </div>
-        <div style="display:flex; gap:0.4rem;">
-          <button class="btn btn-secondary" onclick="exportRegisterExcel(${currentSelectedClass})">
+        <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+          <button class="btn btn-warning btn-sm" onclick="switchTab('cce-entry', ${currentSelectedClass})">
+            📝 CCE मध्ये गुण भरा / बदला
+          </button>
+          <button class="btn btn-secondary btn-sm" onclick="exportRegisterExcel(${currentSelectedClass})">
             📥 Excel डाउनलोड
           </button>
-          <button class="btn btn-primary" onclick="printDocument('landscape')">
-            🖨️ नमुना २ प्रिंट काढा (A4 Landscape)
+          <button class="btn btn-primary btn-sm" onclick="printDocument('landscape')">
+            🖨️ नमुना २ प्रिंट (A4 Landscape)
           </button>
         </div>
       </div>
 
-      <!-- Class pills -->
-      <div class="class-pills">
-  `;
-
-  activeClasses.forEach(c => {
-    html += `
-      <button class="class-pill ${c === currentSelectedClass ? 'active' : ''}" onclick="selectClassForMarksheet(${c})">
-        इयत्ता ${c} ${c === 1 ? 'ली' : c === 2 ? 'री' : c === 4 ? 'थी' : c >= 5 ? 'वी' : 'री'}
-      </button>
-    `;
-  });
-
-  html += `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.65rem;">
+        <div class="class-pills" style="margin-bottom:0;">
+          ${activeClasses.map(c => `
+            <button class="class-pill ${c === currentSelectedClass ? 'active' : ''}" onclick="selectClassForMarksheet(${c})">
+              इयत्ता ${c} ${c === 1 ? 'ली' : c === 2 ? 'री' : c === 4 ? 'थी' : c >= 5 ? 'वी' : 'री'}
+            </button>
+          `).join('')}
+        </div>
+        <div class="cce-mode-switcher">
+          <button type="button" class="${isDetailed ? 'active' : ''}" onclick="setAnnualRegisterMode('detailed')">📋 निकालपत्र नमुना (गुण + श्रेणी)</button>
+          <button type="button" class="${!isDetailed ? 'active' : ''}" onclick="setAnnualRegisterMode('compact')">📄 संक्षिप्त नोंदवही (फक्त गुण)</button>
+        </div>
       </div>
     </div>
 
-    <!-- Official Printable Document -->
-    <div class="card" style="padding: 1.5rem;">
+    <!-- Official Printable Document (100% Auto-Generated Read-Only) -->
+    <div class="card" style="padding: 1.25rem;">
       <div class="official-header">
         <h2>${appData.schoolInfo.schoolName}</h2>
-        <div style="font-size:1.15rem; font-weight:700; margin-top:0.2rem;">
-          वार्षिक निकालपत्रक नमुना २ (सत्र: ${appData.schoolInfo.session})
+        <div style="font-size:1.1rem; font-weight:700; margin-top:0.2rem;">
+          वार्षिक निकालपत्रक नमुना २ (सत्र: ${appData.schoolInfo.session}) — ${cls.className}
         </div>
         <div class="meta-row">
           <div><strong>इयत्ता:</strong> ${cls.className}</div>
           <div><strong>वर्गशिक्षक:</strong> ${teacherName}</div>
           <div><strong>युडायझ:</strong> ${appData.schoolInfo.udise}</div>
+          <div><strong>एकूण पट:</strong> ${students.length}</div>
           <div><strong>एकूण कामाचे दिवस:</strong> ${cls.workingDays}</div>
         </div>
       </div>
@@ -6074,6 +6085,36 @@ function renderAnnualRegisterView(container) {
       <div class="table-responsive desktop-table-wrap">
         <table class="data-table" id="annual-register-table">
           <thead>
+  `;
+
+  if (isDetailed) {
+    html += `
+            <tr>
+              <th rowspan="3" style="width:36px;">अ.क्र.</th>
+              <th rowspan="3" style="min-width:160px;">विद्यार्थ्यांचे नाव</th>
+              <th rowspan="3">लिंग</th>
+              <th rowspan="3">हजर दिवस<br><small>(${cls.workingDays})</small></th>
+              <th rowspan="3">हजेरी %</th>
+              <th colspan="${cls.subjects.length * 2}">प्रथम सत्र (१०० पैकी)</th>
+              <th colspan="${cls.subjects.length * 2}">द्वितीय सत्र (१०० पैकी)</th>
+              <th rowspan="3">प्रथम एकूण<br>(${cls.maxMarks})</th>
+              <th rowspan="3">द्वितीय एकूण<br>(${cls.maxMarks})</th>
+              <th rowspan="3">वार्षिक सरासरी</th>
+              <th rowspan="3">टक्केवारी (%)</th>
+              <th rowspan="3">अंतिम श्रेणी</th>
+              <th rowspan="3">शेरा / निकाल</th>
+            </tr>
+            <tr>
+              ${cls.subjects.map(s => `<th colspan="2">${s}</th>`).join('')}
+              ${cls.subjects.map(s => `<th colspan="2">${s}</th>`).join('')}
+            </tr>
+            <tr>
+              ${cls.subjects.map(() => `<th>गुण</th><th>श्रेणी</th>`).join('')}
+              ${cls.subjects.map(() => `<th>गुण</th><th>श्रेणी</th>`).join('')}
+            </tr>
+    `;
+  } else {
+    html += `
             <tr>
               <th rowspan="2">अ.क्र.</th>
               <th rowspan="2" style="min-width: 170px;">विद्यार्थ्यांचे नाव</th>
@@ -6090,56 +6131,83 @@ function renderAnnualRegisterView(container) {
               <th rowspan="2">शेरा / निकाल</th>
             </tr>
             <tr>
-  `;
-
-  cls.subjects.forEach(s => { html += `<th>${s}</th>`; });
-  cls.subjects.forEach(s => { html += `<th>${s}</th>`; });
+              ${cls.subjects.map(s => `<th>${s}</th>`).join('')}
+              ${cls.subjects.map(s => `<th>${s}</th>`).join('')}
+            </tr>
+    `;
+  }
 
   html += `
-            </tr>
           </thead>
           <tbody>
   `;
 
   if (students.length === 0) {
-    const colCount = 3 + cls.subjects.length + 1 + cls.subjects.length + 6;
-    html += `<tr><td colspan="${colCount}" style="padding:2rem;">या वर्गात विद्यार्थी उपलब्ध नाहीत.</td></tr>`;
+    const colCount = isDetailed ? (5 + cls.subjects.length * 4 + 6) : (3 + cls.subjects.length * 2 + 8);
+    html += `<tr><td colspan="${colCount}" style="padding:2rem;">या वर्गात विद्यार्थी उपलब्ध नाहीत. कृपया विद्यार्थी यादीत विद्यार्थी जोडा किंवा UDISE Excel इम्पोर्ट करा.</td></tr>`;
   } else {
     students.forEach(st => {
       const res = calculateStudentResults(st, cls.subjects);
       const attPct = cls.workingDays > 0 && st.presentDays ? ((st.presentDays / cls.workingDays) * 100).toFixed(1) : '0';
 
-      html += `
-        <tr>
-          <td>${st.roll}</td>
-          <td class="text-left"><strong>${st.name}</strong></td>
-          <td>${st.gender}</td>
-      `;
+      if (isDetailed) {
+        const s1Cells = cls.subjects.map(subj => {
+          const m = st.sem1Marks ? st.sem1Marks[subj] : null;
+          const g = res.s1Grades[subj] || '';
+          const showM = (m !== null && m !== undefined && m !== '') ? m : '-';
+          return `<td>${showM}</td><td>${g ? `<span class="${getGradeBadgeClass(g)}">${g}</span>` : '-'}</td>`;
+        }).join('');
+        const s2Cells = cls.subjects.map(subj => {
+          const m = st.sem2Marks ? st.sem2Marks[subj] : null;
+          const g = res.s2Grades[subj] || '';
+          const showM = (m !== null && m !== undefined && m !== '') ? m : '-';
+          return `<td>${showM}</td><td>${g ? `<span class="${getGradeBadgeClass(g)}">${g}</span>` : '-'}</td>`;
+        }).join('');
 
-      // S1
-      cls.subjects.forEach(subj => {
-        const m = st.sem1Marks ? st.sem1Marks[subj] : '-';
-        html += `<td>${m !== null && m !== undefined ? m : '-'}</td>`;
-      });
-      html += `<td style="font-weight:700;">${res.s1Total}</td>`;
-
-      // S2
-      cls.subjects.forEach(subj => {
-        const m = st.sem2Marks ? st.sem2Marks[subj] : '-';
-        html += `<td>${m !== null && m !== undefined ? m : '-'}</td>`;
-      });
-      html += `<td style="font-weight:700;">${res.s2Total}</td>`;
-
-      // Annual
-      html += `
-          <td style="font-weight:700; color:var(--primary);">${res.annualAvg}</td>
-          <td style="font-weight:700;">${res.percentage}%</td>
-          <td><span class="${getGradeBadgeClass(res.overallGrade)}">${res.overallGrade}</span></td>
-          <td>${st.presentDays || 0}</td>
-          <td>${attPct}%</td>
-          <td style="font-weight:600; color:#166534;">${res.resultStatus}</td>
-        </tr>
-      `;
+        html += `
+          <tr>
+            <td>${st.roll}</td>
+            <td class="text-left"><strong>${escapeHtml(st.name)}</strong></td>
+            <td>${st.gender}</td>
+            <td>${st.presentDays || 0}</td>
+            <td>${attPct}%</td>
+            ${s1Cells}
+            ${s2Cells}
+            <td style="font-weight:700;">${res.s1Total}</td>
+            <td style="font-weight:700;">${res.s2Total}</td>
+            <td style="font-weight:700; color:var(--primary);">${res.annualAvg}</td>
+            <td style="font-weight:700;">${res.percentage}%</td>
+            <td><span class="${getGradeBadgeClass(res.overallGrade)}">${res.overallGrade}</span></td>
+            <td style="font-weight:600; color:#166534;">${res.resultStatus}</td>
+          </tr>
+        `;
+      } else {
+        html += `
+          <tr>
+            <td>${st.roll}</td>
+            <td class="text-left"><strong>${escapeHtml(st.name)}</strong></td>
+            <td>${st.gender}</td>
+        `;
+        cls.subjects.forEach(subj => {
+          const m = st.sem1Marks ? st.sem1Marks[subj] : '-';
+          html += `<td>${m !== null && m !== undefined ? m : '-'}</td>`;
+        });
+        html += `<td style="font-weight:700;">${res.s1Total}</td>`;
+        cls.subjects.forEach(subj => {
+          const m = st.sem2Marks ? st.sem2Marks[subj] : '-';
+          html += `<td>${m !== null && m !== undefined ? m : '-'}</td>`;
+        });
+        html += `
+            <td style="font-weight:700;">${res.s2Total}</td>
+            <td style="font-weight:700; color:var(--primary);">${res.annualAvg}</td>
+            <td style="font-weight:700;">${res.percentage}%</td>
+            <td><span class="${getGradeBadgeClass(res.overallGrade)}">${res.overallGrade}</span></td>
+            <td>${st.presentDays || 0}</td>
+            <td>${attPct}%</td>
+            <td style="font-weight:600; color:#166534;">${res.resultStatus}</td>
+          </tr>
+        `;
+      }
     });
   }
 

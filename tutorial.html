@@ -466,18 +466,18 @@
         points: [
           'संकल्पना व निर्मिती: श्री. गणेश विलास पष्टे (Ganesh Pashte).',
           'PC / लॅपटॉपवर संपूर्ण वेब पोर्टल व मोबाईलवर अ‍ॅप-सारखा कार्ड व्ह्यू.',
-          'Firebase क्लाउडमुळे एकाच डिव्हाइसवरून किंवा अनेक डिव्हाइसवरून रिअल-टाइम सिंक!',
-          'इयत्ता १ ते ८ चे सर्व निकाल, गोषवारा, प्रगती पुस्तक व A4 प्रिंट एकाच ठिकाणी.'
+          'Firebase क्लाउड (ETag लॉकिंग + FIFO Queue) मुळे अनेक डिव्हाइसवर सुरक्षित सिंक!',
+          'इ. १ ते ८ चे CCE, दैनिक नोंदी, मासिक हजेरी, ऑटो-निकालपत्रक, पुस्तिका व वर्षनिहाय जतन एकाच ठिकाणी.'
         ],
-        narration: 'नमस्कार! श्री गणेश विलास पष्टे निर्मित शाळा निकाल सॉफ्टवेअरच्या या मराठी मार्गदर्शनात आपले स्वागत आहे. यामध्ये इयत्ता पहिली ते आठवीचे सर्व निकाल, आकारिक व संकलित मूल्यमापन, आणि A4 प्रिंट एकाच ठिकाणी तयार होतात.',
-        duration: 10000,
+        narration: 'नमस्कार! श्री गणेश विलास पष्टे निर्मित शाळा निकाल सॉफ्टवेअर आवृत्ती तीन पॉईंट दोन च्या मराठी मार्गदर्शनात आपले स्वागत आहे. आता यामध्ये सीसीई, दैनिक नोंदी, मासिक हजेरी, ऑटो जनरेटेड निकालपत्रक आणि दुमड प्रगतीपत्रक पुस्तिका सर्व एकाच ठिकाणी उपलब्ध आहे.',
+        duration: 10500,
         visual: `
           <div class="visual-box">
-            <div class="mock-head"><span>🏫 जि. प. शाळा निकाल सॉफ्टवेअर</span><span>v2.5 CCE</span></div>
+            <div class="mock-head"><span>🏫 जि. प. शाळा निकाल सॉफ्टवेअर</span><span>v3.2</span></div>
             <div class="mock-grid-2" style="margin-bottom:0.5rem;">
-              <div class="mock-stat"><strong>१ ते ८</strong><small>सर्व प्राथमिक वर्ग</small></div>
-              <div class="mock-stat"><strong style="color:#16a34a;">🟢 Live</strong><small>मल्टी-डिव्हाइस सिंक</small></div>
-              <div class="mock-stat"><strong style="color:#d97706;">A4 Fit</strong><small>अचूक प्रिंट इंजिन</small></div>
+              <div class="mock-stat"><strong>१ ते ८</strong><small>वर्षनिहाय वर्गवाढ</small></div>
+              <div class="mock-stat"><strong style="color:#16a34a;">🟢 Live</strong><small>ETag + FIFO सिंक</small></div>
+              <div class="mock-stat"><strong style="color:#d97706;">A4 Fit</strong><small>दुमड पुस्तिका प्रिंट</small></div>
               <div class="mock-stat"><strong style="color:#7c3aed;">Mobile</strong><small>कार्ड व्ह्यू सपोर्ट</small></div>
             </div>
             <div class="mock-row"><span>⭐ निर्माता:</span><strong>श्री. गणेश विलास पष्टे</strong></div>
@@ -585,71 +585,116 @@
       },
       {
         short: '६. CCE गुण नोंदणी',
-        title: 'आकारिक व संकलित (CCE) — मोठे फॉन्ट व स्वतंत्र गुण पैकी',
+        title: 'आकारिक व संकलित (CCE) — स्वतंत्र गुण पैकी व सत्रनिहाय प्रिंट',
         points: [
-          'दोन पर्याय: सोपा "थेट १०० गुण मोड" किंवा संपूर्ण "आकारिक व संकलित (CCE)"!',
+          'वेगळ्या गुण नोंदणी टॅबची गरज नाही — सर्व गुण थेट CCE मध्येच नोंदवा!',
           'प्रत्येक विषयाखाली २ ओळी: वर "प्राप्त गुण", खाली एडिटेबल "गुण पैकी" (निरीक्षण = 0 डिफॉल्ट).',
-          'मराठी, गणित, कला — प्रत्येक विषयाची साधने व गुण स्वतंत्र सेट करा (१ वेळा सेट = संपूर्ण वर्गाला लागू!).',
-          'Enter / Arrow कीने Excel सारखे भरा; कमालपेक्षा जास्त गुण टाकल्यास लाल बॉर्डर!'
+          'प्रिंटचे ३ पर्याय: फक्त प्रथम सत्र, फक्त द्वितीय सत्र, किंवा दोन्ही सत्रे एकत्र (A4 Landscape)!',
+          'येथे भरलेले गुण आपोआप निकालपत्रक नमुना २, गोषवारा आणि प्रगतीपत्रकात सिंक होतात.'
         ],
-        narration: 'आकारिक व संकलित टॅबमध्ये मोठ्या फॉन्टसह एका वेळी एक सत्र सहज भरता येते. प्रत्येक विषयाखाली स्वतःचे गुण पैकी थेट एडिट करता येतात आणि निरीक्षण बाय डिफॉल्ट शून्य ठेवले आहे.',
-        duration: 11500,
+        narration: 'आता वेगळ्या गुण नोंदणी टॅबची गरज नाही. सर्व गुण थेट आकारिक व संकलित टॅबमध्ये भरा. प्रत्येक विषयाखाली स्वतःचे गुण पैकी सेट करा आणि फक्त प्रथम सत्र, फक्त द्वितीय सत्र किंवा दोन्ही सत्रे एकत्र अशा तीन पर्यायांनी प्रिंट काढा.',
+        duration: 12000,
         visual: `
           <div class="visual-box">
-            <div class="mock-head"><span>📝 CCE सोपा एंट्री (प्रथम सत्र)</span><span>इ.४ थी</span></div>
+            <div class="mock-head"><span>📝 CCE सोपा एंट्री</span><span>3 प्रिंट पर्याय</span></div>
             <div class="mock-row" style="background:#eff6ff;">
               <span><strong>मराठी</strong> (प्राप्त)</span>
               <span><span class="mock-input pulse">12</span> <span class="mock-input">13</span> <span class="mock-input">16</span> <span class="mock-chip green">अ-२</span></span>
             </div>
             <div class="mock-row" style="background:#f1f5f9;">
               <span>गुण पैकी (एडिटेबल):</span>
-              <span style="font-size:0.75rem; font-weight:700; color:#1e3a8a;">तोंडी /15 | उप. /15 | चा. /20 | <span style="color:#166534;">60/60 ✓</span></span>
+              <span style="font-size:0.74rem; font-weight:700; color:#1e3a8a;">तोंडी /15 | उप. /15 | <span style="color:#166534;">60/60 ✓</span></span>
             </div>
-            <div class="mock-row" style="background:#f8fafc;">
-              <span><strong>कला</strong> (फक्त आकारिक)</span>
-              <span class="mock-chip amber">100 पैकी (संकलित नाही)</span>
+            <div style="display:flex; gap:0.3rem; flex-wrap:wrap; margin-top:0.4rem;">
+              <span class="mock-chip">1️⃣ प्रथम सत्र</span>
+              <span class="mock-chip">2️⃣ द्वितीय सत्र</span>
+              <span class="mock-chip green">📘 दोन्ही एकत्र</span>
             </div>
           </div>
         `
       },
       {
-        short: '७. मोबाईल व्ह्यू',
-        title: 'मोबाईलवर अ‍ॅप-सारखा कार्ड व्ह्यू',
+        short: '७. दैनिक नोंदी व हजेरी',
+        title: 'विद्यार्थी दैनिक नोंदी आणि मासिक हजेरी (जून ते मे)',
         points: [
-          'PC / लॅपटॉपवर संपूर्ण वेब पोर्टल १००% जसा आहे तसाच राहतो.',
-          'मोबाईलवर लिंक उघडताच आपोआप बॉटम नेव्हिगेशन व मोठे कार्ड व्ह्यू सुरू होतात!',
-          'प्रवास करताना किंवा वर्गात बसूनही मोबाईलवर गुण, उपस्थिती व जन्म दिनांक सहज भरा.'
+          'दैनिक नोंदीत सामाजिक शास्त्र विषय, तयार नोंदींचा छोटा ड्रॉपडाऊन व मल्टिपल नोंदी जोडण्याची सोय!',
+          'एक विद्यार्थी = १ पूर्ण A4 Portrait पान (बल्क प्रिंट प्रिव्ह्यू हुबेहूब सिंगल प्रिंटसारखा).',
+          'नवीन "📅 हजेरी (मासिक)" टॅबमध्ये जून ते मे कामाचे व हजर दिवस भरा ("रिकामे १००% भरा" सह).',
+          'नोंदी व हजेरी दोन्ही थेट प्रगतीपत्रक पुस्तिकेत आपोआप सिंक होतात!'
         ],
-        narration: 'तीच लिंक मोबाईलवर उघडल्यास ती अ‍ॅप सारखी कार्ड व्ह्यू मध्ये दिसते. खालील मेनू बारवरून डॅशबोर्ड, विद्यार्थी यादी, गुण भरा आणि निकाल पाहणे अत्यंत सोपे होते.',
-        duration: 9500,
+        narration: 'विद्यार्थी दैनिक नोंदी टॅबमध्ये तयार नोंदींमधून तुम्ही एकामागोमाग एक मल्टिपल नोंदी जोडू शकता आणि सामाजिक शास्त्राचाही रकाना उपलब्ध आहे. तसेच नवीन हजेरी टॅबमध्ये जून ते मे ची मासिक उपस्थिती भरताच ती प्रगतीपत्रक पुस्तिकेत आपोआप येते.',
+        duration: 12000,
         visual: `
-          <div class="visual-box" style="max-width:250px; margin:0 auto; border:4px solid #0f172a; border-radius:20px; padding:0.55rem;">
-            <div class="mock-head" style="font-size:0.72rem; margin-bottom:0.45rem;"><span>🏫 जि. प. शाळा</span><span>🟢 Live</span></div>
-            <div class="mock-row" style="font-size:0.74rem; padding:0.35rem;"><span><strong>1. Aradhya</strong><br><small>PEN: 225265...</small></span><span class="mock-chip green">ब-१</span></div>
-            <div class="mock-row" style="font-size:0.74rem; padding:0.35rem;"><span>मराठी गुण</span><span class="mock-input pulse" style="min-width:34px;">84</span></div>
-            <div style="display:grid; grid-template-columns:repeat(4,1fr); text-align:center; font-size:0.68rem; font-weight:700; color:#1e3a8a; border-top:1px solid #cbd5e1; padding-top:0.35rem; margin-top:0.3rem;">
-              <span>🏠</span><span>👥</span><span>✍️</span><span>☰</span>
-            </div>
+          <div class="visual-box">
+            <div class="mock-head"><span>📒 दैनिक नोंदी + 📅 हजेरी</span><span>Auto Sync</span></div>
+            <div class="mock-row"><span>सामाजिक शास्त्र / प.अ.-२</span><span class="mock-chip green">✨ तयार नोंद ▾</span></div>
+            <div class="mock-row"><span>मल्टिपल नोंदी</span><span class="mock-chip amber">एकाखाली एक ✓</span></div>
+            <div class="mock-row"><span>मासिक हजेरी (जून–मे)</span><strong>211 / 220 (95.9%)</strong></div>
+            <div class="mock-row"><span>प्रिंट प्रिव्ह्यू</span><span class="mock-chip">A4 Portrait Fit</span></div>
           </div>
         `
       },
       {
-        short: '८. प्रिंट व बॅकअप',
-        title: 'अचूक A4 प्रिंट, गोषवारा आणि Excel बॅकअप',
+        short: '८. ऑटो निकालपत्रक',
+        title: 'वार्षिक निकालपत्रक नमुना २ — १००% ऑटो-जनरेटेड!',
         points: [
-          'संपूर्ण पानभर A4 Landscape CCE पत्रक, नमुना २ आणि G1–G8 विषयनिहाय गोषवारा.',
-          'एका पानावर १ विद्यार्थी प्रगती पुस्तक (Report Card — A4 Portrait, Bulk Print सह).',
+          'मॅन्युअल गुण भरण्याची गरज नाही — CCE मधील गुण व हजेरी आपोआप येथे तयार होतात.',
+          'दोन स्वच्छ व्ह्यू: "निकालपत्र नमुना (गुण + श्रेणी)" आणि "संक्षिप्त नोंदवही (फक्त गुण)".',
           'शासकीय श्रेणी: 91–100 अ-१ ... 31–40 ड, 21–30 ई-१, ≤20 ई-२.',
-          'एक-क्लिक Excel / JSON बॅकअप व हेडरवर 🟢 लाइव्ह सिंक!'
+          'एका क्लिकवर Excel डाउनलोड व A4 Landscape अचूक प्रिंट!'
         ],
-        narration: 'सर्व अहवाल A4 कागदावर अचूक फिट प्रिंट होतात. सीसीई पत्रक पूर्ण A4 आडव्या पानावर येते आणि प्रगती पुस्तक एका उभ्या पानावर येते. शेवटी एक्सेल किंवा जेसन बॅकअप नक्की घ्या. धन्यवाद!',
+        narration: 'वार्षिक निकालपत्रक नमुना दोन आता शंभर टक्के ऑटो जनरेटेड आणि रीड ओन्ली आहे. सीसीई मधून भरलेले गुण आणि श्रेणी दोन्ही सत्रांचे येथे आपोआप तयार होतात आणि गरजेनुसार संक्षिप्त किंवा पूर्ण निकालपत्र नमुना निवडता येतो.',
         duration: 11000,
         visual: `
           <div class="visual-box">
-            <div class="mock-head"><span>🖨️ A4 अचूक प्रिंट व बॅकअप</span><span>Ready ✓</span></div>
-            <div class="mock-row"><span>CCE पत्रक (दोन्ही सत्रे)</span><span class="mock-chip green">A4 Landscape</span></div>
-            <div class="mock-row"><span>नमुना २ / G1–G8 गोषवारा</span><span class="mock-chip green">A4 Landscape</span></div>
-            <div class="mock-row"><span>विद्यार्थी प्रगती पुस्तक</span><span class="mock-chip">A4 Portrait (1 Page)</span></div>
+            <div class="mock-head"><span>📋 वार्षिक निकालपत्रक नमुना २</span><span>🔒 Read-Only</span></div>
+            <div class="mock-row"><span><strong>1. मोनिका चिमटे</strong></span><span class="mock-chip green">54.71% | क-१</span></div>
+            <div class="mock-row"><span>प्रथम व द्वितीय सत्र</span><strong>विषयनिहाय गुण + श्रेणी</strong></div>
+            <div class="mock-row"><span>व्ह्यू टॉगल</span><span class="mock-chip amber">पूर्ण | संक्षिप्त</span></div>
+            <div class="mock-row"><span>प्रिंट / एक्सपोर्ट</span><span class="mock-chip">A4 Landscape + Excel</span></div>
+          </div>
+        `
+      },
+      {
+        short: '९. प्रगतीपत्रक पुस्तिका',
+        title: 'अधिकृत दुमड प्रगतीपत्रक पुस्तिका (सरस्वती लोगो व २ पृष्ठे)',
+        points: [
+          'पृष्ठ १ (बाहेरील): उपस्थिती तक्ता, ३१–४० = ड श्रेणी तक्ता, पालक सूचना, सरस्वती लोगो, वजन/उंची व PEN ID.',
+          'पृष्ठ २ (आतील): प्रथम व द्वितीय सत्र श्रेणी आणि दैनिक नोंदी आपोआप भरलेल्या!',
+          'रंग पर्याय: पिवळा पुस्तिका लूक किंवा पांढरा इंक-सेव्हिंग प्रिंट; जुने क्लासिक १-पान ही उपलब्ध.',
+          'Back-to-Back (Flip on short edge) प्रिंट करून मधून दुमडता येते!'
+        ],
+        narration: 'प्रगती पुस्तक टॅबमध्ये आता अधिकृत दोन पानी दुमड पुस्तिका फॉरमॅट उपलब्ध आहे. यात सरस्वती मातेचा लोगो, मासिक उपस्थिती, आरोग्य माहिती, आणि दोन्ही सत्रांच्या श्रेणी व दैनिक नोंदी आपोआप भरलेल्या येतात.',
+        duration: 11500,
+        visual: `
+          <div class="visual-box">
+            <div class="mock-head"><span>📘 प्रगतीपत्रक पुस्तिका</span><span>2-Page Duplex</span></div>
+            <div class="mock-grid-2">
+              <div class="mock-stat" style="background:#fef9c3; border-color:#ca8a04;"><strong style="font-size:0.95rem; color:#854d0e;">पृष्ठ १ (बाहेरील)</strong><small>उपस्थिती • लोगो • आरोग्य</small></div>
+              <div class="mock-stat" style="background:#fef9c3; border-color:#ca8a04;"><strong style="font-size:0.95rem; color:#854d0e;">पृष्ठ २ (आतील)</strong><small>सत्र १ व २ • नोंदी</small></div>
+            </div>
+            <div class="mock-row" style="margin-top:0.5rem;"><span>रंग पर्याय:</span><span class="mock-chip amber">🟡 पिवळा | ⚪ पांढरा</span></div>
+            <div class="mock-row"><span>श्रेणी तक्ता:</span><span class="mock-chip green">GR २०१० (३१–४० = ड)</span></div>
+          </div>
+        `
+      },
+      {
+        short: '१०. वर्षवाढ व मोबाईल',
+        title: 'वर्षनिहाय जतन, विद्यार्थी वर्गवाढ (Plan B) आणि मोबाईल व्ह्यू',
+        points: [
+          'सेटिंग्जमधून "2026-27" सुरक्षित ठेवून "2027-28" सुरू करा — विद्यार्थी आपोआप १ इयत्ता पुढे (१→२ ... ७→८, इ.८ उत्तीर्ण)!',
+          'कधीही मागील वर्ष निवडून जुने गुण, नोंदी व प्रिंट परत पाहता येतात.',
+          'मोबाईलवर आपोआप बॉटम मेनू व कार्ड व्ह्यू (PC पोर्टल १००% आहे तसाच!).',
+          'सुरक्षित सिंक (ETag + FIFO रांग) आणि Excel / JSON बॅकअप!'
+        ],
+        narration: 'सेटिंग्जमध्ये वर्षनिहाय जतन आणि विद्यार्थी वर्गवाढ सुविधा जोडली आहे. यामुळे चालू वर्षाचा डेटा सुरक्षित राहून पुढील वर्षात विद्यार्थी आपोआप एका इयत्तेने पुढे जातात. तसेच मोबाईलवर ही लिंक अ‍ॅप सारखी वापरता येते. धन्यवाद!',
+        duration: 12000,
+        visual: `
+          <div class="visual-box">
+            <div class="mock-head"><span>📅 वर्षनिहाय वर्गवाढ + Mobile</span><span>v3.2 ✓</span></div>
+            <div class="mock-row"><span>2026-27 आर्काईव्ह</span><span class="mock-chip green">📦 पूर्ण सुरक्षित</span></div>
+            <div class="mock-row"><span>2027-28 (Plan B)</span><strong>१→२ ... ७→८ | इ.८ उत्तीर्ण</strong></div>
+            <div class="mock-row"><span>मोबाईल बॉटम मेनू</span><span class="mock-chip">🏠 👥 📝 📋 ☰</span></div>
             <div class="mock-row"><span>सुरक्षित बॅकअप</span><span class="mock-chip amber">📥 Excel + JSON</span></div>
           </div>
         `
