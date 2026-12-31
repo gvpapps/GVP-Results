@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="styles.css?v=20261231m">
+  <link rel="stylesheet" href="styles.css?v=20261231n">
   <style id="dynamic-print-page-style"></style>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎓</text></svg>">
 </head>
@@ -33,7 +33,10 @@
           🔑 लॉगिन (Login)
         </button>
         <button type="button" id="auth-tab-register" class="auth-tab" onclick="switchAuthTab('register')">
-          🆕 नवीन शाळा नोंदणी
+          🆕 नवीन नोंदणी
+        </button>
+        <button type="button" id="auth-tab-master" class="auth-tab" onclick="switchAuthTab('master')">
+          🛡️ मास्टर
         </button>
       </div>
 
@@ -99,6 +102,27 @@
         <button type="submit" id="auth-register-btn" class="btn btn-success" style="width:100%; padding:0.7rem; font-size:0.98rem;">
           ✅ नवीन शाळा नोंदणी करून सुरू करा
         </button>
+      </form>
+
+      <!-- Master Admin Login Form (password is verified securely by Firebase Auth, never stored in code) -->
+      <form id="auth-master-form" style="display:none;" onsubmit="handleMasterLogin(event)">
+        <div class="form-group">
+          <label for="master-id-input">मास्टर अॅडमिन ID / मोबाईल क्र.:</label>
+          <input type="text" id="master-id-input" class="form-control" placeholder="उदा. 9226979531" required autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label for="master-password-input">मास्टर पासवर्ड (Password):</label>
+          <div class="password-input-wrap">
+            <input type="password" id="master-password-input" class="form-control" placeholder="तुमचा मास्टर पासवर्ड टाका" required autocomplete="current-password">
+            <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('master-password-input', this)" title="पासवर्ड पहा/लपवा">👁️</button>
+          </div>
+        </div>
+        <button type="submit" id="auth-master-btn" class="btn btn-warning" style="width:100%; padding:0.7rem; font-size:0.98rem; font-weight:800;">
+          🛡️ मास्टर पॅनलमध्ये प्रवेश करा
+        </button>
+        <div style="font-size:0.75rem; color:#64748b; text-align:center; margin-top:0.55rem;">
+          फक्त अधिकृत प्रशासकासाठी (सर्व शाळांचा अ‍ॅक्सेस चालू/बंद नियंत्रण)
+        </div>
       </form>
 
       <div class="auth-footer-note">
@@ -520,7 +544,7 @@
       सॉफ्टवेअर संकल्पना व निर्मिती: <strong>श्री. गणेश विलास पष्टे (Ganesh Pashte)</strong>
     </div>
     <div style="font-size: 0.8rem; color: #94a3b8; margin-top: 0.2rem;">
-      रायगड जिल्हा परिषद शाळा मोहपाडा, ता. कर्जत, जि. रायगड | <span id="app-version-tag">v3.2</span>
+      रायगड जिल्हा परिषद शाळा मोहपाडा, ता. कर्जत, जि. रायगड | <span id="app-version-tag">v3.3</span>
     </div>
   </footer>
 
@@ -537,8 +561,8 @@
     }
   </script>
   <!-- Firebase Auth & Real-Time Sync Engine -->
-  <script src="firebase-sync.js?v=20261231m"></script>
+  <script src="firebase-sync.js?v=20261231n"></script>
   <!-- Application Logic -->
-  <script src="app.js?v=20261231m"></script>
+  <script src="app.js?v=20261231n"></script>
 </body>
 </html>

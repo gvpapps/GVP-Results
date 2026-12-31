@@ -285,6 +285,11 @@ function initApp() {
     });
 
     const existingSession = FirebaseSync.loadSession();
+    if (existingSession && FirebaseSync.isMasterSession && FirebaseSync.isMasterSession(existingSession)) {
+      hideAuthOverlay();
+      openMasterAdminPanel();
+      return;
+    }
     if (!existingSession || !existingSession.udise) {
       showAuthOverlay('login');
       updateSyncStatusUi('offline', '');
@@ -319,6 +324,17 @@ async function bootstrapFirebaseAfterAuth(sess) {
 
   try {
     await FirebaseSync.ensureValidToken();
+    if (FirebaseSync.checkSchoolAccess) {
+      const acc = await FirebaseSync.checkSchoolAccess(sess.udise);
+      if (!acc.allowed) {
+        const msg = `⛔ या शाळेचा अ‍ॅक्सेस सध्या बंद आहे. कारण: ${acc.reason} कृपया श्री. गणेश विलास पष्टे (9226979531) यांच्याशी संपर्क साधा.`;
+        FirebaseSync.logout();
+        showAuthOverlay('login');
+        showAuthError(msg);
+        showToast(msg, 'error');
+        return;
+      }
+    }
     const localUpdatedAt = Number(appData && appData.updatedAt) || 0;
     const isPending = FirebaseSync.hasPendingSync(sess.udise);
 
@@ -420,6 +436,10 @@ async function triggerManualSync() {
     showAuthOverlay('login');
     return;
   }
+  if (FirebaseSync.isMasterSession && FirebaseSync.isMasterSession(sess)) {
+    refreshMasterSchoolsList();
+    return;
+  }
   if (sess.offlineMode) {
     const msg = 'तुम्ही ऑफलाइन मोडमध्ये लॉगिन केले आहे. क्लाउड सिंक सुरू करण्यासाठी एकदा लॉगआउट करून पुन्हा ऑनलाइन लॉगिन करा.';
     updateSyncStatusUi('error', msg);
@@ -432,6 +452,17 @@ async function triggerManualSync() {
   }
   try {
     await FirebaseSync.ensureValidToken();
+    if (FirebaseSync.checkSchoolAccess) {
+      const acc = await FirebaseSync.checkSchoolAccess(sess.udise);
+      if (!acc.allowed) {
+        const msg = `⛔ या शाळेचा अ‍ॅक्सेस सध्या बंद आहे. कारण: ${acc.reason} कृपया श्री. गणेश विलास पष्टे (9226979531) यांच्याशी संपर्क साधा.`;
+        FirebaseSync.logout();
+        showAuthOverlay('login');
+        showAuthError(msg);
+        showToast(msg, 'error');
+        return;
+      }
+    }
     const localUpdatedAt = Number(appData && appData.updatedAt) || 0;
     if (FirebaseSync.hasPendingSync(sess.udise)) {
       const ok = await FirebaseSync.pushDataNow(appData);
@@ -487,17 +518,275 @@ function hideAuthOverlay() {
   hideAuthError();
 }
 
+let masterAdminState = {
+  schools: [],
+  registrationMode: 'open',
+  search: '',
+  filter: 'all', // 'all' | 'active' | 'blocked'
+  loading: false
+};
+
 function switchAuthTab(tab) {
   const isLogin = tab === 'login';
+  const isReg = tab === 'register';
+  const isMaster = tab === 'master';
   const loginTab = document.getElementById('auth-tab-login');
   const regTab = document.getElementById('auth-tab-register');
+  const masterTab = document.getElementById('auth-tab-master');
   const loginForm = document.getElementById('auth-login-form');
   const regForm = document.getElementById('auth-register-form');
+  const masterForm = document.getElementById('auth-master-form');
   if (loginTab) loginTab.classList.toggle('active', isLogin);
-  if (regTab) regTab.classList.toggle('active', !isLogin);
+  if (regTab) regTab.classList.toggle('active', isReg);
+  if (masterTab) masterTab.classList.toggle('active', isMaster);
   if (loginForm) loginForm.style.display = isLogin ? '' : 'none';
-  if (regForm) regForm.style.display = isLogin ? 'none' : '';
+  if (regForm) regForm.style.display = isReg ? '' : 'none';
+  if (masterForm) masterForm.style.display = isMaster ? '' : 'none';
   hideAuthError();
+}
+
+async function handleMasterLogin(event) {
+  event.preventDefault();
+  hideAuthError();
+  const adminId = (document.getElementById('master-id-input').value || '').trim();
+  const password = document.getElementById('master-password-input').value || '';
+  const btn = document.getElementById('auth-master-btn');
+  const origText = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ तपासत आहे...'; }
+
+  try {
+    await FirebaseSync.loginMaster({ adminId, password, remember: true });
+    hideAuthOverlay();
+    await openMasterAdminPanel();
+    showToast('🛡️ मास्टर अॅडमिन पॅनलमध्ये स्वागत आहे!', 'success');
+  } catch (err) {
+    showAuthError(err.message || 'मास्टर लॉगिन करताना त्रुटी आली!');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = origText; }
+  }
+}
+
+async function openMasterAdminPanel() {
+  const nav = document.querySelector('.main-nav');
+  if (nav) nav.style.display = 'none';
+  const mobNav = document.getElementById('mobile-bottom-nav');
+  if (mobNav) mobNav.style.display = 'none';
+  const syncBtn = document.getElementById('sync-status-btn');
+  if (syncBtn) {
+    syncBtn.className = 'sync-status-pill live no-print';
+    syncBtn.textContent = '🛡️ मास्टर मोड';
+  }
+  const hName = document.getElementById('header-school-name');
+  if (hName) hName.textContent = 'मास्टर अॅडमिन नियंत्रण पॅनल (सर्व शाळा)';
+  masterAdminState.loading = true;
+  renderMasterAdminView();
+  await refreshMasterSchoolsList();
+}
+
+async function refreshMasterSchoolsList() {
+  masterAdminState.loading = true;
+  renderMasterAdminView();
+  try {
+    await FirebaseSync.ensureValidToken();
+    const [schools, cfg] = await Promise.all([
+      FirebaseSync.masterFetchAllSchools(),
+      FirebaseSync.masterGetConfig()
+    ]);
+    masterAdminState.schools = schools || [];
+    masterAdminState.registrationMode = cfg ? cfg.registrationMode : 'open';
+  } catch (err) {
+    showToast(err.message || 'शाळा यादी आणताना त्रुटी आली!', 'error');
+  } finally {
+    masterAdminState.loading = false;
+    renderMasterAdminView();
+  }
+}
+
+function setMasterSearch(val) {
+  masterAdminState.search = String(val || '').trim().toLowerCase();
+  renderMasterAdminView();
+}
+
+function setMasterFilter(flt) {
+  masterAdminState.filter = ['all', 'active', 'blocked'].includes(flt) ? flt : 'all';
+  renderMasterAdminView();
+}
+
+async function toggleMasterSchoolAccess(udise, enableNow) {
+  let reason = '';
+  if (!enableNow) {
+    const inp = prompt(`UDISE ${udise} या शाळेचा अ‍ॅक्सेस बंद करायचे कारण लिहा (ऐच्छिक):`, 'प्रशासकांकडून तात्पुरते बंद');
+    if (inp === null) return;
+    reason = inp.trim();
+  }
+  const school = masterAdminState.schools.find(s => s.udise === udise);
+  const keepExpiry = enableNow ? 0 : (school ? Number(school.expiresAt) || 0 : 0);
+  try {
+    await FirebaseSync.masterSetSchoolAccess(udise, { enabled: !!enableNow, reason, expiresAt: keepExpiry });
+    showToast(enableNow ? `✅ UDISE ${udise} चा अ‍ॅक्सेस पुन्हा चालू केला!` : `🚫 UDISE ${udise} चा अ‍ॅक्सेस बंद केला!`, enableNow ? 'success' : 'warning');
+    await refreshMasterSchoolsList();
+  } catch (err) {
+    showToast(err.message || 'स्थिती बदलताना त्रुटी आली!', 'error');
+  }
+}
+
+async function updateMasterSchoolExpiry(udise, dateIso) {
+  const school = masterAdminState.schools.find(s => s.udise === udise);
+  let expiresAt = 0;
+  if (dateIso) {
+    const dt = new Date(`${dateIso}T23:59:59`);
+    if (!isNaN(dt.getTime())) expiresAt = dt.getTime();
+  }
+  try {
+    await FirebaseSync.masterSetSchoolAccess(udise, {
+      enabled: school ? school.enabled : true,
+      reason: school ? school.reason : '',
+      expiresAt
+    });
+    showToast(expiresAt ? `📅 वैधता तारीख ${dateIso} सेट केली!` : '♾️ वैधता अमर्याद (Unlimited) केली!', 'success');
+    await refreshMasterSchoolsList();
+  } catch (err) {
+    showToast(err.message || 'वैधता सेट करताना त्रुटी आली!', 'error');
+  }
+}
+
+async function switchMasterRegistrationMode(mode) {
+  try {
+    const updated = await FirebaseSync.masterSetRegistrationMode(mode);
+    masterAdminState.registrationMode = updated;
+    renderMasterAdminView();
+    showToast(updated === 'approval' ? '🔒 नवीन नोंदणीसाठी मास्टर मंजुरी आवश्यक केली!' : '🟢 नवीन शाळा नोंदणी खुली (Option A) केली!', 'success');
+  } catch (err) {
+    showToast(err.message || 'मोड बदलताना त्रुटी आली!', 'error');
+  }
+}
+
+function handleMasterLogout() {
+  if (!confirm('मास्टर पॅनलमधून लॉगआउट करायचे का?')) return;
+  FirebaseSync.logout();
+  const nav = document.querySelector('.main-nav');
+  if (nav) nav.style.display = '';
+  const mobNav = document.getElementById('mobile-bottom-nav');
+  if (mobNav) mobNav.style.display = '';
+  showAuthOverlay('login');
+}
+
+function renderMasterAdminView() {
+  const container = document.getElementById('tab-container');
+  if (!container) return;
+
+  const list = masterAdminState.schools || [];
+  const totalCount = list.length;
+  const activeCount = list.filter(s => s.enabled && !s.expired).length;
+  const blockedCount = list.filter(s => !s.enabled).length;
+  const expiredCount = list.filter(s => s.enabled && s.expired).length;
+
+  const q = masterAdminState.search;
+  const filtered = list.filter(s => {
+    if (masterAdminState.filter === 'active' && (!s.enabled || s.expired)) return false;
+    if (masterAdminState.filter === 'blocked' && s.enabled && !s.expired) return false;
+    if (q) {
+      const hay = `${s.udise} ${s.schoolName} ${s.taluka} ${s.district}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const rowsHtml = filtered.length === 0
+    ? `<tr><td colspan="7" style="padding:2rem; color:#64748b;">${masterAdminState.loading ? '⏳ शाळांची यादी लोड होत आहे...' : 'कोणतीही शाळा सापडली नाही.'}</td></tr>`
+    : filtered.map(s => {
+        const isActive = s.enabled && !s.expired;
+        const badge = !s.enabled
+          ? `<span class="badge-grade grade-E2">🔴 बंद</span>`
+          : s.expired
+            ? `<span class="badge-grade grade-D">⏳ मुदत संपली</span>`
+            : `<span class="badge-grade grade-A1">🟢 चालू</span>`;
+        const expVal = s.expiresAt ? new Date(s.expiresAt).toISOString().slice(0, 10) : '';
+        return `
+          <tr>
+            <td><strong>${escapeHtml(s.udise)}</strong></td>
+            <td class="text-left">
+              <strong>${escapeHtml(s.schoolName)}</strong>
+              ${s.reason && !isActive ? `<div style="font-size:0.74rem; color:#b91c1c;">कारण: ${escapeHtml(s.reason)}</div>` : ''}
+            </td>
+            <td>${escapeHtml(s.taluka)}${s.district ? `, ${escapeHtml(s.district)}` : ''}</td>
+            <td><strong>${s.studentCount}</strong></td>
+            <td>${badge}</td>
+            <td>
+              <input type="date" class="form-control" style="padding:0.2rem 0.35rem; font-size:0.78rem; width:132px; display:inline-block;"
+                value="${expVal}" onchange="updateMasterSchoolExpiry('${escapeHtml(s.udise)}', this.value)" title="रिकामे = अमर्याद">
+            </td>
+            <td>
+              ${isActive
+                ? `<button type="button" class="btn btn-danger btn-sm" onclick="toggleMasterSchoolAccess('${escapeHtml(s.udise)}', false)">🚫 बंद करा</button>`
+                : `<button type="button" class="btn btn-success btn-sm" onclick="toggleMasterSchoolAccess('${escapeHtml(s.udise)}', true)">✅ चालू करा</button>`}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+  container.innerHTML = `
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
+        <div>
+          <h2 style="font-size:1.35rem; font-weight:800; color:var(--primary); margin:0;">
+            🛡️ मास्टर अॅडमिन पॅनल (शाळा अ‍ॅक्सेस नियंत्रण)
+          </h2>
+          <div style="font-size:0.84rem; color:var(--text-muted);">
+            प्रशासक ID: <strong>${escapeHtml(FirebaseSync.MASTER_ID || '9226979531')}</strong> | एखाद्या शाळेला बंद केल्यास Firebase सर्व्हरवरच तिचा अ‍ॅक्सेस तात्काळ थांबतो.
+          </div>
+        </div>
+        <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="refreshMasterSchoolsList()">🔄 यादी रिफ्रेश</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="handleMasterLogout()">🚪 मास्टर लॉगआउट</button>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:0.75rem; margin-bottom:1rem;">
+        <div class="kpi-card"><div class="kpi-label">एकूण शाळा</div><div class="kpi-value">${totalCount}</div></div>
+        <div class="kpi-card"><div class="kpi-label">🟢 चालू शाळा</div><div class="kpi-value" style="color:#16a34a;">${activeCount}</div></div>
+        <div class="kpi-card"><div class="kpi-label">🔴 बंद शाळा</div><div class="kpi-value" style="color:#dc2626;">${blockedCount}</div></div>
+        <div class="kpi-card"><div class="kpi-label">⏳ मुदत संपलेल्या</div><div class="kpi-value" style="color:#d97706;">${expiredCount}</div></div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.65rem; background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:0.7rem; margin-bottom:1rem;">
+        <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+          <span style="font-size:0.84rem; font-weight:700;">नवीन शाळा नोंदणी मोड:</span>
+          <div class="cce-mode-switcher">
+            <button type="button" class="${masterAdminState.registrationMode === 'open' ? 'active' : ''}" onclick="switchMasterRegistrationMode('open')">🟢 खुली नोंदणी (Option A)</button>
+            <button type="button" class="${masterAdminState.registrationMode === 'approval' ? 'active' : ''}" onclick="switchMasterRegistrationMode('approval')">🔒 मंजुरी आवश्यक</button>
+          </div>
+        </div>
+        <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+          <input type="text" class="form-control" style="width:220px;" placeholder="UDISE / नाव / तालुका शोधा..." value="${escapeHtml(masterAdminState.search)}" oninput="setMasterSearch(this.value)">
+          <select class="form-control" style="width:auto;" onchange="setMasterFilter(this.value)">
+            <option value="all" ${masterAdminState.filter === 'all' ? 'selected' : ''}>सर्व शाळा</option>
+            <option value="active" ${masterAdminState.filter === 'active' ? 'selected' : ''}>फक्त चालू</option>
+            <option value="blocked" ${masterAdminState.filter === 'blocked' ? 'selected' : ''}>फक्त बंद</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>UDISE कोड</th>
+              <th class="text-left">शाळेचे नाव</th>
+              <th>तालुका / जिल्हा</th>
+              <th>विद्यार्थी</th>
+              <th>स्थिती</th>
+              <th>वैधता तारीख (ऐच्छिक)</th>
+              <th>अ‍ॅक्सेस नियंत्रण</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
 }
 
 function showAuthError(msg) {

@@ -2,13 +2,37 @@
   "rules": {
     ".read": false,
     ".write": false,
+    "config": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email == '9226979531@gvprresult.app'",
+      "registrationMode": {
+        ".validate": "newData.isString() && (newData.val() === 'open' || newData.val() === 'approval')"
+      }
+    },
     "schools": {
-      ".read": false,
+      ".read": "auth != null && auth.token.email == '9226979531@gvprresult.app'",
       ".write": false,
       "$udise": {
-        ".read": "auth != null && $udise.matches(/^[0-9]{11}$/) && auth.token.email == ($udise + '@gvprresult.app')",
-        ".write": "auth != null && $udise.matches(/^[0-9]{11}$/) && auth.token.email == ($udise + '@gvprresult.app')",
+        "access": {
+          ".read": "auth != null && (auth.token.email == '9226979531@gvprresult.app' || ($udise.matches(/^[0-9]{11}$/) && auth.token.email == ($udise + '@gvprresult.app')))",
+          ".write": "auth != null && auth.token.email == '9226979531@gvprresult.app'",
+          ".validate": "newData.hasChildren(['enabled', 'updatedAt'])",
+          "enabled": {
+            ".validate": "newData.isBoolean()"
+          },
+          "reason": {
+            ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 300)"
+          },
+          "expiresAt": {
+            ".validate": "!newData.exists() || newData.isNumber()"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber()"
+          }
+        },
         "meta": {
+          ".read": "auth != null && (auth.token.email == '9226979531@gvprresult.app' || ($udise.matches(/^[0-9]{11}$/) && auth.token.email == ($udise + '@gvprresult.app') && (!root.child('schools').child($udise).child('access/enabled').exists() || root.child('schools').child($udise).child('access/enabled').val() === true) && (!root.child('schools').child($udise).child('access/expiresAt').exists() || root.child('schools').child($udise).child('access/expiresAt').val() === 0 || root.child('schools').child($udise).child('access/expiresAt').val() > now)))",
+          ".write": "auth != null && (auth.token.email == '9226979531@gvprresult.app' || ($udise.matches(/^[0-9]{11}$/) && auth.token.email == ($udise + '@gvprresult.app') && (!root.child('schools').child($udise).child('access/enabled').exists() || root.child('schools').child($udise).child('access/enabled').val() === true) && (!root.child('schools').child($udise).child('access/expiresAt').exists() || root.child('schools').child($udise).child('access/expiresAt').val() === 0 || root.child('schools').child($udise).child('access/expiresAt').val() > now)))",
           ".validate": "newData.hasChildren(['udise', 'ownerUid', 'schoolName', 'createdAt'])",
           "udise": {
             ".validate": "newData.isString() && newData.val() === $udise"
@@ -33,6 +57,8 @@
           }
         },
         "data": {
+          ".read": "auth != null && (auth.token.email == '9226979531@gvprresult.app' || ($udise.matches(/^[0-9]{11}$/) && auth.token.email == ($udise + '@gvprresult.app') && (!root.child('schools').child($udise).child('access/enabled').exists() || root.child('schools').child($udise).child('access/enabled').val() === true) && (!root.child('schools').child($udise).child('access/expiresAt').exists() || root.child('schools').child($udise).child('access/expiresAt').val() === 0 || root.child('schools').child($udise).child('access/expiresAt').val() > now)))",
+          ".write": "auth != null && (auth.token.email == '9226979531@gvprresult.app' || ($udise.matches(/^[0-9]{11}$/) && auth.token.email == ($udise + '@gvprresult.app') && (!root.child('schools').child($udise).child('access/enabled').exists() || root.child('schools').child($udise).child('access/enabled').val() === true) && (!root.child('schools').child($udise).child('access/expiresAt').exists() || root.child('schools').child($udise).child('access/expiresAt').val() === 0 || root.child('schools').child($udise).child('access/expiresAt').val() > now)))",
           ".validate": "newData.hasChildren(['schoolInfo', 'classesData', 'updatedAt', 'version']) && (!data.exists() || !data.hasChild('version') || newData.child('version').val() > data.child('version').val())",
           "schoolInfo": {
             ".validate": "newData.hasChild('udise') && newData.child('udise').val() === $udise"

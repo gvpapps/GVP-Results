@@ -27,6 +27,8 @@ const FirebaseSync = (function () {
   const VERSION_PREFIX = 'GVPR_RESULT_VERSION_';
   const QUEUE_PREFIX = 'GVPR_RESULT_SYNC_QUEUE_';
   const EMAIL_DOMAIN = 'gvprresult.app';
+  const MASTER_ID = '9226979531';
+  const MASTER_EMAIL = `${MASTER_ID}@${EMAIL_DOMAIN}`;
   const DB_BASE = FIREBASE_CONFIG.databaseURL.replace(/\/+$/, '');
   const API_KEY = FIREBASE_CONFIG.apiKey;
 
@@ -780,6 +782,7 @@ const FirebaseSync = (function () {
     await saveOfflineVerifier(udise, password, authRes.localId);
 
     // Save immutable meta ownership record
+    const cfg = await masterGetConfig();
     const metaPayload = {
       udise,
       ownerUid: authRes.localId,
@@ -790,6 +793,14 @@ const FirebaseSync = (function () {
       updatedAt: now
     };
     await rtdbRequest(`/schools/${udise}/meta.json`, 'PUT', metaPayload);
+
+    // In Option B ('approval') mode, notify school to wait until Master enables access
+    if (cfg.registrationMode === 'approval') {
+      clearSession();
+      const err = new Error('✅ शाळेची नोंदणी प्राप्त झाली आहे! प्रशासकांनी (9226979531) मंजुरी दिल्यानंतर तुम्ही लॉगिन करू शकाल.');
+      err.code = 'APPROVAL_PENDING';
+      throw err;
+    }
 
     // Push initial school data if provided
     if (initialData) {
@@ -804,6 +815,152 @@ const FirebaseSync = (function () {
 
     scheduleTokenRefresh();
     return { session: newSession, meta: metaPayload };
+  }
+
+  function isMasterSession(sess = session) {
+    return !!(sess && (sess.role === 'master' || sess.email === MASTER_EMAIL));
+  }
+
+  function normalizeMasterEmail(idOrEmail) {
+    const clean = String(idOrEmail || '').trim().toLowerCase();
+    if (!clean) return '';
+    return clean.includes('@') ? clean : `${clean}@${EMAIL_DOMAIN}`;
+  }
+
+  async function checkSchoolAccess(udise) {
+    try {
+      const access = await rtdbRequest(`/schools/${udise}/access.json`, 'GET');
+      if (!access || typeof access !== 'object') {
+        return { allowed: true, reason: '', expiresAt: 0, expired: false };
+      }
+      const expiresAt = Number(access.expiresAt) || 0;
+      const expired = expiresAt > 0 && Date.now() > expiresAt;
+      const enabled = access.enabled !== false;
+      if (!enabled) {
+        return {
+          allowed: false,
+          reason: access.reason || 'प्रशासकांनी या शाळेचा अ‍ॅक्सेस तात्पुरता बंद केला आहे.',
+          expiresAt,
+          expired: false
+        };
+      }
+      if (expired) {
+        return {
+          allowed: false,
+          reason: access.reason || 'या शाळेची अ‍ॅक्सेस वैधता समाप्त झाली आहे.',
+          expiresAt,
+          expired: true
+        };
+      }
+      return { allowed: true, reason: access.reason || '', expiresAt, expired: false };
+    } catch (e) {
+      // If access node cannot be read (e.g. rules not published yet or offline), allow normal flow
+      return { allowed: true, reason: '', expiresAt: 0, expired: false };
+    }
+  }
+
+  async function loginMaster({ adminId, password, remember = true }) {
+    const email = normalizeMasterEmail(adminId);
+    if (email !== MASTER_EMAIL) {
+      throw new Error('हा अधिकृत मास्टर अॅडमिन ID नाही!');
+    }
+    if (!password) {
+      throw new Error('कृपया मास्टर पासवर्ड टाका!');
+    }
+    const authRes = await authPost('accounts:signInWithPassword', {
+      email,
+      password,
+      returnSecureToken: true
+    });
+    const now = Date.now();
+    const newSession = {
+      role: 'master',
+      udise: '',
+      adminId: MASTER_ID,
+      uid: authRes.localId,
+      email,
+      idToken: authRes.idToken,
+      refreshToken: authRes.refreshToken,
+      expiresAt: now + (Number(authRes.expiresIn) || 3600) * 1000,
+      remember: !!remember,
+      offlineMode: false
+    };
+    saveSession(newSession);
+    scheduleTokenRefresh();
+    return { session: newSession };
+  }
+
+  async function masterGetConfig() {
+    try {
+      const cfg = await rtdbRequest('/config.json', 'GET');
+      return {
+        registrationMode: (cfg && cfg.registrationMode === 'approval') ? 'approval' : 'open'
+      };
+    } catch (e) {
+      return { registrationMode: 'open' };
+    }
+  }
+
+  async function masterSetRegistrationMode(mode) {
+    if (!isMasterSession()) throw new Error('फक्त मास्टर अॅडमिनलाच हा अधिकार आहे!');
+    const clean = mode === 'approval' ? 'approval' : 'open';
+    await rtdbRequest('/config/registrationMode.json', 'PUT', clean);
+    return clean;
+  }
+
+  async function masterFetchAllSchools() {
+    if (!isMasterSession()) throw new Error('फक्त मास्टर अॅडमिनलाच हा अधिकार आहे!');
+    const all = await rtdbRequest('/schools.json', 'GET');
+    if (!all || typeof all !== 'object') return [];
+    const list = [];
+    Object.keys(all).sort().forEach(udise => {
+      const node = all[udise] || {};
+      const meta = node.meta || {};
+      const data = node.data || {};
+      const sInfo = data.schoolInfo || {};
+      const access = node.access || {};
+      let studentCount = 0;
+      if (data.classesData && typeof data.classesData === 'object') {
+        for (let c = 1; c <= 8; c++) {
+          const cls = data.classesData[c];
+          if (cls && cls.students) {
+            studentCount += toArray(cls.students).length;
+          }
+        }
+      }
+      const expiresAt = Number(access.expiresAt) || 0;
+      const expired = expiresAt > 0 && Date.now() > expiresAt;
+      const enabled = access.enabled !== false;
+      list.push({
+        udise,
+        schoolName: meta.schoolName || sInfo.schoolName || udise,
+        taluka: meta.taluka || sInfo.taluka || '',
+        district: meta.district || sInfo.district || '',
+        session: sInfo.session || '',
+        studentCount,
+        version: Number(data.version) || 0,
+        createdAt: Number(meta.createdAt || data.createdAt) || 0,
+        updatedAt: Number(data.updatedAt || meta.updatedAt) || 0,
+        enabled,
+        expired,
+        expiresAt,
+        reason: access.reason || ''
+      });
+    });
+    return list;
+  }
+
+  async function masterSetSchoolAccess(udise, { enabled, reason = '', expiresAt = 0 }) {
+    if (!isMasterSession()) throw new Error('फक्त मास्टर अॅडमिनलाच हा अधिकार आहे!');
+    if (!isValidUdise(udise)) throw new Error('अवैध ११-अंकी UDISE कोड!');
+    const payload = {
+      enabled: !!enabled,
+      reason: String(reason || '').trim().slice(0, 300),
+      expiresAt: Number(expiresAt) || 0,
+      updatedAt: Date.now()
+    };
+    await rtdbRequest(`/schools/${udise}/access.json`, 'PUT', payload);
+    return payload;
   }
 
   async function loginSchool({ udise, password, remember = true }) {
@@ -835,6 +992,14 @@ const FirebaseSync = (function () {
         offlineMode: false
       };
       saveSession(newSession);
+      // Enforce server-side Master access control right after login
+      const accessCheck = await checkSchoolAccess(udise);
+      if (!accessCheck.allowed) {
+        clearSession();
+        const err = new Error(`⛔ या शाळेचा अ‍ॅक्सेस सध्या बंद आहे. कारण: ${accessCheck.reason} कृपया श्री. गणेश विलास पष्टे (9226979531) यांच्याशी संपर्क साधा.`);
+        err.code = 'SCHOOL_ACCESS_BLOCKED';
+        throw err;
+      }
       await saveOfflineVerifier(udise, password, authRes.localId);
       scheduleTokenRefresh();
       return { session: newSession, offline: false };
@@ -1306,8 +1471,17 @@ const FirebaseSync = (function () {
 
   return {
     config: FIREBASE_CONFIG,
+    MASTER_ID,
+    MASTER_EMAIL,
     isValidUdise,
     udiseToEmail,
+    isMasterSession,
+    checkSchoolAccess,
+    loginMaster,
+    masterGetConfig,
+    masterSetRegistrationMode,
+    masterFetchAllSchools,
+    masterSetSchoolAccess,
     sha256Hex,
     getDeviceId,
     loadSession,
