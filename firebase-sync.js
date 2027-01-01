@@ -26,6 +26,7 @@ const FirebaseSync = (function () {
   const ETAG_PREFIX = 'GVPR_RESULT_ETAG_';
   const VERSION_PREFIX = 'GVPR_RESULT_VERSION_';
   const QUEUE_PREFIX = 'GVPR_RESULT_SYNC_QUEUE_';
+  const SAFETY_BACKUP_PREFIX = 'GVPR_RESULT_SAFETY_BACKUP_';
   const EMAIL_DOMAIN = 'gvprresult.app';
   const MASTER_ID = '9226979531';
   const MASTER_EMAIL = `${MASTER_ID}@${EMAIL_DOMAIN}`;
@@ -44,6 +45,8 @@ const FirebaseSync = (function () {
   let lastServerVersion = 0;
   let lastLocalSnapshot = null;
   let lastError = '';
+  let lastPushBlockedForDataLoss = false;
+  let pulledOnceMap = {};
   let syncStatus = 'offline';  // 'live' | 'syncing' | 'pending' | 'offline' | 'error'
   let onRemoteUpdateCb = null;
   let onStatusChangeCb = null;
@@ -275,6 +278,101 @@ const FirebaseSync = (function () {
       if (raw && !isNaN(raw)) lastServerVersion = Number(raw);
     } catch (e) { /* ignore */ }
     return lastServerVersion;
+  }
+
+  /* --------------------------------------------------------------------------
+     Data-Loss Guard & Automatic Pre-Sync Safety Backups
+     -------------------------------------------------------------------------- */
+
+  function getDataRichness(dataObj) {
+    const out = { students: 0, dobs: 0, marks: 0, descriptive: 0, score: 0 };
+    if (!dataObj || typeof dataObj !== 'object' || !dataObj.classesData) return out;
+    for (let c = 1; c <= 8; c++) {
+      const cls = dataObj.classesData[c];
+      if (!cls) continue;
+      const list = toArray(cls.students);
+      out.students += list.length;
+      list.forEach(st => {
+        if (!st || typeof st !== 'object') return;
+        if (st.dob && String(st.dob).trim()) out.dobs++;
+        ['sem1Marks', 'sem2Marks'].forEach(mk => {
+          if (st[mk] && typeof st[mk] === 'object') {
+            Object.keys(st[mk]).forEach(subj => {
+              const v = st[mk][subj];
+              if (v !== null && v !== undefined && String(v).trim() !== '') out.marks++;
+            });
+          }
+        });
+        if (st.descriptiveRecords && typeof st.descriptiveRecords === 'object') {
+          Object.keys(st.descriptiveRecords).forEach(rk => {
+            const rec = st.descriptiveRecords[rk];
+            if (rec && typeof rec === 'object') {
+              Object.keys(rec).forEach(fk => {
+                if (rec[fk] !== null && rec[fk] !== undefined && String(rec[fk]).trim() !== '') out.descriptive++;
+              });
+            } else if (rec !== null && rec !== undefined && String(rec).trim() !== '') {
+              out.descriptive++;
+            }
+          });
+        }
+      });
+    }
+    out.score = out.students * 10 + out.dobs * 2 + out.marks + out.descriptive;
+    return out;
+  }
+
+  function isDataLossRisk(currentObj, incomingObj) {
+    const cur = getDataRichness(currentObj);
+    const inc = getDataRichness(incomingObj);
+    if (cur.score === 0) return false;
+    if (cur.students > 0 && inc.students === 0) return true;
+    if (cur.students >= 2 && inc.students < cur.students * 0.5) return true;
+    if (cur.score >= 20 && inc.score < cur.score * 0.5) return true;
+    return false;
+  }
+
+  function saveSafetyBackup(udise, dataObj) {
+    const keyUdise = udise || (session && session.udise) || '';
+    if (!keyUdise || !dataObj || typeof dataObj !== 'object') return false;
+    const richness = getDataRichness(dataObj);
+    // Only overwrite safety backup when snapshot actually holds real student data
+    if (richness.students === 0 && richness.score === 0) return false;
+    try {
+      const payload = {
+        savedAt: Date.now(),
+        udise: keyUdise,
+        richness,
+        data: dataObj
+      };
+      localStorage.setItem(SAFETY_BACKUP_PREFIX + keyUdise, JSON.stringify(payload));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function getSafetyBackup(udise) {
+    const keyUdise = udise || (session && session.udise) || '';
+    if (!keyUdise) return null;
+    try {
+      const raw = localStorage.getItem(SAFETY_BACKUP_PREFIX + keyUdise);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function hasSafetyBackup(udise) {
+    const b = getSafetyBackup(udise);
+    return !!(b && b.data && b.richness && b.richness.students > 0);
+  }
+
+  function clearSyncQueue(udise) {
+    const keyUdise = udise || (session && session.udise) || '';
+    if (!keyUdise) return;
+    saveSyncQueue(keyUdise, []);
+    markPendingSync(keyUdise, false);
+    lastPushBlockedForDataLoss = false;
   }
 
   /* --------------------------------------------------------------------------
@@ -646,6 +744,7 @@ const FirebaseSync = (function () {
         medium: s.medium || '',
         address: s.address || '',
         phone: s.phone || '',
+        bloodGroup: s.bloodGroup || '',
         socialCategory: s.socialCategory || '',
         stateCode: s.stateCode || '',
         apaarId: s.apaarId || '',
@@ -797,7 +896,7 @@ const FirebaseSync = (function () {
     // In Option B ('approval') mode, notify school to wait until Master enables access
     if (cfg.registrationMode === 'approval') {
       clearSession();
-      const err = new Error('✅ शाळेची नोंदणी प्राप्त झाली आहे! प्रशासकांनी (9226979531) मंजुरी दिल्यानंतर तुम्ही लॉगिन करू शकाल.');
+      const err = new Error('✅ शाळेची नोंदणी प्राप्त झाली आहे! प्रशासकांनी मंजुरी दिल्यानंतर तुम्ही लॉगिन करू शकाल.');
       err.code = 'APPROVAL_PENDING';
       throw err;
     }
@@ -996,7 +1095,7 @@ const FirebaseSync = (function () {
       const accessCheck = await checkSchoolAccess(udise);
       if (!accessCheck.allowed) {
         clearSession();
-        const err = new Error(`⛔ या शाळेचा अ‍ॅक्सेस सध्या बंद आहे. कारण: ${accessCheck.reason} कृपया श्री. गणेश विलास पष्टे (9226979531) यांच्याशी संपर्क साधा.`);
+        const err = new Error(`⛔ या शाळेचा अ‍ॅक्सेस सध्या बंद आहे. कारण: ${accessCheck.reason} कृपया श्री. गणेश विलास पष्टे यांच्याशी संपर्क साधा.`);
         err.code = 'SCHOOL_ACCESS_BLOCKED';
         throw err;
       }
@@ -1072,6 +1171,8 @@ const FirebaseSync = (function () {
     }
     pendingRemoteData = null;
     lastSyncedAt = 0;
+    lastPushBlockedForDataLoss = false;
+    pulledOnceMap = {};
     clearSession();
     setStatus('offline', '');
   }
@@ -1125,6 +1226,7 @@ const FirebaseSync = (function () {
     setStatus('syncing', 'क्लाउडवरून डेटा आणत आहे...');
     try {
       const { data: remote, etag } = await rtdbRequestWithMeta(`/schools/${session.udise}/data.json`, 'GET', null, { 'X-Firebase-ETag': 'true' });
+      pulledOnceMap[session.udise] = true;
       lastError = '';
       if (etag) saveEtag(session.udise, etag);
       if (remote && typeof remote === 'object') {
@@ -1196,14 +1298,17 @@ const FirebaseSync = (function () {
         const queue = getSyncQueue(udise);
         const hasOnlyPatches = queue.length > 0 && queue.every(op => op.type !== 'full_replace');
 
-        // Always fetch latest server state + ETag before merging patches, or after a 412 conflict, or if ETag unknown
+        // Always fetch latest server state + ETag before merging patches, after 412 conflict, if ETag unknown, or for Data-Loss Guard safety
         let remoteData = null;
         let currentEtag = loadEtag(udise);
-        const needFetch = hasOnlyPatches || attempt > 1 || !currentEtag || !lastServerVersion;
+        const allowDestructive = !!(options && options.allowDestructive);
+        const localRich = getDataRichness(dataObj);
+        const needFetch = hasOnlyPatches || attempt > 1 || !currentEtag || !lastServerVersion || !allowDestructive || localRich.students === 0 || !pulledOnceMap[udise];
 
         if (needFetch) {
           const fetched = await rtdbRequestWithMeta(`/schools/${udise}/data.json`, 'GET', null, { 'X-Firebase-ETag': 'true' });
           remoteData = (fetched.data && typeof fetched.data === 'object') ? fetched.data : null;
+          pulledOnceMap[udise] = true;
           currentEtag = fetched.etag || '';
           if (currentEtag) saveEtag(udise, currentEtag);
           if (remoteData && Number(remoteData.version) > 0) {
@@ -1224,6 +1329,27 @@ const FirebaseSync = (function () {
         } else {
           payload = JSON.parse(JSON.stringify(dataObj));
         }
+
+        // Data-Loss Guard #1: NEVER push a completely blank school snapshot automatically to an empty cloud node
+        if (!remoteData && getDataRichness(payload).students === 0 && !(options && options.allowBlankInitialPush)) {
+          lastPushBlockedForDataLoss = false;
+          setStatus('live', 'नवीन शाळा तयार (विद्यार्थी जोडल्यावर सिंक होईल)');
+          return false;
+        }
+
+        // Data-Loss Guard #2: NEVER allow empty/drastically-shrunk payload to wipe out richer cloud data silently!
+        if (remoteData && !allowDestructive && isDataLossRisk(remoteData, payload)) {
+          const rRich = getDataRichness(remoteData);
+          const pRich = getDataRichness(payload);
+          lastPushBlockedForDataLoss = true;
+          lastError = `🛡️ डेटा संरक्षण अलर्ट: क्लाउडवर ${rRich.students} विद्यार्थी (${rRich.marks} गुण, ${rRich.dobs} जन्मदिनांक) आहेत, पण स्थानिक डेटा फक्त ${pRich.students} विद्यार्थी (${pRich.marks} गुण) आहे — स्वयंचलित ओव्हरराइट थांबवले!`;
+          // Save a safety copy of whatever cloud has right now for emergency restore
+          saveSafetyBackup(udise, normalizeFirebaseAppData(remoteData, udise));
+          setStatus('error', lastError);
+          console.error('[DataLossGuard] Blocked destructive PUT:', { remote: rRich, payload: pRich });
+          return false;
+        }
+        lastPushBlockedForDataLoss = false;
 
         // Strict Server-Side Validation compliance: immutable createdAt + strictly increasing version + non-decreasing updatedAt
         const prevCreatedAt = Number((remoteData && remoteData.createdAt) || dataObj.createdAt || payload.createdAt || now);
@@ -1420,7 +1546,7 @@ const FirebaseSync = (function () {
   }
 
   async function retryPendingIfNeeded() {
-    if (!session || session.offlineMode || isPushing) return false;
+    if (!session || session.offlineMode || isPushing || lastPushBlockedForDataLoss) return false;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
     if (hasPendingSync(session.udise) && typeof window !== 'undefined' && typeof window.__getCurrentAppData === 'function') {
       return pushDataNow(window.__getCurrentAppData());
@@ -1490,7 +1616,14 @@ const FirebaseSync = (function () {
     getLastSyncedAt: () => lastSyncedAt || (session ? loadLastSyncedAt(session.udise) : 0),
     getServerVersion: () => lastServerVersion || (session ? loadServerVersion(session.udise) : 0),
     getLastError: () => lastError,
+    wasLastPushBlockedForDataLoss: () => lastPushBlockedForDataLoss,
+    getDataRichness,
+    isDataLossRisk,
+    saveSafetyBackup,
+    getSafetyBackup,
+    hasSafetyBackup,
     getSyncQueue,
+    clearSyncQueue,
     getQueueCount,
     setBaselineSnapshot,
     enqueueDiffFromSnapshot,

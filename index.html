@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="styles.css?v=20261231n">
+  <link rel="stylesheet" href="styles.css?v=20270101b">
   <style id="dynamic-print-page-style"></style>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎓</text></svg>">
 </head>
@@ -107,8 +107,11 @@
       <!-- Master Admin Login Form (password is verified securely by Firebase Auth, never stored in code) -->
       <form id="auth-master-form" style="display:none;" onsubmit="handleMasterLogin(event)">
         <div class="form-group">
-          <label for="master-id-input">मास्टर अॅडमिन ID / मोबाईल क्र.:</label>
-          <input type="text" id="master-id-input" class="form-control" placeholder="उदा. 9226979531" required autocomplete="username">
+          <label for="master-id-input">मास्टर अॅडमिन ID:</label>
+          <div class="password-input-wrap">
+            <input type="password" id="master-id-input" class="form-control" placeholder="तुमचा मास्टर ID टाका" required autocomplete="off">
+            <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('master-id-input', this)" title="ID पहा/लपवा">👁️</button>
+          </div>
         </div>
         <div class="form-group">
           <label for="master-password-input">मास्टर पासवर्ड (Password):</label>
@@ -130,6 +133,11 @@
         <br>निर्माता: <strong>श्री. गणेश विलास पष्टे (Ganesh Pashte)</strong>
       </div>
     </div>
+  </div>
+
+  <!-- Local file:// Storage Isolation Warning Banner -->
+  <div id="file-protocol-warning-banner" class="file-protocol-warning-banner no-print" style="display:none;">
+    <span>⚠️ <strong>सूचना:</strong> तुम्ही ही फाईल लोकल (<code>file://</code>) वर उघडली आहे — याचे स्टोरेज लाइव्ह लिंकपेक्षा वेगळे असते. डेटा सिंकसाठी नेहमी <strong>https://gvpapps.github.io/GVP-Results/</strong> वापरा.</span>
   </div>
 
   <!-- Remote Real-Time Update Banner (shown when typing during incoming update) -->
@@ -263,8 +271,18 @@
             <input type="text" id="modal-student-pen" class="form-control" maxlength="20" placeholder="उदा. 23796434781">
           </div>
           <div class="form-group">
-            <label>हजर दिवस (Present Days):</label>
-            <input type="number" id="modal-student-days" class="form-control" value="0" min="0" max="300">
+            <label>ब्लड ग्रुप (Blood Group):</label>
+            <select id="modal-student-blood-group" class="form-control">
+              <option value="">-- निवडा (ऐच्छिक) --</option>
+              <option value="A+">A+</option>
+              <option value="A-">A-</option>
+              <option value="B+">B+</option>
+              <option value="B-">B-</option>
+              <option value="AB+">AB+</option>
+              <option value="AB-">AB-</option>
+              <option value="O+">O+</option>
+              <option value="O-">O-</option>
+            </select>
           </div>
         </div>
 
@@ -281,23 +299,61 @@
 
         <div class="form-row">
           <div class="form-group">
-            <label>तुकडी (Section):</label>
-            <input type="text" id="modal-student-section" class="form-control" value="A" maxlength="5" placeholder="उदा. A">
+            <label>पालकांचा व्यवसाय (Parent Occupation):</label>
+            <input type="text" id="modal-student-father-occ" class="form-control" placeholder="उदा. शेती / नोकरी">
           </div>
           <div class="form-group">
-            <label>सामाजिक प्रवर्ग (Social Category):</label>
-            <input type="text" id="modal-student-category" class="form-control" placeholder="उदा. 3-ST">
+            <label>आईचा व्यवसाय (ऐच्छिक):</label>
+            <input type="text" id="modal-student-mother-occ" class="form-control" placeholder="उदा. गृहिणी">
           </div>
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label>ज.रजि.क्र. (G.R. No.):</label>
-            <input type="text" id="modal-student-grno" class="form-control" placeholder="ऐच्छिक (उदा. 145)">
+            <label>संपर्क क्रमांक (Contact No.):</label>
+            <input type="tel" inputmode="tel" id="modal-student-phone" class="form-control" maxlength="15" placeholder="उदा. 9876543210">
           </div>
           <div class="form-group">
-            <label>जन्म दिनांक (Date of Birth):</label>
-            <input type="date" id="modal-student-dob" class="form-control">
+            <label>तुकडी (Section):</label>
+            <input type="text" id="modal-student-section" class="form-control" value="A" maxlength="5" placeholder="उदा. A">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>सामाजिक प्रवर्ग (Social Category):</label>
+            <input type="text" id="modal-student-category" class="form-control" placeholder="उदा. 3-ST">
+          </div>
+          <div class="form-group">
+            <label>ज.रजि.क्र. (G.R. No.):</label>
+            <input type="text" id="modal-student-grno" class="form-control" placeholder="उदा. 145">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>जन्म दिनांक (Date of Birth):</label>
+          <input type="date" id="modal-student-dob" class="form-control">
+        </div>
+
+        <div class="student-health-section">
+          <div class="student-section-label">📏 आरोग्यविषयक माहिती (प्रगतीपत्रक पुस्तिकेत आपोआप सिंक होते)</div>
+          <div class="health-grid-4">
+            <div class="form-group">
+              <label>वजन सत्र १ (kg)</label>
+              <input type="text" inputmode="decimal" id="modal-student-w1" class="form-control" placeholder="उदा. 23">
+            </div>
+            <div class="form-group">
+              <label>उंची सत्र १ (cm)</label>
+              <input type="text" inputmode="decimal" id="modal-student-h1" class="form-control" placeholder="उदा. 131">
+            </div>
+            <div class="form-group">
+              <label>वजन सत्र २ (kg)</label>
+              <input type="text" inputmode="decimal" id="modal-student-w2" class="form-control" placeholder="उदा. 23.5">
+            </div>
+            <div class="form-group">
+              <label>उंची सत्र २ (cm)</label>
+              <input type="text" inputmode="decimal" id="modal-student-h2" class="form-control" placeholder="उदा. 133">
+            </div>
           </div>
         </div>
       </div>
@@ -386,8 +442,18 @@
             <input type="text" id="edit-student-pen" class="form-control" maxlength="20" placeholder="उदा. 23796434781">
           </div>
           <div class="form-group">
-            <label>हजर दिवस (Present Days):</label>
-            <input type="number" id="edit-student-days" class="form-control" min="0" max="300">
+            <label>ब्लड ग्रुप (Blood Group):</label>
+            <select id="edit-student-blood-group" class="form-control">
+              <option value="">-- निवडा (ऐच्छिक) --</option>
+              <option value="A+">A+</option>
+              <option value="A-">A-</option>
+              <option value="B+">B+</option>
+              <option value="B-">B-</option>
+              <option value="AB+">AB+</option>
+              <option value="AB-">AB-</option>
+              <option value="O+">O+</option>
+              <option value="O-">O-</option>
+            </select>
           </div>
         </div>
 
@@ -404,12 +470,34 @@
 
         <div class="form-row">
           <div class="form-group">
+            <label>पालकांचा व्यवसाय (Parent Occupation):</label>
+            <input type="text" id="edit-student-father-occ" class="form-control" placeholder="उदा. शेती / नोकरी">
+          </div>
+          <div class="form-group">
+            <label>आईचा व्यवसाय (ऐच्छिक):</label>
+            <input type="text" id="edit-student-mother-occ" class="form-control" placeholder="उदा. गृहिणी">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>संपर्क क्रमांक (Contact No.):</label>
+            <input type="tel" inputmode="tel" id="edit-student-phone" class="form-control" maxlength="15" placeholder="उदा. 9876543210">
+          </div>
+          <div class="form-group">
             <label>तुकडी (Section):</label>
             <input type="text" id="edit-student-section" class="form-control" maxlength="5" placeholder="उदा. A">
           </div>
+        </div>
+
+        <div class="form-row">
           <div class="form-group">
             <label>सामाजिक प्रवर्ग (Social Category):</label>
             <input type="text" id="edit-student-category" class="form-control" placeholder="उदा. 3-ST">
+          </div>
+          <div class="form-group">
+            <label>ज.रजि.क्र. (G.R. No.):</label>
+            <input type="text" id="edit-student-grno" class="form-control" placeholder="उदा. 145">
           </div>
         </div>
 
@@ -424,14 +512,30 @@
           </div>
         </div>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label>ज.रजि.क्र. (G.R. No.):</label>
-            <input type="text" id="edit-student-grno" class="form-control" placeholder="ऐच्छिक (उदा. 145)">
-          </div>
-          <div class="form-group">
-            <label>जन्म दिनांक (Date of Birth):</label>
-            <input type="date" id="edit-student-dob" class="form-control">
+        <div class="form-group">
+          <label>जन्म दिनांक (Date of Birth):</label>
+          <input type="date" id="edit-student-dob" class="form-control">
+        </div>
+
+        <div class="student-health-section">
+          <div class="student-section-label">📏 आरोग्यविषयक माहिती (प्रगतीपत्रक पुस्तिकेत आपोआप सिंक होते)</div>
+          <div class="health-grid-4">
+            <div class="form-group">
+              <label>वजन सत्र १ (kg)</label>
+              <input type="text" inputmode="decimal" id="edit-student-w1" class="form-control" placeholder="उदा. 23">
+            </div>
+            <div class="form-group">
+              <label>उंची सत्र १ (cm)</label>
+              <input type="text" inputmode="decimal" id="edit-student-h1" class="form-control" placeholder="उदा. 131">
+            </div>
+            <div class="form-group">
+              <label>वजन सत्र २ (kg)</label>
+              <input type="text" inputmode="decimal" id="edit-student-w2" class="form-control" placeholder="उदा. 23.5">
+            </div>
+            <div class="form-group">
+              <label>उंची सत्र २ (cm)</label>
+              <input type="text" inputmode="decimal" id="edit-student-h2" class="form-control" placeholder="उदा. 133">
+            </div>
           </div>
         </div>
       </div>
@@ -544,7 +648,7 @@
       सॉफ्टवेअर संकल्पना व निर्मिती: <strong>श्री. गणेश विलास पष्टे (Ganesh Pashte)</strong>
     </div>
     <div style="font-size: 0.8rem; color: #94a3b8; margin-top: 0.2rem;">
-      रायगड जिल्हा परिषद शाळा मोहपाडा, ता. कर्जत, जि. रायगड | <span id="app-version-tag">v3.3</span>
+      रायगड जिल्हा परिषद शाळा मोहपाडा, ता. कर्जत, जि. रायगड | <span id="app-version-tag">v3.4.1</span>
     </div>
   </footer>
 
@@ -561,8 +665,8 @@
     }
   </script>
   <!-- Firebase Auth & Real-Time Sync Engine -->
-  <script src="firebase-sync.js?v=20261231n"></script>
+  <script src="firebase-sync.js?v=20270101b"></script>
   <!-- Application Logic -->
-  <script src="app.js?v=20261231n"></script>
+  <script src="app.js?v=20270101b"></script>
 </body>
 </html>
