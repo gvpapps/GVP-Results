@@ -762,6 +762,7 @@ const FirebaseSync = (function () {
       cls.students.forEach((s, idx) => { s.roll = idx + 1; });
     }
 
+    merged.totalStudents = getDataRichness(merged).students;
     return merged;
   }
 
@@ -908,7 +909,7 @@ const FirebaseSync = (function () {
       normalized.schoolInfo.schoolName = schoolName;
       if (taluka) normalized.schoolInfo.taluka = String(taluka).trim();
       if (district) normalized.schoolInfo.district = String(district).trim();
-      await pushDataNow(normalized);
+      await pushDataNow(normalized, { allowBlankInitialPush: true });
       lastSyncedAt = now;
     }
 
@@ -1362,6 +1363,7 @@ const FirebaseSync = (function () {
         payload.version = prevServerVer + 1;
         payload.updatedAt = Math.max(now, prevServerTs + 1, Number(payload.updatedAt) || 0);
         payload.updatedBy = getDeviceId();
+        payload.totalStudents = getDataRichness(payload).students;
 
         const headers = { 'X-Firebase-ETag': 'true' };
         if (currentEtag) {
@@ -1384,6 +1386,7 @@ const FirebaseSync = (function () {
             dataObj.updatedAt = payload.updatedAt;
             dataObj.version = payload.version;
             dataObj.updatedBy = payload.updatedBy;
+            dataObj.totalStudents = payload.totalStudents;
           }
 
           setBaselineSnapshot(dataObj);

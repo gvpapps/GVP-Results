@@ -1130,11 +1130,29 @@ function saveDataToStorage(skipRemotePush = false, queueMeta = null) {
     localStorage.setItem(key, JSON.stringify(appData));
     if (!skipRemotePush && typeof FirebaseSync !== 'undefined' && FirebaseSync.getSession()) {
       FirebaseSync.schedulePush(appData, 800, queueMeta);
+      maybeShowDailyBackupReminder();
     }
   } catch (e) {
     console.error('Failed to save data:', e);
     showToast('डेटा सेव्ह करताना त्रुटी आली!', 'error');
   }
+}
+
+function maybeShowDailyBackupReminder() {
+  try {
+    if (typeof FirebaseSync === 'undefined' || !FirebaseSync.getSession || !FirebaseSync.getDataRichness) return;
+    const sess = FirebaseSync.getSession();
+    if (!sess || !sess.udise) return;
+    const rich = FirebaseSync.getDataRichness(appData);
+    if (!rich || rich.students < 1) return;
+    const today = new Date().toISOString().slice(0, 10);
+    const remKey = `GVPR_BACKUP_REMINDER_${sess.udise}`;
+    if (localStorage.getItem(remKey) === today) return;
+    localStorage.setItem(remKey, today);
+    if (typeof showToast === 'function') {
+      showToast('💡 महत्त्वाचे काम सुरू आहे — दिवसाअखेरीस "💾 डेटा सेव्ह" ने JSON बॅकअप अवश्य घ्या.', 'info');
+    }
+  } catch (e) { /* ignore */ }
 }
 
 // Golden Rule: Warn before closing/refreshing tab if unsynced changes remain & sync across tabs

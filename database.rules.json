@@ -59,7 +59,7 @@
         "data": {
           ".read": "auth != null && (auth.token.email == '9226979531@gvprresult.app' || ($udise.matches(/^[0-9]{11}$/) && auth.token.email == ($udise + '@gvprresult.app') && (!root.child('schools').child($udise).child('access/enabled').exists() || root.child('schools').child($udise).child('access/enabled').val() === true) && (!root.child('schools').child($udise).child('access/expiresAt').exists() || root.child('schools').child($udise).child('access/expiresAt').val() === 0 || root.child('schools').child($udise).child('access/expiresAt').val() > now)))",
           ".write": "auth != null && (auth.token.email == '9226979531@gvprresult.app' || ($udise.matches(/^[0-9]{11}$/) && auth.token.email == ($udise + '@gvprresult.app') && (!root.child('schools').child($udise).child('access/enabled').exists() || root.child('schools').child($udise).child('access/enabled').val() === true) && (!root.child('schools').child($udise).child('access/expiresAt').exists() || root.child('schools').child($udise).child('access/expiresAt').val() === 0 || root.child('schools').child($udise).child('access/expiresAt').val() > now)))",
-          ".validate": "newData.hasChildren(['schoolInfo', 'classesData', 'updatedAt', 'version']) && (!data.exists() || !data.hasChild('version') || newData.child('version').val() > data.child('version').val())",
+          ".validate": "newData.hasChildren(['schoolInfo', 'classesData', 'updatedAt', 'version']) && (!data.exists() || !data.hasChild('version') || newData.child('version').val() > data.child('version').val()) && (!data.exists() || !data.hasChild('totalStudents') || data.child('totalStudents').val() === 0 || (newData.hasChild('totalStudents') && newData.child('totalStudents').val() > 0))",
           "schoolInfo": {
             ".validate": "newData.hasChild('udise') && newData.child('udise').val() === $udise"
           },
@@ -71,6 +71,9 @@
           },
           "version": {
             ".validate": "newData.isNumber() && (!data.exists() || newData.val() > data.val())"
+          },
+          "totalStudents": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && (!data.exists() || data.val() === 0 || newData.val() > 0)"
           },
           "updatedBy": {
             ".validate": "newData.isString() && newData.val().length <= 100"
